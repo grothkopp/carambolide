@@ -32,7 +32,7 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 
 ## Quests
 
-- [ ] 1. **Der erste Schnipper.** Das Starterquadrat wird zum Wagen. Abnahme: Mit Maus und Touch lässt er sich aus dem Stand in mehrere Richtungen schnippen. Die Haube zeigt vom Start weg in Fahrtrichtung. Bei einem schrägen Schnipper bewegen sich Front und Heck in derselben Spur. Der Wagen rollt aus, bleibt stehen und lässt sich erneut schnippen.
+- [x] 1. **Der erste Schnipper.** Das Starterquadrat wird zum Wagen. Abnahme: Mit Maus und Touch lässt er sich aus dem Stand in mehrere Richtungen schnippen. Die Haube zeigt vom Start weg in Fahrtrichtung. Bei einem schrägen Schnipper bewegen sich Front und Heck in derselben Spur. Der Wagen rollt aus, bleibt stehen und lässt sich erneut schnippen. Habit: Plan mode. Der Vergleich von Zielwinkel und Fahrspur macht das gewünschte Rollgefühl im Browsertest prüfbar.
 - [ ] 2. **Über Bande oder ins Aus.** Eine Leitplanke lenkt den Wagen um, eine offene Bahnkante erlaubt einen Fehlversuch. Abnahme: Ein schräger Treffer lenkt den Wagen nachvollziehbar ab. Ein Schuss ins Aus setzt ihn an die vorige Ruheposition zurück. Beide Schüsse zählen jeweils einmal.
 - [ ] 3. **Durch den Schrott.** Ein kleiner Blechhaufen zerfällt beim Durchfahren. Abnahme: Derselbe Schnipper endet auf freier Strecke und durch den Haufen am gleichen Ort. Auf der zweiten Fahrt liegt der bereits zerlegte Haufen am Boden.
 - [ ] 4. **Auf den Abschlepper.** Die Ladefläche, der Zähler und der Neustart machen die erste Bahn komplett. Abnahme: Drüberrollen lässt die Runde weiterlaufen. Stillstand auf dem Ziel beendet sie. Ein Neustart setzt Wagen, Schrott und Zähler zurück.

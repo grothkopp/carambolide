@@ -6,15 +6,58 @@
     <link rel="icon" href="data:," />
     <title>Restwert</title>
     <style>
-      html,
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
-        height: 100%;
-        background: var(--night);
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        background: #282520;
+        color: #f2e4c9;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        width: min(94vw, 128svh, 960px);
+      }
+      h1 {
+        font-size: clamp(20px, 4vw, 36px);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        font-style: italic;
+        line-height: 1;
+        margin: 0 0 0.4em;
+      }
+      #yard {
+        width: 100%;
+        aspect-ratio: 320/180;
+        background: #ba926b;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      p {
+        margin: 0.6em 0 0;
+        font-size: clamp(12px, 2.4vw, 16px);
+      }
+      @media (orientation: portrait) {
+        main {
+          width: min(94vw, 72svh);
+        }
+        #yard {
+          aspect-ratio: 320/360;
+        }
       }
     </style>
   </head>
   <body>
+    <main>
+      <h1>Restwert</h1>
+      <div id="yard"></div>
+      <p>Auf dem Sand zurückziehen und loslassen.</p>
+    </main>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

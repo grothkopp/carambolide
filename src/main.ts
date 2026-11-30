@@ -1,46 +1,129 @@
 import Phaser from "phaser";
-
-// The empty starting game: one scene, one square you move with the arrow keys.
-// Build your own game from here, one small step at a time (see GAME.md once /game-wizard wrote it).
+import { makeArt } from "./art";
 
 const WIDTH = 320;
-const HEIGHT = 180;
-const SPEED = 120;
+const MAX_PULL = 48;
+const DEAD_ZONE = 3;
+const DRAG = 180;
+const portrait = matchMedia("(orientation: portrait)");
+const fieldHeight = () => (portrait.matches ? 360 : 180);
 
-class GameScene extends Phaser.Scene {
-  private player!: Phaser.GameObjects.Rectangle;
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+class Yard extends Phaser.Scene {
+  private car!: Phaser.GameObjects.Image;
+  private arrow!: Phaser.GameObjects.Container;
+  private shaft!: Phaser.GameObjects.Rectangle;
+  private tip!: Phaser.GameObjects.Triangle;
+  private speed = 0;
+  private pointer: number | null = null;
+  private startX = 0;
+  private startY = 0;
+  private oldHeading = 0;
 
   create() {
-    this.player = this.add.rectangle(WIDTH / 2, HEIGHT / 2, 12, 12, 0xf59e0b);
-    this.physics.add.existing(this.player);
-    this.body().setCollideWorldBounds(true);
-    this.cursors = this.input.keyboard!.createCursorKeys();
+    makeArt(this);
+    this.add.image(0, 0, "hof").setOrigin(0);
+    this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
+    this.shaft = this.add.rectangle(0, 0, 1, 2, 0xfbdf77).setOrigin(0, 0.5);
+    this.tip = this.add.triangle(0, 0, 0, 0, 5, 3, 0, 6, 0xffedab).setOrigin(0, 0.5);
+    this.arrow = this.add.container(0, 0, [this.shaft, this.tip]).setName("zugpfeil").setVisible(false);
+    const canvas = this.game.canvas;
+    canvas.addEventListener("pointerdown", this.begin);
+    canvas.addEventListener("pointermove", this.move);
+    canvas.addEventListener("pointerup", this.end);
+    canvas.addEventListener("lostpointercapture", this.cancel);
+    canvas.addEventListener("pointercancel", this.cancel);
+    window.addEventListener("blur", this.abort);
+    portrait.addEventListener("change", this.resizeField);
+    this.events.once("shutdown", () => {
+      canvas.removeEventListener("pointerdown", this.begin);
+      canvas.removeEventListener("pointermove", this.move);
+      canvas.removeEventListener("pointerup", this.end);
+      canvas.removeEventListener("lostpointercapture", this.cancel);
+      canvas.removeEventListener("pointercancel", this.cancel);
+      window.removeEventListener("blur", this.abort);
+      portrait.removeEventListener("change", this.resizeField);
+    });
   }
 
-  update() {
-    const x = Number(this.cursors.right.isDown) - Number(this.cursors.left.isDown);
-    const y = Number(this.cursors.down.isDown) - Number(this.cursors.up.isDown);
-    this.body().setVelocity(x * SPEED, y * SPEED);
+  private resizeField = () => {
+    this.abort();
+    this.scale.setGameSize(WIDTH, fieldHeight());
+    this.car.y = Phaser.Math.Clamp(this.car.y, 16, this.scale.height - 16);
+  };
+
+  private begin = (e: PointerEvent) => {
+    if (e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
+    this.pointer = e.pointerId;
+    this.startX = e.clientX;
+    this.startY = e.clientY;
+    this.oldHeading = this.car.rotation;
+    this.game.canvas.setPointerCapture(e.pointerId);
+  };
+
+  private aim(e: PointerEvent) {
+    const bounds = this.game.canvas.getBoundingClientRect();
+    const dx = ((this.startX - e.clientX) * WIDTH) / bounds.width;
+    const dy = ((this.startY - e.clientY) * this.scale.height) / bounds.height;
+    const length = Math.min(Math.hypot(dx, dy), MAX_PULL);
+    this.arrow.setVisible(length >= DEAD_ZONE);
+    if (length < DEAD_ZONE) {
+      this.car.rotation = this.oldHeading;
+      return 0;
+    }
+    const angle = Math.atan2(dy, dx);
+    this.car.rotation = angle;
+    this.arrow.setPosition(this.car.x, this.car.y).setRotation(angle);
+    this.shaft.setPosition(15, 0).setDisplaySize(3 + length * 0.52, 2);
+    this.tip.setPosition(15 + this.shaft.displayWidth, 0);
+    return length;
   }
 
-  private body() {
-    return this.player.body as Phaser.Physics.Arcade.Body;
+  private move = (e: PointerEvent) => {
+    if (this.pointer === e.pointerId) this.aim(e);
+  };
+
+  private end = (e: PointerEvent) => {
+    if (this.pointer !== e.pointerId) return;
+    this.speed = this.aim(e) * 4;
+    this.pointer = null;
+    this.arrow.setVisible(false);
+  };
+
+  private cancel = (e: PointerEvent) => {
+    if (this.pointer === e.pointerId) this.abort();
+  };
+
+  private abort = () => {
+    if (this.pointer === null) return;
+    this.car.rotation = this.oldHeading;
+    this.pointer = null;
+    this.arrow.setVisible(false);
+  };
+
+  update(_time: number, delta: number) {
+    if (this.speed <= 0) return;
+    const seconds = Math.min(delta / 1000, this.speed / DRAG);
+    const nextSpeed = Math.max(0, this.speed - DRAG * seconds);
+    const distance = ((this.speed + nextSpeed) * seconds) / 2;
+    const x = this.car.x + Math.cos(this.car.rotation) * distance;
+    const y = this.car.y + Math.sin(this.car.rotation) * distance;
+    this.car.setPosition(
+      Phaser.Math.Clamp(x, 14, WIDTH - 14),
+      Phaser.Math.Clamp(y, 16, this.scale.height - 16),
+    );
+    this.speed = x === this.car.x && y === this.car.y ? nextSpeed : 0;
   }
 }
 
-// Pixel art: the small canvas is scaled by the largest whole number that fits the window.
 const game = new Phaser.Game({
   type: Phaser.AUTO,
+  parent: "yard",
+  input: { mouse: false, touch: false, keyboard: false },
   width: WIDTH,
-  height: HEIGHT,
+  height: fieldHeight(),
   pixelArt: true,
-  backgroundColor: "#0b1118",
-  scale: { mode: Phaser.Scale.NONE, zoom: Phaser.Scale.MAX_ZOOM, autoCenter: Phaser.Scale.CENTER_BOTH },
-  // Fixed 60 Hz step: interpolate drawing (examples/present/entities/wizard.ts and wizard/drawing.ts) or it judders at 120/144/59.94 Hz.
-  physics: { default: "arcade" },
-  scene: GameScene,
+  backgroundColor: "#ad805e",
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: Yard,
 });
-addEventListener("resize", () => game.scale.setMaxZoom());
-// On window so your tests can read game state, as the example's tests read it there.
 Object.assign(window, { game });
