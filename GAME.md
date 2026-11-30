@@ -1,0 +1,42 @@
+# Restwert
+
+Schnippe deinen Schrottwagen durch einen Wüstenhof, spiele über die Leitplanke und bringe ihn mit möglichst wenigen Zügen auf der Ladefläche des Abschleppers zum Stehen.
+
+Stefan baut allein und arbeitet täglich mit Coding-Agenten. Gespielt wird im Browser mit einem Finger oder mit der Maus. Der Rhythmus ist etwa jeder zweite bis dritte Abend. Die erste Bahn passt auf einen Bildschirm. Jede Quest endet mit etwas Spielbarem.
+
+## Referenzen
+
+- Die Drehung nach einem versetzten Treffer macht den Auftreffwinkel sichtbar. [Destruction Derby, Originalhandbuch](https://www.dosdays.co.uk/media/games/dderby/DDerby_Manual.pdf)
+- Die Wüstensilhouette lässt Ziel und Gelände auf einen Blick erkennen. [Desert Golfing](https://captaingames.itch.io/desert-golfing)
+- Eine Bande kann aus einem Hindernis einen kürzeren Weg machen. [Golf Peaks](https://afterburn.itch.io/golf-peaks)
+- Eine vertraute Golfgeste bekommt durch das ungewöhnliche Spielobjekt eine neue Bedeutung. [WHAT THE GOLF?](https://triband.net/press/whatthegolf)
+
+## Eine Runde
+
+1. Von der letzten Ruheposition aus eine Linie zur Ladefläche suchen. Ein offener Weg führt außen herum, ein kürzerer über Bande und Kleinschrott.
+2. Aufziehen und loslassen. Die Haube zeigt beim Anrollen in Schussrichtung. Der Wagen rollt entlang seiner Längsachse, verliert auf Sand Tempo und bleibt stehen. Nach einem Bandentreffer fängt er sich in der neuen Fahrtrichtung.
+3. Ein Aus zählt als Schnipper. Der Wagen kehrt zur Ruheposition vor diesem Schlag zurück. Es gibt beliebig viele Versuche.
+4. Eine Landung zählt, sobald der Wagen auf der Ladefläche zur Ruhe kommt. Die Runde zeigt die Zahl der Schnipper und lässt sich von vorn spielen.
+
+## Steuerung
+
+Bei stehendem Wagen auf einer freien Stelle der Bahn drücken, entgegen der gewünschten Fahrtrichtung ziehen und loslassen. Ein Pfeil am Wagen zeigt die Richtung und Stärke, der Wagen dreht sich beim zielen schon in die Richtung in die er rollen wird bzw. in die gezielt wird. Der Auszug bestimmt die Stärke bis zu einem Maximum. Antippen ohne Ziehen und abgebrochene Gesten kosten keinen Schlag. Während der Wagen rollt, wartet das Spiel auf seinen Stillstand.
+
+## Gestaltung
+
+Vorschlag für den ersten Spieltest: leicht schräge Draufsicht, 320 × 180 Bildpunkte, Wagen etwa 20 × 10 Pixel. Eine helle Haube hebt die Front vom dunklen Heck ab. Sand, Rostrot, Anthrazit, verblichenes Türkis und das Warngelb der Ladefläche machen Wagen, Bande und Ziel unterscheidbar. Beim Schnippen knirscht Kies. Die Leitplanke scheppert. Kleinschrott fliegt mit einer kurzen Staubwolke auseinander und lässt Tempo, Richtung und Zustand des Wagens unberührt. Sprites und Geräusche entstehen für dieses Spiel.
+
+## Später
+
+Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen und Biome sind Ideen für spätere Spielversionen. Wind und flüchtende Tiere können die Atmosphäre ergänzen. Für die erste Bahn genügt eine Sorte durchfahrbarer Dekoration.
+
+## Quests
+
+- [ ] 1. **Der erste Schnipper.** Das Starterquadrat wird zum Wagen. Abnahme: Mit Maus und Touch lässt er sich aus dem Stand in mehrere Richtungen schnippen. Die Haube zeigt vom Start weg in Fahrtrichtung. Bei einem schrägen Schnipper bewegen sich Front und Heck in derselben Spur. Der Wagen rollt aus, bleibt stehen und lässt sich erneut schnippen.
+- [ ] 2. **Über Bande oder ins Aus.** Eine Leitplanke lenkt den Wagen um, eine offene Bahnkante erlaubt einen Fehlversuch. Abnahme: Ein schräger Treffer lenkt den Wagen nachvollziehbar ab. Ein Schuss ins Aus setzt ihn an die vorige Ruheposition zurück. Beide Schüsse zählen jeweils einmal.
+- [ ] 3. **Durch den Schrott.** Ein kleiner Blechhaufen zerfällt beim Durchfahren. Abnahme: Derselbe Schnipper endet auf freier Strecke und durch den Haufen am gleichen Ort. Auf der zweiten Fahrt liegt der bereits zerlegte Haufen am Boden.
+- [ ] 4. **Auf den Abschlepper.** Die Ladefläche, der Zähler und der Neustart machen die erste Bahn komplett. Abnahme: Drüberrollen lässt die Runde weiterlaufen. Stillstand auf dem Ziel beendet sie. Ein Neustart setzt Wagen, Schrott und Zähler zurück.
+- [ ] 5. **Die Bahn teilen.** Die gebaute Spielseite auf Handy und Desktop öffnen. Abnahme: Beide können eine Runde vom Start bis zum Ziel aus der gebauten Fassung spielen. Die veröffentlichte Adresse kommt nach der Freigabe hierher.
+- [ ] 6. **Den eigenen Rekord unterbieten.** Erste Erweiterung aus dem [Mechanikmenü, Score and rank](../../.claude/skills/game-wizard/mechanics.md#any-genre). Abnahme: In derselben Sitzung bleibt nach Runden mit fünf, drei und vier Schnippern die Drei als Bestmarke stehen.
+- [ ] 7. **Schrott hören.** Sand, Bande und Blech erhalten unterscheidbare Geräusche. Abnahme: Ein gezielter Bandentreffer und die anschließende Fahrt durch Blech lösen jeweils ihren eigenen Klang aus.
+- [ ] 8. **Die Linie vom Handy aus lesen.** Zielmarkierung, Wagenfront und Richtungspfeil auf kleinem Display prüfen. Abnahme: Auch bei einem Start am Rand sind Pfeil und Ziel während des Aufziehens sichtbar, und ein Finger kann den nächsten Schnipper auslösen.
