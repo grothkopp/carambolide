@@ -92,6 +92,10 @@ export class ReliefSprite extends Phaser.GameObjects.Container {
     this.once("destroy", () => scene.events.off("prerender", this.faceCamera, this));
   }
 
+  get artKey() {
+    return this.art.texture.key;
+  }
+
   setArt(key: string) {
     this.art.setTexture(key, 0);
     const ground = this.art.frame.customData as { groundWidth: number; groundHeight: number };

@@ -10,7 +10,7 @@ Vom „Kaputt Country Club“ aus lässt sich eine Runde auf drei handgebauten W
 
 Die drei Bahnen und die folgende Wertung sind der vorgeschlagene Zuschnitt. Je Bahn gibt es einen Stern für die Abholung, einen für das Erreichen einer bahneigenen Richtzahl und einen für einen freiwilligen Auftrag. Ein erfüllter Auftrag zählt bei der Abholung. Bereits verdiente Sterne dürfen aus verschiedenen Runden stammen. So bleibt ein Umweg reizvoll, auch wenn man die direkte Linie schon beherrscht. Die Richtzahlen werden auf den fertigen Bahnen erspielt. Alle drei Bahnen sollen ohne Sterneschranke zugänglich sein.
 
-Die Grafik entsteht zuerst an der bekannten Bahn. In der leicht schrägen Pixelansicht bekommen Wagen und Bande sichtbare Seitenflächen. Bodenmarkierung, Radkontakt und Schatten zeigen, wo etwas tatsächlich steht. Die Fahrphysik arbeitet weiter auf der Bodenebene. Beim Zielen zählt die sichtbare Fahrtrichtung auf dem Bildschirm. Eine eigene Höhe braucht der Wagen erst für den Rampensprung.
+Die Bahnen verwenden den Wüstencomic aus der Bergehof-Studie. Die orthografische Kamera blickt schräg auf echte 3D-Modelle. Die Fahrphysik arbeitet auf der Bodenebene. Beim Zielen weist die sichtbare Wagenfront entlang der geplanten Spur.
 
 ## Referenzen
 
@@ -32,7 +32,7 @@ Bei stehendem Wagen auf einer freien Stelle der Bahn drücken, entgegen der gew�
 
 ## Gestaltung
 
-Der Übungshof zeigt Wagen, Schrott, Leitplanke und Abschlepper in schräger 2,5D-Pixelansicht. Die Reifenspuren liegen auf Höhe der markierten Parkfläche im Sand. Dach, Pfosten und Ladefläche ragen darüber. Der Bildausschnitt im Querformat umfasst 320 × 180 Bildpunkte. Eine helle Haube hebt die Front vom dunklen Heck ab. Sand, Rostrot, Anthrazit, verblichenes Türkis und das Warngelb des Parkfelds machen Wagen, Bande und Ziel unterscheidbar. Beim Anfahren knirscht Kies. Der Motor dreht bei kräftigem Zug höher und wird beim Ausrollen leiser und tiefer, bis der Wagen steht. Die Leitplanke scheppert. Kleinschrott fliegt mit einer kurzen Staubwolke auseinander und lässt Tempo, Richtung und Zustand des Wagens unberührt. Sprites und Geräusche entstehen für dieses Spiel.
+Der türkise Wagen fährt über violetten Asphalt und hellen Wüstensand. Dunkle Konturen und abgestufte Schatten machen Radläufe, Haube und Leitplanke auch aus der Entfernung lesbar. Hinter der bespielbaren Nordbande stehen die Wellblechwerkstatt, ein Buswrack und der Bergekran. Das gelbe P markiert die Abholbucht, das gelbe X den freiwilligen Abräumauftrag. Der Hof wird bei einem Formatwechsel neu gerendert, bewegliche Modelle bei jeder Änderung ihrer Lage. Ohne WebGL übernimmt die frühere Pixelansicht. Beim Anfahren knirscht Kies. Der Motor dreht bei kräftigem Zug höher und wird beim Ausrollen leiser und tiefer, bis der Wagen steht. Die Leitplanke scheppert. Kleinschrott fliegt mit einer kurzen Staubwolke auseinander und lässt Tempo, Richtung und Zustand des Wagens unberührt. Modelle und Geräusche entstehen für dieses Spiel.
 
 ## Später
 

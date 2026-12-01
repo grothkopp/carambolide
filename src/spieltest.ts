@@ -1,3 +1,4 @@
+import { APRON } from "./bildraum";
 import type { Page } from "@playwright/test";
 import { shoot } from "../../tests/game";
 
@@ -54,6 +55,6 @@ export async function sampleRoad(page: Page, y: number) {
         return shot.data[(row * shot.width + col) * 4];
       });
     },
-    { x: 160, y },
+    { x: 160, y: y + APRON },
   );
 }

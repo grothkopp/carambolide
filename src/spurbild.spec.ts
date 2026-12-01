@@ -1,3 +1,4 @@
+import { APRON } from "./bildraum";
 import { expect, test } from "@playwright/test";
 import { pointerFor, pose } from "./spieltest";
 
@@ -26,7 +27,7 @@ for (const [route, offset, rise] of [
     const start = await pose(page);
     const clip = {
       x: Math.ceil(box.x + 123 * scale),
-      y: Math.ceil(box.y + (start.y - 26) * scale),
+      y: Math.ceil(box.y + (start.y + APRON - 26) * scale),
       width: Math.floor(52 * scale),
       height: Math.floor(36 * scale),
     };

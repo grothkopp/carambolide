@@ -1,3 +1,4 @@
+import { WIDTH, fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
 
 export function drawPowerArrow(
@@ -5,7 +6,8 @@ export function drawPowerArrow(
   car: Phaser.GameObjects.Container,
   power: number,
 ) {
-  const { width, height } = car.scene.scale;
+  const width = WIDTH,
+    height = fieldHeight(car.scene);
   const dx = Math.cos(car.rotation),
     dy = Math.sin(car.rotation);
   // Reserve room for a full pull so charging alone never swaps the arrow's side.

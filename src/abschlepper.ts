@@ -1,3 +1,4 @@
+import { fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
 import { bakeRelief, surface } from "./relief";
 
@@ -64,17 +65,17 @@ function phase(time: number, from: number, to: number) {
 export class PickupZone {
   private pickup?: Phaser.Tweens.Tween;
   private readonly paint: Phaser.GameObjects.Graphics;
-  private readonly truck: Phaser.GameObjects.Image;
+  readonly truck: Phaser.GameObjects.Image;
   private readonly cable: Phaser.GameObjects.Rectangle;
 
   constructor(scene: Phaser.Scene) {
     this.paint = scene.add
       .graphics()
-      .setPosition(252, scene.scale.height * 0.6 - 40)
+      .setPosition(252, fieldHeight(scene) * 0.6 - 40)
       .setDepth(-0.5);
     // Flat yellow stencil: the sand shows through between the four corner strokes and the P.
-    this.paint.fillStyle(0x65503a).fillRect(-6, -8, 13, 16);
-    this.paint.fillStyle(0xffdf83);
+
+    this.paint.fillStyle(0xffde55);
     for (const x of [-HALF_WIDTH, HALF_WIDTH - 1]) {
       for (const y of [-HALF_HEIGHT, HALF_HEIGHT - 1]) {
         this.paint.fillRect(x < 0 ? x : x - 8, y, 10, 2);

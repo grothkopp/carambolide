@@ -1,3 +1,4 @@
+import { WIDTH, fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
 import { bakeRelief, ReliefSprite, surface } from "./relief";
 
@@ -121,8 +122,8 @@ function touches(along: number, across: number, distance: number, radius: number
 export class ScrapHeap {
   private broken = false;
   private readonly touched = new Set<ReliefSprite>();
-  private readonly heap: Phaser.GameObjects.Container;
-  private readonly bits: ReliefSprite[];
+  readonly heap: Phaser.GameObjects.Container;
+  readonly bits: ReliefSprite[];
   private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
 
   private readonly pieces: typeof parts;
@@ -138,7 +139,7 @@ export class ScrapHeap {
     this.pieces = marked ? markedParts : parts;
     this.offsetY = marked ? 38 : 0;
     this.heap = scene.add
-      .container(marked ? 168 : 201, scene.scale.height * 0.6 + this.offsetY)
+      .container(marked ? 168 : 201, fieldHeight(scene) * 0.6 + this.offsetY)
       .setName(marked ? "schrottziel" : "blechhaufen");
     this.bits = this.pieces.map((part) => {
       const key = "schrott-" + part.name;
@@ -205,14 +206,14 @@ export class ScrapHeap {
     const offset = Math.max(-1, Math.min(1, across / 8));
     const forward = 9 - 7 * Math.abs(offset),
       side = 6 * offset;
-    const { tweens, scale } = this.heap.scene;
+    const { tweens } = this.heap.scene;
     const x = this.heap.x + bit.x + dx * forward - dy * side;
     const y = this.heap.y + bit.y + dy * forward + dx * side;
     tweens.killTweensOf(bit);
     tweens.add({
       targets: bit,
-      x: Math.max(5, Math.min(scale.width - 5, x)) - this.heap.x,
-      y: Math.max(15, Math.min(scale.height - 5, y)) - this.heap.y,
+      x: Math.max(5, Math.min(WIDTH - 5, x)) - this.heap.x,
+      y: Math.max(15, Math.min(fieldHeight(this.heap.scene) - 5, y)) - this.heap.y,
       angle: bit.angle + (Math.sign(offset) || 1) * (18 + 15 * Math.abs(offset)),
       duration: 190,
       ease: "Cubic.Out",

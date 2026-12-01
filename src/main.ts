@@ -1,3 +1,6 @@
+import meshUrl from "./assets/bergehof.bin?url";
+import { mountComic } from "./wuestencomic";
+import { APRON, DETAIL, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
 import Phaser from "phaser";
 import { PickupZone } from "./abschlepper";
 import { ReliefSprite } from "./relief";
@@ -9,7 +12,6 @@ import { drawPowerArrow } from "./zugpfeil";
 import { bindMenu } from "./menue";
 import { ScrapHeap } from "./schrott";
 
-const WIDTH = 320;
 const MAX_PULL = 90;
 const MAX_SPEED = 360;
 const DEAD_ZONE = 3;
@@ -18,7 +20,7 @@ const REBOUND = 0.78;
 const RAIL_FACE = 10;
 const OUT_MARGIN = 9;
 const portrait = matchMedia("(orientation: portrait)");
-const fieldHeight = () => (portrait.matches ? 360 : 180);
+const orientationHeight = () => (portrait.matches ? 360 : 180);
 
 class Yard extends Phaser.Scene {
   private audio!: YardAudio;
@@ -47,14 +49,19 @@ class Yard extends Phaser.Scene {
   private oldHeading = 0;
 
   preload() {
+    this.load.binary("comic-modelle", meshUrl);
     loadSounds(this);
   }
 
   create() {
+    this.cameras.main.setOrigin(0, 0).setZoom(DETAIL).setScroll(0, -APRON);
     this.audio = new YardAudio(this);
     makeArt(this);
-    this.add.image(0, 0, "hof").setOrigin(0).setDepth(-1);
-    this.outLine = this.add.image(0, this.scale.height - OUT_MARGIN, "auslinie").setOrigin(0);
+    this.add.image(0, 0, "hof").setOrigin(0).setDepth(-1).setName("sand");
+    this.outLine = this.add
+      .image(0, fieldHeight(this) - OUT_MARGIN, "auslinie")
+      .setOrigin(0)
+      .setName("auslinie");
     this.tracks = new SandTracks(this);
     this.zone = new PickupZone(this);
     const clang = () => this.audio.hit("blech", 0.78);
@@ -67,8 +74,9 @@ class Yard extends Phaser.Scene {
       true,
     );
     this.heaps = [new ScrapHeap(this, clang), this.target];
-    this.car = new ReliefSprite(this, 108, this.scale.height * 0.6, "kombi").setName("wagen");
+    this.car = new ReliefSprite(this, 108, fieldHeight(this) * 0.6, "kombi").setName("wagen");
     this.arrow = this.add.graphics().setDepth(4).setName("zugpfeil").setVisible(false);
+    mountComic(this, this.car, this.heaps, this.zone);
     const canvas = this.game.canvas;
     const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
     this.replay.addEventListener("click", this.restart);
@@ -94,12 +102,12 @@ class Yard extends Phaser.Scene {
 
   private resizeField = () => {
     this.abort();
-    if (this.strokes > 0 || this.scale.height === fieldHeight()) return;
-    this.scale.setGameSize(WIDTH, fieldHeight());
-    this.zone.resize(this.scale.height);
-    for (const heap of this.heaps) heap.resize(this.scale.height);
-    this.outLine.y = this.scale.height - OUT_MARGIN;
-    this.car.y = this.scale.height * 0.6;
+    if (this.strokes > 0 || fieldHeight(this) === orientationHeight()) return;
+    this.scale.setGameSize(WIDTH * DETAIL, canvasHeight(orientationHeight()));
+    this.zone.resize(fieldHeight(this));
+    for (const heap of this.heaps) heap.resize(fieldHeight(this));
+    this.outLine.y = fieldHeight(this) - OUT_MARGIN;
+    this.car.y = fieldHeight(this) * 0.6;
   };
 
   private begin = (e: PointerEvent) => {
@@ -115,7 +123,7 @@ class Yard extends Phaser.Scene {
   private aim(e: PointerEvent) {
     const bounds = this.game.canvas.getBoundingClientRect();
     const dx = ((this.startX - e.clientX) * WIDTH) / bounds.width;
-    const dy = ((this.startY - e.clientY) * this.scale.height) / bounds.height;
+    const dy = ((this.startY - e.clientY) * WIDTH) / bounds.width;
     const length = Math.min(Math.hypot(dx, dy), MAX_PULL);
     const power = Math.max(0, (length - DEAD_ZONE) / (MAX_PULL - DEAD_ZONE));
     this.arrow.setVisible(power > 0);
@@ -193,7 +201,7 @@ class Yard extends Phaser.Scene {
     this.note.textContent = "";
     this.replay.hidden = true;
     this.car
-      .setPosition(108, this.scale.height * 0.6)
+      .setPosition(108, fieldHeight(this) * 0.6)
       .setRotation(0)
       .setDepth(0);
     this.tracks.clear();
@@ -246,12 +254,12 @@ function edgeDistance(room: number, component: number) {
 }
 
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: Phaser.CANVAS,
   parent: "yard",
   input: { mouse: false, touch: false, keyboard: false },
-  width: WIDTH,
-  height: fieldHeight(),
-  pixelArt: true,
+  width: WIDTH * DETAIL,
+  height: canvasHeight(orientationHeight()),
+  pixelArt: false,
   backgroundColor: "#ad805e",
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: Yard,
