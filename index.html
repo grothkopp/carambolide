@@ -129,7 +129,7 @@
       #yard {
         width: 100%;
         aspect-ratio: 320/180;
-        background: #ba926b;
+        background: #282520;
       }
       canvas {
         display: block;
@@ -148,6 +148,12 @@
         }
         p {
           font-size: 12px;
+        }
+      }
+      @media (max-width: 360px) {
+        .scores {
+          flex-direction: column;
+          gap: 0;
         }
       }
       @media (orientation: portrait) {

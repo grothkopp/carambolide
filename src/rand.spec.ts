@@ -41,3 +41,28 @@ for (const [width, height] of [
     });
   });
 }
+
+test("Beim Drehen rollt der Wagen weiter und die nächste Runde passt sich an", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/examples/restwert/");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect.poll(async () => (await pose(page)).y).toBe(108);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(async () => (await pose(page)).y).toBe(216);
+  const box = (await page.locator("canvas").boundingBox())!;
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  const point = await pointerFor(page, false, x, y);
+  await point("start");
+  await point("move", x - box.width * 0.3, y);
+  await point("end");
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
+  expect((await pose(page)).x).toBeCloseTo(306);
+  expect((await pose(page)).y).toBeCloseTo(216);
+  await expect(page.locator("#strokes")).toHaveText("1");
+  await page.getByRole("button", { name: "Spielmenü" }).click();
+  await page.getByRole("button", { name: "Runde neu starten" }).click();
+  expect((await pose(page)).y).toBeCloseTo(108);
+});

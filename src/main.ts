@@ -81,14 +81,12 @@ class Yard extends Phaser.Scene {
 
   private resizeField = () => {
     this.abort();
-    this.tracks.finish();
-    this.speed = 0;
-    this.audio.drive(0);
+    if (this.strokes > 0 || this.scale.height === fieldHeight()) return;
     this.scale.setGameSize(WIDTH, fieldHeight());
     this.zone.resize(this.scale.height);
     this.scrap.resize(this.scale.height);
     this.outLine.y = this.scale.height - OUT_MARGIN;
-    this.car.y = Phaser.Math.Clamp(this.car.y, 16, this.scale.height - 16);
+    this.car.y = this.scale.height * 0.6;
   };
 
   private begin = (e: PointerEvent) => {
@@ -177,6 +175,7 @@ class Yard extends Phaser.Scene {
     this.zone.cancelPickup();
     this.finished = false;
     this.strokes = 0;
+    this.resizeField();
     this.counter.textContent = "0";
     this.note.textContent = "";
     this.replay.hidden = true;

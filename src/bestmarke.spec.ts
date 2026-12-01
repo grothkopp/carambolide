@@ -34,6 +34,7 @@ test("Bestmarke zählt nur abgeschlossene Runden und übersteht den Neustart und
     await expect(page.getByRole("status")).toContainText(`${3 + extra} Schnipper`);
     await expect(best).toHaveText(`Bestmarke ${expectedBest}`);
     await expect(best).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Spielmenü" })).toBeInViewport({ ratio: 1, timeout: 1000 });
     if (extra === 0) await page.screenshot({ path: info.outputPath("bestmarke.png") });
     await page.getByRole("button", { name: "Noch eine Runde" }).tap();
     await expect(best).toHaveText(`Bestmarke ${expectedBest}`);
