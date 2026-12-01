@@ -87,11 +87,16 @@
         z-index: 1;
         top: calc(100% + 4px);
         right: 0;
-        width: max-content;
+        width: min(170px, 43vw);
         padding: 4px;
         border: 1px solid #827057;
         border-radius: 3px;
         background: #292435;
+      }
+      #letzte:not([hidden]) {
+        display: block;
+        padding: 8px;
+        color: #e4cba3;
       }
       .menu-actions button {
         display: block;
@@ -110,7 +115,8 @@
       details[open] summary {
         background: #493d30;
       }
-      #replay {
+      #replay,
+      #wechsel {
         border: 0;
         border-radius: 3px;
         padding: 0 14px;
@@ -120,6 +126,17 @@
         color: #292435;
         background: #ffe151;
         cursor: pointer;
+      }
+      .result {
+        flex-wrap: wrap;
+      }
+      .result p {
+        flex-basis: 100%;
+        min-height: 0;
+        margin: 0;
+      }
+      #replay:not([hidden]) {
+        background: #e4cba3;
       }
       h1 {
         font-size: clamp(20px, 4vw, 36px);
@@ -148,7 +165,21 @@
       }
       @media (orientation: landscape) and (max-height: 430px) {
         main {
-          width: min(94vw, calc((100svh - 140px) * 320 / 198));
+          width: min(94vw, 560px);
+        }
+        #yard {
+          width: min(100%, calc((100svh - 140px) * 320 / 198));
+          margin-inline: auto;
+        }
+        .result {
+          flex-wrap: nowrap;
+        }
+        .result #shot-note {
+          flex: 1;
+        }
+        .result button {
+          padding: 0 10px;
+          font-size: 14px;
         }
         h1 {
           font-size: 20px;
@@ -176,7 +207,7 @@
   <body>
     <main>
       <header>
-        <h1>Restwert</h1>
+        <h1 id="bahn">Übungshof</h1>
         <div class="scores">
           <span>Schnipper <strong id="strokes">0</strong></span>
           <span id="best" hidden></span>
@@ -184,7 +215,9 @@
         <details id="spielmenue">
           <summary role="button" aria-label="Spielmenü"><span aria-hidden="true"></span></summary>
           <div class="menu-actions">
+            <small id="letzte" hidden></small>
             <button type="button" id="restart">Runde neu starten</button>
+            <button type="button" id="bahnwahl">Zum Prallhof</button>
             <button type="button" id="ton" aria-label="Spielton" aria-pressed="true">Ton an</button>
           </div>
         </details>
@@ -192,11 +225,14 @@
       <div id="yard"></div>
       <footer>
         <p>
-          Zurückziehen, loslassen. Stahlbande an der Kurve · unten Aus. Im P parken.
+          <span id="anleitung"
+            >Zurückziehen, loslassen. Stahlbande an der Kurve · unten Aus. Im P parken.</span
+          >
           <span id="auftrag" aria-live="polite">X abräumen für ★.</span>
         </p>
         <div class="result">
           <p id="shot-note" role="status"></p>
+          <button type="button" id="wechsel" hidden>Zum Prallhof</button>
           <button type="button" id="replay" hidden>Noch eine Runde</button>
         </div>
       </footer>

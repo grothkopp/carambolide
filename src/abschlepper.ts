@@ -1,4 +1,3 @@
-import { fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
 import { bakeRelief, surface } from "./relief";
 
@@ -69,10 +68,7 @@ export class PickupZone {
   readonly cable: Phaser.GameObjects.Rectangle;
 
   constructor(scene: Phaser.Scene) {
-    this.paint = scene.add
-      .graphics()
-      .setPosition(252, fieldHeight(scene) * 0.6 - 40)
-      .setDepth(-0.5);
+    this.paint = scene.add.graphics().setDepth(-0.5);
     // Flat yellow stencil: the sand shows through between the four corner strokes and the P.
 
     this.paint.fillStyle(0xffde55);
@@ -90,8 +86,8 @@ export class PickupZone {
     this.cable = scene.add.rectangle(0, 0, 1, 1, 0x484a42).setOrigin(0, 0.5).setDepth(2).setVisible(false);
   }
 
-  resize(height: number) {
-    this.paint.y = height * 0.6 - 40;
+  place([x, y]: number[], baseline: number) {
+    this.paint.setPosition(x, baseline + y);
   }
 
   contains(car: Phaser.GameObjects.Container) {

@@ -4,7 +4,7 @@ import { ComicRenderer, type Model } from "./comic-renderer";
 import type { ScrapHeap } from "./schrott";
 import type { PickupZone } from "./abschlepper";
 
-import { fixtures, scenery } from "./hofplan";
+import { fixtures, scenery, type Course } from "./hofplan";
 import type { SandTracks } from "./fahrspuren";
 
 const scrapModels: Record<string, string> = {
@@ -75,17 +75,26 @@ function makeLayer(scene: Phaser.Scene, key: string, depth: number) {
   return { texture, image };
 }
 
-function worldView(scene: Phaser.Scene, renderer: ComicRenderer, collect: () => Model[], tracks: SandTracks) {
+function worldView(
+  scene: Phaser.Scene,
+  renderer: ComicRenderer,
+  collect: () => Model[],
+  tracks: SandTracks,
+  getCourse: () => Course,
+) {
   const world = makeLayer(scene, "comic-szene", 2.5);
+  let oldCourse: Course | undefined;
   let fixed: Model[] = [],
     oldHeight = 0,
     previous = "";
   function draw() {
     const h = fieldHeight(scene);
-    if (h !== oldHeight) {
+    const course = getCourse();
+    if (h !== oldHeight || course !== oldCourse) {
+      oldCourse = course;
       world.texture.setSize(WIDTH * DETAIL, canvasHeight(h));
       world.image.setTexture(world.texture.key).setOrigin(0);
-      fixed = scenery(h, fixtures(h));
+      fixed = scenery(h, fixtures(h, course));
       oldHeight = h;
       previous = "";
     }
@@ -100,7 +109,7 @@ function worldView(scene: Phaser.Scene, renderer: ComicRenderer, collect: () => 
       world.texture.context,
       h,
       [...fixed, ...actors],
-      { mesh: "ground" + h, x: 0, y: 0, size: 6 },
+      { mesh: course.ground + h, x: 0, y: 0, size: 6 },
       tracks,
     );
   }
@@ -114,17 +123,18 @@ function worldView(scene: Phaser.Scene, renderer: ComicRenderer, collect: () => 
 }
 
 export function mountComic(
-  scene: Phaser.Scene,
   car: Phaser.GameObjects.Container,
   heaps: ScrapHeap[],
   zone: PickupZone,
   tracks: SandTracks,
+  getCourse: () => Course,
 ) {
+  const scene = car.scene;
   const renderer = new ComicRenderer(),
     data = scene.cache.binary.get("comic-modelle");
   scene.game.canvas.dataset.renderer = "canvas";
   if (!renderer.gl || !data) return;
-  const world = worldView(scene, renderer, () => movingModels(car, heaps, zone), tracks);
+  const world = worldView(scene, renderer, () => movingModels(car, heaps, zone), tracks, getCourse);
   const originals = [
     scene.children.getByName("sand") as Phaser.GameObjects.Image,
 

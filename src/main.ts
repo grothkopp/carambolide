@@ -1,6 +1,5 @@
+import { Bahnwahl, loadCourts } from "./bahnwahl";
 import { travel } from "./fahrweg";
-import yardWide from "./assets/hof-180.webp";
-import yardTall from "./assets/hof-240.webp";
 import { fixtures, type Fixture } from "./hofplan";
 import meshUrl from "./assets/bergehof.bin?url";
 import { mountComic } from "./wuestencomic";
@@ -9,7 +8,6 @@ import Phaser from "phaser";
 import { PickupZone } from "./abschlepper";
 import { ReliefSprite } from "./relief";
 import { makeArt } from "./art";
-import { SessionBest } from "./bestmarke";
 import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
 import { drawPowerArrow } from "./zugpfeil";
@@ -24,6 +22,7 @@ const portrait = matchMedia("(orientation: portrait)");
 const orientationHeight = () => (portrait.matches ? 240 : 180);
 
 class Yard extends Phaser.Scene {
+  private readonly selection = new Bahnwahl();
   private audio!: YardAudio;
   private car!: ReliefSprite;
   private heaps!: ScrapHeap[];
@@ -42,7 +41,6 @@ class Yard extends Phaser.Scene {
   private lieX = 0;
   private lieY = 0;
   private yardArt!: Phaser.GameObjects.Image;
-  private readonly record = new SessionBest(document.querySelector<HTMLElement>("#best")!);
   private readonly counter = document.querySelector<HTMLElement>("#strokes")!;
   private readonly note = document.querySelector<HTMLElement>("#shot-note")!;
   private pointer: number | null = null;
@@ -52,8 +50,7 @@ class Yard extends Phaser.Scene {
 
   preload() {
     this.load.binary("comic-modelle", meshUrl);
-    this.load.image("hof180", yardWide);
-    this.load.image("hof240", yardTall);
+    loadCourts(this.load);
     loadSounds(this);
   }
 
@@ -61,7 +58,6 @@ class Yard extends Phaser.Scene {
     this.cameras.main.setOrigin(0, 0).setZoom(DETAIL).setScroll(0, -APRON);
     this.audio = new YardAudio(this);
     makeArt(this);
-    this.objects = fixtures(fieldHeight(this));
     this.yardArt = this.add
       .image(0, -APRON, "hof" + fieldHeight(this))
       .setOrigin(0)
@@ -81,11 +77,18 @@ class Yard extends Phaser.Scene {
       true,
     );
     this.heaps = [new ScrapHeap(this, clang), this.target];
-    this.car = new ReliefSprite(this, 108, fieldHeight(this) * 0.6, "kombi").setName("wagen");
+    this.car = new ReliefSprite(this, 0, 0, "kombi").setName("wagen");
     this.arrow = this.add.graphics().setDepth(4).setName("zugpfeil").setVisible(false);
-    mountComic(this, this.car, this.heaps, this.zone, this.tracks);
+    this.placeCourse();
+    this.selection.show();
+    mountComic(this.car, this.heaps, this.zone, this.tracks, () => this.selection.course);
     const canvas = this.game.canvas;
     const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
+    const unbindCourses = this.selection.bind(() => {
+      this.menu.open = false;
+      this.selection.switch();
+      this.restart();
+    });
     this.replay.addEventListener("click", this.restart);
     canvas.addEventListener("pointerdown", this.begin);
     canvas.addEventListener("pointermove", this.move);
@@ -96,6 +99,7 @@ class Yard extends Phaser.Scene {
     portrait.addEventListener("change", this.resizeField);
     this.events.once("shutdown", () => {
       unbindMenu();
+      unbindCourses();
       this.replay.removeEventListener("click", this.restart);
       canvas.removeEventListener("pointerdown", this.begin);
       canvas.removeEventListener("pointermove", this.move);
@@ -111,12 +115,20 @@ class Yard extends Phaser.Scene {
     this.abort();
     if (this.strokes > 0 || fieldHeight(this) === orientationHeight()) return;
     this.scale.setGameSize(WIDTH * DETAIL, canvasHeight(orientationHeight()));
-    this.objects = fixtures(fieldHeight(this));
-    this.yardArt.setTexture("hof" + fieldHeight(this));
-    this.zone.resize(fieldHeight(this));
-    for (const heap of this.heaps) heap.resize(fieldHeight(this));
-    this.car.y = fieldHeight(this) * 0.6;
+    this.placeCourse();
   };
+
+  private placeCourse() {
+    const height = fieldHeight(this),
+      baseline = height * 0.6,
+      course = this.selection.course;
+    this.objects = fixtures(height, course);
+    this.yardArt.setTexture(this.selection.courseId + height);
+    this.zone.place(course.park, baseline);
+    this.heaps[0].place(course.scrap, baseline);
+    this.target.place(course.target, baseline);
+    this.car.setPosition(course.start[0], baseline + course.start[1]);
+  }
 
   private begin = (e: PointerEvent) => {
     if (this.menu.open) return;
@@ -189,10 +201,11 @@ class Yard extends Phaser.Scene {
     if (!this.zone.contains(this.car)) return;
     this.finished = true;
     this.note.textContent = "Der Abschlepper kommt.";
-    const improved = this.record.finish(this.strokes);
+    const improved = this.selection.record.finish(this.strokes, this.target.cleared);
     this.zone.collect(this.car, () => {
       this.note.textContent = `${improved ? "Neue Bestmarke!" : "Abgeholt!"} ${this.strokes} Schnipper.`;
       if (this.target.cleared) this.note.textContent += " ★ Auftragsstern";
+      this.selection.completed(true);
       this.replay.hidden = false;
     });
   }
@@ -208,10 +221,9 @@ class Yard extends Phaser.Scene {
     this.counter.textContent = "0";
     this.note.textContent = "";
     this.replay.hidden = true;
-    this.car
-      .setPosition(108, fieldHeight(this) * 0.6)
-      .setRotation(0)
-      .setDepth(0);
+    this.selection.completed(false);
+    this.placeCourse();
+    this.car.setRotation(0).setDepth(0);
     this.tracks.clear();
     this.job.textContent = this.jobHint;
     for (const heap of this.heaps) heap.reset();

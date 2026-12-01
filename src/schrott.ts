@@ -127,7 +127,6 @@ export class ScrapHeap {
   readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
 
   private readonly pieces: typeof parts;
-  private readonly offsetY: number;
   private readonly onScatter: () => void;
 
   get cleared() {
@@ -137,10 +136,7 @@ export class ScrapHeap {
   constructor(scene: Phaser.Scene, onScatter: () => void, marked = false) {
     this.onScatter = onScatter;
     this.pieces = marked ? markedParts : parts;
-    this.offsetY = marked ? 38 : 0;
-    this.heap = scene.add
-      .container(marked ? 168 : 201, fieldHeight(scene) * 0.6 + this.offsetY)
-      .setName(marked ? "schrottziel" : "blechhaufen");
+    this.heap = scene.add.container(0, 0).setName(marked ? "schrottziel" : "blechhaufen");
     this.bits = this.pieces.map((part) => {
       const key = "schrott-" + part.name;
       paint(scene, key, part.pixels);
@@ -160,8 +156,8 @@ export class ScrapHeap {
     });
   }
 
-  resize(height: number) {
-    this.heap.y = height * 0.6 + this.offsetY;
+  place([x, y]: number[], baseline: number) {
+    this.heap.setPosition(x, baseline + y);
   }
 
   reset() {

@@ -1,9 +1,11 @@
+import courses from "./bahnen.json";
 import type { Model } from "./comic-renderer";
 
 // x/y denote ground contact on the orthographic driving plane. Footprints use model metres.
 export type Fixture = Model & { length: number; width: number; bank?: boolean; centreX?: number };
 
-export function fixtures(height: number): Fixture[] {
+export type Course = typeof courses.hof;
+export function fixtures(height: number, course: Course): Fixture[] {
   const h = height * 0.6;
   return [
     { mesh: "fence", x: -12, y: h - 97, size: 8, angle: -0.08, length: 17.5, width: 0.2, centreX: 8.65 },
@@ -12,21 +14,27 @@ export function fixtures(height: number): Fixture[] {
     { mesh: "bluff", x: 27, y: h - 105, size: 13.6, angle: 0.42, length: 5.2, width: 2.55 },
     { mesh: "bluff", x: 124, y: h - 100, size: 10.2, angle: -0.25, length: 5.2, width: 2.55 },
     { mesh: "bluff", x: 306, y: h - 102, size: 15.5, angle: 1.8, length: 5.2, width: 2.55 },
-    { mesh: "bus", x: 215, y: h + 35, size: 9.6, angle: -0.22, length: 6.96, width: 2.27 },
+    {
+      mesh: "bus",
+      x: course.wreck[0],
+      y: h + course.wreck[1],
+      size: 9.6,
+      angle: course.wreck[2],
+      length: 6.96,
+      width: 2.27,
+    },
     { mesh: "shed", x: 48, y: h - 72, size: 10.4, angle: -0.13, length: 5.6, width: 3.8 },
     { mesh: "crane", x: 273, y: h - 69, size: 9.1, angle: -0.17, length: 2.1, width: 1.66 },
-    { mesh: "rail-west", x: 113, y: h - 64, size: 9.4, angle: 0.4, length: 4.85, width: 0.34, bank: true },
-    { mesh: "rail-mid", x: 157, y: h - 71, size: 9.4, angle: 0, length: 4.75, width: 0.34, bank: true },
-    {
-      mesh: "rail-east",
-      x: 196,
-      y: h - 65.4,
+    ...course.rails.map(([x, y, angle], i) => ({
+      mesh: ["rail-west", "rail-mid", "rail-east"][i],
+      x,
+      y: h + y,
       size: 9.4,
-      angle: -0.44,
-      length: 3.32,
+      angle,
+      length: [4.85, 4.75, 3.32][i],
       width: 0.34,
       bank: true,
-    },
+    })),
     { mesh: "tyres", x: 19, y: h - 44, size: 8.1, length: 3.15, width: 2.0 },
     { mesh: "barrels", x: 77, y: h - 76, size: 8.3, length: 2.5, width: 1.7 },
     { mesh: "tyres", x: 288, y: h - 67, size: 9.3, angle: 0.37, length: 3.1, width: 2.1 },
