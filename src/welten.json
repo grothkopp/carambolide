@@ -27,17 +27,17 @@
       },
       {
         "name": "Staubtrichter",
-        "id": "",
+        "id": "staubtrichter",
         "x": 53,
         "y": 72,
-        "linie": "Eine Windhose verrät die Mulde. Über die äußere Bande bleibt die Linie länger frei."
+        "linie": "Staub wirbelt über der Mulde. Außen über die Bande oder am südlichen X entlang zum P."
       },
       {
         "name": "Kippwerk",
-        "id": "",
+        "id": "kippwerk",
         "x": 72,
         "y": 12,
-        "linie": "Ein gelöster Keil lässt einen Schüttwagen kippen. Seine Kiesladung füllt eine Senke."
+        "linie": "Den Keil am X lösen. Kies füllt die Senke zum P. Der südliche Umweg ist frei."
       }
     ]
   },

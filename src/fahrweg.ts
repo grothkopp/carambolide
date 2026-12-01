@@ -43,3 +43,8 @@ export function travel(car: Pose, speed: number, remaining: number, ground: Fahr
   const boundary = vertical === limit && dy > 0 ? "out" : "stop";
   return { ...base, speed: 0, event: contact ? "solid" : boundary };
 }
+
+export function fallNotice(ditch: boolean, event: string) {
+  if (ditch) return "Im Graben · neuer Anlauf";
+  return event === "out" ? "Aus · zurück am letzten Standplatz" : "";
+}

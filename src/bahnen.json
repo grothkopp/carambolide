@@ -55,6 +55,44 @@
       "rise": 8
     }
   },
+  "staubtrichter": {
+    "name": "Staubtrichter",
+    "ground": "groundBowl",
+    "kulisse": "staubtrichter",
+    "hindernis": "rocks",
+    "start": [49, 0],
+    "park": [265, -3],
+    "scrap": [89, -22],
+    "target": [160, 42],
+    "wreck": [216, -53, 0.2],
+    "rails": [
+      [106, -52, 0.08],
+      [150, -54, 0],
+      [193, -52, -0.12]
+    ],
+    "par": 2,
+    "job": "Das X am südlichen Trichterrand abräumen.",
+    "pit": [163, 0, 31, 23]
+  },
+  "kippwerk": {
+    "name": "Kippwerk",
+    "ground": "groundQuarry",
+    "kulisse": "kippwerk",
+    "hindernis": "tipperBase",
+    "start": [55, 0],
+    "park": [265, 0],
+    "scrap": [92, 20],
+    "target": [116, -24],
+    "wreck": [147, -41, -0.84],
+    "rails": [
+      [118, 62, 0],
+      [162, 62, 0]
+    ],
+    "par": 2,
+    "job": "Den Keil mit dem gelben X am Schüttwagen lösen.",
+    "pit": [177, 0, 25, 24],
+    "tipper": true
+  },
   "palmenlager": {
     "name": "Palmenlager",
     "ground": "groundJungle",

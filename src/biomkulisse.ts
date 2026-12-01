@@ -4,6 +4,50 @@ import type { Model } from "./comic-renderer";
 type Prop = [mesh: string, x: number, y: number, size: number, heading?: number];
 type Setting = { north: Prop[]; south: Prop[]; distant: Prop[] };
 const places: Record<string, Setting> = {
+  staubtrichter: {
+    north: [
+      ["bluff", 17, 22, 10, 0.6],
+      ["windPump", 52, 48, 7.8, -0.22],
+      ["windSock", 88, 39, 6.8],
+      ["bluff", 227, 15, 13, 0.4],
+      ["tyres", 295, 36, 7],
+    ],
+    south: [
+      ["rocks", 12, 4, 9],
+      ["windSock", 272, 9, 6.6, -0.3],
+    ],
+    distant: [
+      ["bluff", -32, -98, 16, 0.6],
+      ["bluff", 84, -181, 18],
+      ["windPump", 126, -163, 9.8, 0.2],
+      ["bluff", 255, -65, 15, 0.4],
+      ["rocks", 341, 133, 14],
+      ["bluff", 75, 342, 17, 0.7],
+      ["bluff", 226, 423, 13],
+    ],
+  },
+  kippwerk: {
+    north: [
+      ["shed", 38, 29, 7.8, 0.1],
+      ["conveyor", 90, 26, 7],
+      ["barrels", 227, 26, 8],
+      ["crane", 284, 29, 8.6, -0.25],
+    ],
+    south: [
+      ["rocks", 14, 8, 10, 0.33],
+      ["tyres", 262, 8, 8],
+      ["barrels", 297, 4, 7],
+    ],
+    distant: [
+      ["bluff", 18, -224, 17],
+      ["conveyor", 112, -135, 12],
+      ["shed", 229, -147, 10],
+      ["bluff", 306, -76, 18],
+      ["rocks", -27, 80, 11],
+      ["conveyor", 142, 367, 11],
+      ["bluff", 314, 437, 18],
+    ],
+  },
   palmenlager: {
     north: [
       ["kapokPalm", 12, 35, 7.8, 0.48],

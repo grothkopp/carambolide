@@ -62,3 +62,18 @@ export async function sampleRoad(page: Page, y: number, x = 160) {
     { x, y: y + APRON },
   );
 }
+
+export async function touchShot(page: Page) {
+  const touch = await pointerFor(page, true, 230, 420);
+  return async (x: number, y: number) => {
+    const current = await pose(page);
+    const dx = x - current.x,
+      dy = y - current.y;
+    const distance = Math.hypot(dx, dy);
+    const scale = ((3 + 87 * Math.sqrt(distance / 360)) * page.viewportSize()!.width) / 320 / distance;
+    await touch("start");
+    await touch("move", 230 - dx * scale, 420 - dy * scale);
+    await touch("end");
+    await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
+  };
+}

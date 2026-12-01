@@ -25,3 +25,5 @@ The loading yard resets the wedged bus and raised deck on every restart. The oth
 Only the speed directed into a steel bank dents the front bumper. The second hard hit leaves it on the ground until a new round. The bumper and dry roadside brush are cosmetic.
 
 The three-course club round starts from the club board and ends with a scorecard for this run. Replaying a hole replaces that hole’s entry. The board and atlas continue to show permanent per-course records.
+
+Starting at an atlas stop returns to that stop after pickup. Each desert pit uses the ellipse in the course data for both its lip and its driving hazard. The quarry target tips the wagon and fills the pit until the next round.

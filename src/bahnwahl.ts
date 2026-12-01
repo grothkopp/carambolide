@@ -1,4 +1,5 @@
 import { Clubrunde } from "./clubrunde";
+import outerYards from "./assets/aussenhoefe.bin?url";
 import faunaUrl from "./assets/tiere.bin?url";
 import faunaSheet from "./assets/tiere.webp";
 import { loadRampFrames } from "./rampenbild";
@@ -17,6 +18,7 @@ export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
     document.querySelector("progress")!.value = fraction;
   });
   loadRampFrames(loader);
+  loader.binary("aussenhoefe", outerYards);
   loader.binary("wildtiere", faunaUrl);
   loader.spritesheet("tiere", faunaSheet, { frameWidth: 96, frameHeight: 96 });
   loader.binary("comic-blech", wearMeshes);

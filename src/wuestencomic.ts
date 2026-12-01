@@ -1,5 +1,6 @@
+import type { Sandgrube } from "./sandgrube";
 import { Tierleben } from "./tierleben";
-import { rampImage } from "./rampenbild";
+import { rampImage, tipperImage } from "./rampenbild";
 import type { Buskeil } from "./buskeil";
 import { type Blechspuren, groundAngle } from "./blechspuren";
 import type Phaser from "phaser";
@@ -83,7 +84,7 @@ function worldView(
   renderer: ComicRenderer,
   collect: () => Model[],
   tracks: SandTracks,
-  yard: { course: () => Course; latch: Buskeil },
+  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube },
 ) {
   const world = makeLayer(scene, "comic-szene", 2.5);
   let oldCourse: Course | undefined;
@@ -104,6 +105,7 @@ function worldView(
     }
     const actors = collect();
     if (bus && deck) actors.push(bus, deck);
+    for (const model of yard.pit.models) if (model.size > 0) actors.push(model);
     const stamp =
       tracks.revision +
       "|" +
@@ -128,7 +130,7 @@ function worldView(
 }
 
 function sceneMeshes(scene: Phaser.Scene) {
-  const keys = ["comic-modelle", "biom-modelle", "comic-blech", "wildtiere"];
+  const keys = ["comic-modelle", "biom-modelle", "comic-blech", "wildtiere", "aussenhoefe"];
   const libraries = keys.map((key) => scene.cache.binary.get(key) as ArrayBuffer | undefined);
   const ready = libraries.filter((lib): lib is ArrayBuffer => lib !== undefined && lib !== null);
   return ready.length === keys.length ? ready : undefined;
@@ -139,13 +141,14 @@ export function mountComic(
   heaps: ScrapHeap[],
   zone: PickupZone,
   tracks: SandTracks,
-  yard: { course: () => Course; latch: Buskeil },
+  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube },
 ) {
   const car = wear.car,
     scene = car.scene;
   const wildlife = new Tierleben(car);
   wildlife.place(yard.course());
   const fallbackLatch = rampImage(scene, yard.latch);
+  const fallbackTipper = tipperImage(scene, yard.pit);
   const renderer = new ComicRenderer();
   const libraries = sceneMeshes(scene);
   scene.game.canvas.dataset.renderer = "canvas";
@@ -156,6 +159,7 @@ export function mountComic(
     scene.children.getByName("sand") as Phaser.GameObjects.Image,
 
     fallbackLatch,
+    fallbackTipper,
     wildlife.fallback,
     car,
     zone.truck,

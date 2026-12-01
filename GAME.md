@@ -6,7 +6,7 @@ Stefan baut allein und arbeitet täglich mit Coding-Agenten. Gespielt wird im Br
 
 ## Vier Welten im Kaputt Country Club
 
-Der Club bekommt vier eigene Weltkarten mit jeweils fünf Bahnen. Die zwanzig Haltepunkte, Bahnnamen und Routenideen stehen im [Weltatlas](welten.json). Auf der Bahntafel öffnet **Welten** die Karten. Sechs Bahnen sind spielbar. Die Wüste hat drei Höfe, Dschungel, Eis und Stadt jeweils eine Einstiegsbahn. Die übrigen vierzehn Halte zeigen ihren Entwurf.
+Der Club bekommt vier eigene Weltkarten mit jeweils fünf Bahnen. Die zwanzig Haltepunkte, Bahnnamen und Routenideen stehen im [Weltatlas](welten.json). Auf der Bahntafel öffnet **Welten** die Karten. Acht Bahnen sind spielbar. Die Wüste hat fünf Höfe, Dschungel, Eis und Stadt jeweils eine Einstiegsbahn. Die übrigen zwölf Halte zeigen ihren Entwurf.
 
 | Welt                           | Kleine Reaktion                                                                                 | Großer Eingriff und Ausweichroute                                                                                                                                          |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,7 +85,7 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 
 ## Ausbau auf zwanzig Bahnen
 
-- [ ] 18. **Die Außenhöfe der Wüste.** Staubtrichter und Kippwerk spielbar machen. Die Eidechse der Wüstenbahnen flüchtet bereits bei Annäherung. Jeden der fünf Halte samt Rückkehr zur Wüstenkarte spielen.
+- [x] 18. **Die Außenhöfe der Wüste.** Am Staubtrichter führt die südliche Sandspur um die Mulde und über das X. Im Kippwerk löst der Keil am X den Schüttwagen. Der Kies schließt die Senke bis zum Neustart. Über die südliche Asphaltstraße erreicht man das P auch mit vollem Wagen. Habit: Autopilot. Alle fünf Wüstenhalte wurden mit emuliertem Touch von der Weltkarte bis zur Abholung und zurück gespielt. Auf beiden Außenhöfen reichen zwei Schnipper für drei Sterne.
 - [ ] 19. **Erster Anleger im Dschungel.** Palmenlager mit eigener Geländegeometrie bauen, den Eisvogel animieren und die Seilfähre als zweiten Kurs mit zwei Anfahrten erproben. Palmenlager ist spielbar. Mit zwei Schnippern lässt sich der Auftrag am südlichen Holzweg erfüllen. Ein Eisvogel fliegt vor dem Wagen auf.
 - [ ] 20. **Der Holztransport.** Wurzelbogen, Stauholz und Kronenwinde auf der Flusskarte öffnen. Ein freigesetzter Stamm und eine gesenkte Brücke müssen einen neuen Weg sichtbar machen.
 - [ ] 21. **Packeiskai.** Räumhof und Schlepperkaje mit erkennbaren Bremswegen auf Schnee und Eis bauen. Anschließend Schollenpost, Pressrücken und Eisbrecher über Pendelfahrt, Sprung und Trosse erschließen. Den Schneehasen aus der Fahrspur springen lassen. Räumhof ist spielbar. Auf der blauen Eisfläche reicht derselbe Schnipper weiter als auf festem Schnee. Der Schneehase weicht mit drei Sprüngen aus.

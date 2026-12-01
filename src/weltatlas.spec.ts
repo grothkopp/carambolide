@@ -1,3 +1,4 @@
+import courses from "./bahnen.json" with { type: "json" };
 import { expect, test } from "@playwright/test";
 test.use({ viewport: { width: 360, height: 640 }, hasTouch: true });
 test("Vier Weltkarten führen durch zwanzig Bahnen und starten den Verladeplatz", async ({ page }, info) => {
@@ -17,13 +18,11 @@ test("Vier Weltkarten führen durch zwanzig Bahnen und starten den Verladeplatz"
     maps.add(await atlas.locator("img").evaluate((el: HTMLImageElement) => el.currentSrc));
     for (const stop of await stops.all()) {
       await stop.tap();
-      names.add(await atlas.locator("h3").innerText());
-      if (
-        !["Übungshof", "Prallhof", "Verladeplatz", "Palmenlager", "Räumhof", "Hinterhof"].includes(
-          await atlas.locator("h3").innerText(),
-        )
-      )
-        await expect(atlas.getByRole("button", { name: "Bahn in Planung" })).toBeDisabled();
+      const stopName = await atlas.locator("h3").innerText();
+      names.add(stopName);
+      const playable = Object.values(courses).some((c) => c.name === stopName);
+      if (playable) await expect(atlas.getByRole("button", { name: "Bahn spielen" })).toBeEnabled();
+      else await expect(atlas.getByRole("button", { name: "Bahn in Planung" })).toBeDisabled();
     }
     await page.screenshot({ path: info.outputPath(world + ".png") });
   }

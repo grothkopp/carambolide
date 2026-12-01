@@ -1,9 +1,11 @@
+import { portrait, orientationHeight, startGame } from "./hofstart";
+import { Sandgrube } from "./sandgrube";
 import { Fahrgrund } from "./fahrgrund";
 import { Bahnwahl, loadCourts, yardBackdrop } from "./bahnwahl";
 import { Blechspuren } from "./blechspuren";
 import { Verladung } from "./verladung";
 import { Hofkamera } from "./hofkamera";
-import { travel } from "./fahrweg";
+import { travel, fallNotice } from "./fahrweg";
 import { fixtures, type Fixture } from "./hofplan";
 import { mountComic } from "./wuestencomic";
 import { APRON, DETAIL, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
@@ -20,9 +22,6 @@ import { ScrapHeap } from "./schrott";
 
 const MAX_SPEED = 360;
 
-const portrait = matchMedia("(orientation: portrait)");
-const orientationHeight = () => (portrait.matches ? 240 : 180);
-
 class Yard extends Phaser.Scene {
   private readonly selection = new Bahnwahl();
   private view!: Hofkamera;
@@ -37,6 +36,7 @@ class Yard extends Phaser.Scene {
   private arrow!: Phaser.GameObjects.Graphics;
   private objects: Fixture[] = [];
   private ground!: Fahrgrund;
+  private readonly pit = new Sandgrube();
   private readonly jump = new Verladung();
   private speed = 0;
   private strokes = 0;
@@ -71,6 +71,7 @@ class Yard extends Phaser.Scene {
       () => {
         clang();
         this.job.textContent = "X geräumt.";
+        if (this.pit.release()) this.note.textContent = "Keil gelöst · Kies rutscht";
       },
       true,
     );
@@ -84,6 +85,7 @@ class Yard extends Phaser.Scene {
     mountComic(this.wear, this.heaps, this.zone, this.tracks, {
       course: () => this.selection.course,
       latch: this.jump.latch,
+      pit: this.pit,
     });
     const canvas = this.game.canvas;
     const unbindPan = bindPan(canvas, this.view, this.abort);
@@ -122,17 +124,18 @@ class Yard extends Phaser.Scene {
     this.objects = fixtures(height, course);
     this.ground = new Fahrgrund(course, height);
     this.setBackdrop(this.selection.courseId, height);
-    this.wear.reset(baseline, !("kulisse" in course));
+    this.wear.reset(baseline, !("kulisse" in course) || "pit" in course);
     this.zone.place(course.park, baseline);
     this.heaps[0].place(course.scrap, baseline);
     this.target.place(course.target, baseline);
     this.car.setPosition(course.start[0], baseline + course.start[1]);
-    this.note.textContent = this.jump.place(this.car, course, this.objects, height);
+    const rampHint = this.jump.place(this.car, course, this.objects, height);
+    this.note.textContent = this.pit.place(course, height) || rampHint;
     this.events.emit("bahnstart", course);
   }
 
   private begin = (e: PointerEvent) => {
-    if (this.menu.open || this.jump.latch.moving) return;
+    if (this.menu.open || this.jump.latch.moving || this.pit.moving) return;
     if (this.finished || e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
     this.pointer = e.pointerId;
     this.startX = e.clientX;
@@ -189,6 +192,7 @@ class Yard extends Phaser.Scene {
       this.note.textContent = "Rampe frei · mit Schwung zum P";
       this.audio.hit("blech", 0.65);
     }
+    if (this.pit.tick(delta)) this.note.textContent = "Senke gefüllt · Kiesweg zum P frei";
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
     if (this.speed <= 0) return;
     let remaining = delta / 1000;
@@ -245,25 +249,15 @@ class Yard extends Phaser.Scene {
     if (this.jump.latch.hit(next.contact)) this.note.textContent = "Bus rutscht · Rampe fällt";
     if (next.event === "solid") this.audio.hit("blech", 0.38 + (0.4 * this.speed) / MAX_SPEED);
     this.speed = next.speed;
-    if (fell || next.event === "out") {
+    const reason = this.pit.fallAt(this.car.x, this.car.y) || fallNotice(fell, next.event);
+    if (reason) {
       this.speed = 0;
       this.car.setPosition(this.lieX, this.lieY).setRotation(this.oldHeading);
       this.jump.reset(this.car);
-      this.note.textContent = fell ? "Im Graben · neuer Anlauf" : "Aus · zurück am letzten Standplatz";
+      this.note.textContent = reason;
     } else if (this.speed === 0) this.settle();
     return remaining - seconds + next.time;
   }
 }
 
-const game = new Phaser.Game({
-  type: Phaser.CANVAS,
-  parent: "yard",
-  input: { mouse: false, touch: false, keyboard: false },
-  width: WIDTH * DETAIL,
-  height: canvasHeight(orientationHeight()),
-  pixelArt: false,
-  backgroundColor: "#ad805e",
-  scale: { mode: Phaser.Scale.NONE },
-  scene: Yard,
-});
-Object.assign(window, { game });
+startGame(Yard);

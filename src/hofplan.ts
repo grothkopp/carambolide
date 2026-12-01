@@ -63,7 +63,12 @@ export function fixtures(height: number, course: Course): Fixture[] {
 }
 
 export function scenery(height: number, objects: Fixture[], course?: Course): Model[] {
-  if (course && "kulisse" in course) return [...objects, ...biomKulisse(course.kulisse, height)];
+  if (course && "kulisse" in course) {
+    const models = [...objects, ...biomKulisse(course.kulisse, height)];
+    if ("pit" in course && !("tipper" in course))
+      models.push({ mesh: "dustSpiral", x: course.pit[0], y: height * 0.6 + course.pit[1], size: 5.8 });
+    return models;
+  }
   const h = height * 0.6;
   return [
     ...objects,
