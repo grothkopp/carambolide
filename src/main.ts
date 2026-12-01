@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { PickupZone } from "./abschlepper";
 import { makeArt } from "./art";
+import { SessionBest } from "./bestmarke";
 import { SandTracks } from "./fahrspuren";
 import { ScrapHeap } from "./schrott";
 
@@ -28,6 +29,7 @@ class Yard extends Phaser.Scene {
   private lieX = 0;
   private lieY = 0;
   private outLine!: Phaser.GameObjects.Image;
+  private readonly record = new SessionBest(document.querySelector<HTMLElement>("#best")!);
   private readonly counter = document.querySelector<HTMLElement>("#strokes")!;
   private readonly note = document.querySelector<HTMLElement>("#shot-note")!;
   private pointer: number | null = null;
@@ -144,8 +146,9 @@ class Yard extends Phaser.Scene {
     if (!this.zone.contains(this.car)) return;
     this.finished = true;
     this.note.textContent = "Der Abschlepper kommt.";
+    const improved = this.record.finish(this.strokes);
     this.zone.collect(this.car, () => {
-      this.note.textContent = `Abgeholt! ${this.strokes} Schnipper.`;
+      this.note.textContent = `${improved ? "Neue Bestmarke!" : "Abgeholt!"} ${this.strokes} Schnipper.`;
       this.replay.hidden = false;
     });
   }
