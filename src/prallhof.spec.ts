@@ -45,11 +45,11 @@ for (const touch of [false, true])
       await flick(1, -0.46, 308);
       await expect(page.getByRole("status")).toContainText("1 Schnipper");
       await expect(page.locator("#best")).toHaveText("Bestmarke 1");
-      await page.getByRole("button", { name: /Weiter zum Übungshof/, exact: true }).click();
-      await expect(page.locator("#best")).toHaveText("Bestmarke 1");
-      expect((await pose(page)).x).toBe(108);
+      await page.getByRole("button", { name: /Weiter zum Verladeplatz/, exact: true }).click();
+      await expect(page.locator("#best")).toBeHidden();
+      expect((await pose(page)).x).toBe(68);
       await page.getByRole("button", { name: "Spielmenü" }).click();
-      await expect(page.locator("#letzte")).toHaveText("Letzte Runde · 1 Schnipper");
+      await expect(page.locator("#letzte")).toBeHidden();
       expect(errors).toEqual([]);
     });
   });

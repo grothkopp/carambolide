@@ -1,0 +1,170 @@
+[
+  {
+    "name": "Wüste",
+    "ort": "Bergehof",
+    "leben": "Eine Eidechse huscht unter eine Radkappe. Wind schiebt trockenes Gestrüpp über die Piste.",
+    "bahnen": [
+      {
+        "name": "Übungshof",
+        "id": "hof",
+        "x": 41,
+        "y": 53,
+        "linie": "Zwischen Sand und Asphalt führt die erste Bande zum Abschlepper."
+      },
+      {
+        "name": "Prallhof",
+        "id": "prallhof",
+        "x": 67,
+        "y": 27,
+        "linie": "Am Buswrack teilen sich der sichere Umweg und die kurze Bandenlinie."
+      },
+      {
+        "name": "Verladeplatz",
+        "id": "verladeplatz",
+        "x": 32,
+        "y": 38,
+        "linie": "Über das Riffelblech den Inspektionsgraben überspringen oder südlich zum P fahren."
+      },
+      {
+        "name": "Staubtrichter",
+        "id": "",
+        "x": 53,
+        "y": 67,
+        "linie": "Eine Windhose verrät die Mulde. Über die äußere Bande bleibt die Linie länger frei."
+      },
+      {
+        "name": "Kippwerk",
+        "id": "",
+        "x": 72,
+        "y": 17,
+        "linie": "Ein gelöster Keil lässt einen Schüttwagen kippen. Seine Kiesladung füllt eine Senke."
+      }
+    ]
+  },
+  {
+    "name": "Dschungel",
+    "ort": "Seilfähre am Kapok",
+    "leben": "Ein Eisvogel schießt vor dem Wagen über den Fluss. Frösche springen von nassen Bohlen ins Schilf.",
+    "bahnen": [
+      {
+        "name": "Palmenlager",
+        "id": "",
+        "x": 25,
+        "y": 87,
+        "linie": "Unter Palmenwedeln liegen die alten Führungsschienen des Holzlagers."
+      },
+      {
+        "name": "Seilfähre",
+        "id": "",
+        "x": 60,
+        "y": 55,
+        "linie": "Eine leere Fähre pendelt am Stahlseil. Im richtigen Moment über ihre Bohlen schnippen."
+      },
+      {
+        "name": "Wurzelbogen",
+        "id": "",
+        "x": 44,
+        "y": 33,
+        "linie": "Auf kurzen Zügen unter dem Stamm durch, über die Wurzel auf den erhöhten Pfad."
+      },
+      {
+        "name": "Stauholz",
+        "id": "",
+        "x": 62,
+        "y": 19,
+        "linie": "Ein loser Stamm löst sich aus dem Rechen. Die treibenden Stämme geben eine Bucht frei."
+      },
+      {
+        "name": "Kronenwinde",
+        "id": "",
+        "x": 82,
+        "y": 9,
+        "linie": "Die alte Holzseilbahn senkt eine Hängebrücke. Der Weg über den Uferpfad bleibt offen."
+      }
+    ]
+  },
+  {
+    "name": "Eis",
+    "ort": "Packeiskai",
+    "leben": "Ein Schneehase wechselt vom Räumschild hinter einen Poller. Im Schnee bleibt seine doppelte Fährte stehen.",
+    "bahnen": [
+      {
+        "name": "Räumhof",
+        "id": "",
+        "x": 22,
+        "y": 86,
+        "linie": "Schneewälle fangen lange Schnipper auf. Die geräumte Gasse führt direkt ans Tor."
+      },
+      {
+        "name": "Schlepperkaje",
+        "id": "",
+        "x": 64,
+        "y": 66,
+        "linie": "An der gefrorenen Pollerreihe über Bande spielen, bevor der Wagen aufs blanke Eis gerät."
+      },
+      {
+        "name": "Schollenpost",
+        "id": "",
+        "x": 77,
+        "y": 46,
+        "linie": "Eine Scholle pendelt zwischen zwei Ufern. Der feste Landweg führt am Kran vorbei."
+      },
+      {
+        "name": "Pressrücken",
+        "id": "",
+        "x": 34,
+        "y": 31,
+        "linie": "Eine aufgefaltete Eisplatte bildet eine natürliche Rampe über die dunkle Rinne."
+      },
+      {
+        "name": "Eisbrecher",
+        "id": "",
+        "x": 77,
+        "y": 14,
+        "linie": "Eine gelöste Trosse lässt den Bug ausschwenken. Hinter ihm öffnet sich die Ausfahrt."
+      }
+    ]
+  },
+  {
+    "name": "Stadt",
+    "ort": "Letzte Güterschicht",
+    "leben": "Tauben steigen vom Bahnsteigdach auf. Im Rinnstein rollen Kronkorken vor dem Reifen her.",
+    "bahnen": [
+      {
+        "name": "Hinterhof",
+        "id": "",
+        "x": 24,
+        "y": 88,
+        "linie": "Hinter der Rolltür führt eine Ziegelbande durch die schmale Hofeinfahrt."
+      },
+      {
+        "name": "Lieferfenster",
+        "id": "",
+        "x": 58,
+        "y": 69,
+        "linie": "Durch die Lücke zwischen Lieferwagen schnippen. Die Einfahrt bleibt für einen neuen Versuch frei."
+      },
+      {
+        "name": "Wagenschuppen",
+        "id": "",
+        "x": 62,
+        "y": 45,
+        "linie": "Zwei Tore des Straßenbahndepots verbinden parallele Gleise für einen Doppelabprall."
+      },
+      {
+        "name": "Flachwagen",
+        "id": "",
+        "x": 38,
+        "y": 29,
+        "linie": "Die Warnlampe blinkt vor dem Zug. Über seine niedrigen Wagen springen, die hohen abwarten."
+      },
+      {
+        "name": "Unter der Hochbahn",
+        "id": "",
+        "x": 73,
+        "y": 14,
+        "linie": "Ein gelöster Bühnenriegel senkt die Laderampe über eine Baugrube. Unter dem Viadukt liegt die lange Route."
+      }
+    ]
+  }
+]

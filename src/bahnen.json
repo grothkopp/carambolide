@@ -30,5 +30,29 @@
     ],
     "par": 1,
     "job": "Das X in der unteren Kurve abräumen."
+  },
+  "verladeplatz": {
+    "name": "Verladeplatz",
+    "ground": "groundDock",
+    "start": [68, 0],
+    "park": [255, 0],
+    "scrap": [198, -12],
+    "target": [119, 40],
+    "wreck": [246, 62, -0.13],
+    "rails": [
+      [113, -64, 0.4],
+      [157, -71, 0],
+      [196, -65.4, -0.44]
+    ],
+    "par": 2,
+    "job": "Das X am südlichen Umweg abräumen.",
+    "ramp": {
+      "foot": 110,
+      "lip": 140,
+      "far": 170,
+      "lane": 14,
+      "ditch": 27,
+      "rise": 8
+    }
   }
 }

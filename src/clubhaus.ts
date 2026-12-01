@@ -1,6 +1,8 @@
+import { bindAtlas } from "./weltatlas";
 import courses from "./bahnen.json";
 import type { ClubScores, CourseId } from "./bestmarke";
 import hof from "./assets/hof-180.webp";
+import dock from "./assets/verladeplatz-180.webp";
 import prall from "./assets/prall-180.webp";
 
 export class ClubBoard {
@@ -29,7 +31,7 @@ export class ClubBoard {
       stop.setAttribute("aria-label", `${course.name}, ${count} von 3 Sternen`);
       stop.setAttribute("aria-pressed", String(id === this.selected));
       if (id !== this.selected) continue;
-      this.panel.querySelector("img")!.src = id === "hof" ? hof : prall;
+      this.panel.querySelector("img")!.src = { hof, prallhof: prall, verladeplatz: dock }[id];
       this.panel.querySelector("h3")!.textContent = course.name;
       this.panel.querySelector(".par")!.textContent =
         course.par === 1 ? "Mit einem Schnipper parken" : `Mit höchstens ${course.par} Schnippern parken`;
@@ -56,15 +58,14 @@ export class ClubBoard {
       options = { signal: events.signal };
     for (const stop of this.stops)
       stop.addEventListener("click", () => this.choose(stop.dataset.course as CourseId), options);
-    this.panel.querySelector("button")!.addEventListener(
-      "click",
-      () => {
-        this.board.close();
-        select(this.selected);
-        document.querySelector<HTMLElement>("#spielmenue summary")!.focus({ preventScroll: true });
-      },
-      options,
-    );
+    const play = (id: CourseId) => {
+      this.selected = id;
+      this.board.close();
+      select(id);
+      document.querySelector<HTMLElement>("#spielmenue summary")!.focus({ preventScroll: true });
+    };
+    bindAtlas(play, events.signal);
+    this.panel.querySelector("button")!.addEventListener("click", () => play(this.selected), options);
     for (const el of document.querySelectorAll(".club-oeffnen"))
       el.addEventListener(
         "click",

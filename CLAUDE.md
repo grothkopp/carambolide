@@ -17,3 +17,5 @@ The court fills the browser viewport edge to edge. Crop the rendered world aroun
 Open each round with a skippable camera pan from the parking bay to the car. A pull widens the view with its strength, keeping the yard and its surrounding desert in view. Reduced-motion mode skips the opening pan.
 
 Two fingers pan and pinch the map around their midpoint. On desktop, scroll the wheel to zoom around the pointer or pan with a secondary drag or Shift and the primary button. Hold the inspected view until the next pull, then ease both position and zoom back into the shot.
+
+The atlas has five planned stops per world in `welten.json`. Enable play only for IDs in `bahnen.json`. The loading yard uses the same ramp dimensions for Blender geometry and the driving plane. A missed jump returns to the last lie and spends the attempt.

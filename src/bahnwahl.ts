@@ -1,15 +1,21 @@
+import meshUrl from "./assets/bergehof.bin?url";
 import { APRON, RAND, UMLAND, fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
 import bankWide from "./assets/prall-180.webp";
 import bankTall from "./assets/prall-240.webp";
 import yardWide from "./assets/hof-180.webp";
 import yardTall from "./assets/hof-240.webp";
+import dockWide from "./assets/verladeplatz-180.webp";
+import dockTall from "./assets/verladeplatz-240.webp";
 import courses from "./bahnen.json";
 import { ClubBoard } from "./clubhaus";
 import { ClubScores, type CourseId } from "./bestmarke";
 export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
+  loader.binary("comic-modelle", meshUrl);
   const outskirts = import.meta.glob<string>("./assets/umland-*.webp", { eager: true, import: "default" });
   for (const [path, url] of Object.entries(outskirts)) loader.image(path.slice("./assets/".length, -5), url);
+  loader.image("verladeplatz180", dockWide);
+  loader.image("verladeplatz240", dockTall);
   loader.image("hof180", yardWide);
   loader.image("hof240", yardTall);
   loader.image("prallhof180", bankWide);
@@ -31,9 +37,13 @@ export function yardBackdrop(scene: Phaser.Scene) {
   };
 }
 
+const order = Object.keys(courses) as CourseId[];
+function routeId() {
+  const id = new URLSearchParams(location.search).get("bahn") as CourseId;
+  return order.includes(id) ? id : undefined;
+}
 export class Bahnwahl {
-  courseId: keyof typeof courses =
-    new URLSearchParams(location.search).get("bahn") === "prallhof" ? "prallhof" : "hof";
+  courseId: CourseId = routeId() ?? "hof";
   get course() {
     return courses[this.courseId];
   }
@@ -42,7 +52,7 @@ export class Bahnwahl {
   readonly record = new ClubScores();
   private readonly club = new ClubBoard(this.record);
   private get other(): CourseId {
-    return this.courseId === "hof" ? "prallhof" : "hof";
+    return order[(order.indexOf(this.courseId) + 1) % order.length];
   }
   bind(restart: () => void) {
     const menu = document.querySelector<HTMLDetailsElement>("#spielmenue")!;
@@ -62,8 +72,7 @@ export class Bahnwahl {
       restart();
       this.route(null);
     });
-    const route = new URLSearchParams(location.search).get("bahn");
-    if (route !== "hof" && route !== "prallhof") this.club.open();
+    if (!routeId()) this.club.open();
     return () => {
       this.resultDialog.removeEventListener("cancel", stay);
       this.next.removeEventListener("click", next);
@@ -101,7 +110,9 @@ export class Bahnwahl {
     document.querySelector("#anleitung")!.textContent =
       this.courseId === "hof"
         ? "Zurückziehen, loslassen. Stahlbande an der Kurve · unten Aus. Im P parken."
-        : "Zum P: unten ums Wrack oder oben über die Stahlbande.";
+        : this.courseId === "prallhof"
+          ? "Zum P: unten ums Wrack oder oben über die Stahlbande."
+          : "Von links über das Riffelblech springen oder südlich um den Graben fahren.";
     this.next.textContent = "Weiter zum " + courses[this.other].name;
     this.record.select(this.courseId);
   }

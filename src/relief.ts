@@ -80,12 +80,23 @@ export function bakeRelief(
 // The parent retains the precise driving angle. Its child shows a baked view with vertical walls upright.
 export class ReliefSprite extends Phaser.GameObjects.Container {
   private readonly art: Phaser.GameObjects.Image;
+  private readonly groundShadow?: Phaser.GameObjects.Ellipse;
+  altitude = 0;
+  setAltitude(value: number) {
+    this.altitude = value;
+    this.groundShadow?.setVisible(value > 0);
+    this.art.setPosition(-value * Math.sin(this.rotation), -value * Math.cos(this.rotation));
+  }
   private drawnHeading = NaN;
 
   constructor(scene: Phaser.Scene, x: number, y: number, key: string) {
     super(scene, x, y);
     this.art = scene.add.image(0, 0, key, 0);
     this.setArt(key);
+    if (key === "kombi") {
+      this.groundShadow = scene.add.ellipse(2, 2, 24, 10, 0x4c3844, 0.42).setVisible(false);
+      this.add(this.groundShadow);
+    }
     this.add(this.art);
     scene.add.existing(this);
     scene.events.on("prerender", this.faceCamera, this);
@@ -107,6 +118,7 @@ export class ReliefSprite extends Phaser.GameObjects.Container {
   private faceCamera() {
     if (this.rotation === this.drawnHeading) return;
     this.drawnHeading = this.rotation;
+    if (this.altitude) this.setAltitude(this.altitude);
     const frame = Math.round((this.rotation * DIRECTIONS) / (2 * Math.PI));
     this.art.setFrame(Phaser.Math.Wrap(frame, 0, DIRECTIONS)).setRotation(-this.rotation);
   }

@@ -1,3 +1,4 @@
+import type { ReliefSprite } from "./relief";
 import type Phaser from "phaser";
 import { APRON, DETAIL, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
 import { ComicRenderer, type Model } from "./comic-renderer";
@@ -19,7 +20,7 @@ function groundAngle(a: number) {
   return Math.atan2(-Math.sin(a) / 0.78, Math.cos(a));
 }
 
-function movingModels(car: Phaser.GameObjects.Container, heaps: ScrapHeap[], zone: PickupZone) {
+function movingModels(car: ReliefSprite, heaps: ScrapHeap[], zone: PickupZone) {
   const models: Model[] = [];
   for (const heap of heaps) {
     heap.dust.forEachAlive((p) => {
@@ -58,7 +59,7 @@ function movingModels(car: Phaser.GameObjects.Container, heaps: ScrapHeap[], zon
     mesh: "car",
     x: car.x,
     y: car.y + lift,
-    z: lift / 0.74,
+    z: (lift + car.altitude) / 0.74,
     angle: groundAngle(car.rotation),
     size: 7.3,
   });
@@ -123,7 +124,7 @@ function worldView(
 }
 
 export function mountComic(
-  car: Phaser.GameObjects.Container,
+  car: ReliefSprite,
   heaps: ScrapHeap[],
   zone: PickupZone,
   tracks: SandTracks,

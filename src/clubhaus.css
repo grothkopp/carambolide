@@ -378,3 +378,147 @@
     font-size: 16px;
   }
 }
+.halt[data-course="verladeplatz"] {
+  left: 36%;
+  top: 38%;
+}
+#atlas-oeffnen,
+.atlas-kopf select,
+.atlas-kopf button,
+.atlas-start {
+  border: 2px solid #412f38;
+  border-radius: 5px;
+  background: #ffce68;
+  color: #2b2631;
+  min-height: 44px;
+  padding: 5px 12px;
+  font-weight: 750;
+}
+#weltatlas {
+  --kartenbild: none;
+  padding: 0;
+  border: 2px solid #493846;
+  border-radius: 7px;
+  color: #fff1d2;
+  background: #292633;
+  width: min(94vw, 740px);
+  max-height: 96dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#weltatlas::backdrop {
+  background: #171420cf;
+}
+.atlas-kopf {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  background: #214448;
+}
+.atlas-kopf h2 {
+  margin: 0 auto 0 0;
+  font: italic 850 1.3rem/1 system-ui;
+}
+.atlas-kopf select {
+  font: inherit;
+}
+.atlas-blatt {
+  background:
+    linear-gradient(#292633d9, #292633ed),
+    var(--kartenbild, none) center/cover;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+.weltkarte {
+  position: relative;
+  align-self: start;
+  width: min(100%, 45dvh);
+  justify-self: center;
+  line-height: 0;
+}
+.weltkarte img {
+  width: 100%;
+  aspect-ratio: 9/16;
+}
+.weltkarte button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: #fff4da;
+  font-size: 15px;
+  font-weight: 850;
+  isolation: isolate;
+}
+.weltkarte button::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px solid #fff1c8;
+  border-radius: 50%;
+  background: #213e44;
+  box-shadow: 1px 3px #302534;
+  z-index: -1;
+}
+.weltkarte button[aria-pressed="true"] {
+  color: #302534;
+}
+.weltkarte button[aria-pressed="true"]::before {
+  background: #ffcf61;
+}
+.weltinfo {
+  align-self: center;
+  padding: 16px;
+}
+.weltort {
+  color: #ffcf61;
+}
+.weltinfo h3 {
+  margin: 0.3em 0;
+  font: italic 850 1.5rem/1 system-ui;
+}
+.weltinfo p {
+  line-height: 1.35;
+}
+.atlas-start:disabled {
+  background: #ccc1ab;
+  color: #49434a;
+}
+.weltleben {
+  font-size: 0.875rem;
+  color: #ddcdb0;
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  #weltatlas {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100dvh;
+  }
+  .atlas-kopf {
+    padding: 6px;
+  }
+  .atlas-kopf h2 {
+    font-size: 1.05rem;
+  }
+  .atlas-blatt {
+    grid-template-columns: 1fr;
+  }
+  .weltkarte {
+    width: min(100%, 35dvh);
+  }
+  .weltinfo {
+    padding: 8px 14px;
+  }
+  .weltinfo p {
+    margin: 0.4em 0;
+  }
+  .halt[data-course="verladeplatz"] {
+    left: 32%;
+    top: 33%;
+  }
+}

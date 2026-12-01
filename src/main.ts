@@ -1,8 +1,8 @@
 import { Bahnwahl, loadCourts, yardBackdrop } from "./bahnwahl";
+import { Verladung } from "./verladung";
 import { Hofkamera } from "./hofkamera";
 import { travel } from "./fahrweg";
 import { fixtures, type Fixture } from "./hofplan";
-import meshUrl from "./assets/bergehof.bin?url";
 import { mountComic } from "./wuestencomic";
 import { APRON, DETAIL, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
 import Phaser from "phaser";
@@ -35,6 +35,7 @@ class Yard extends Phaser.Scene {
   private tracks!: SandTracks;
   private arrow!: Phaser.GameObjects.Graphics;
   private objects: Fixture[] = [];
+  private readonly jump = new Verladung();
   private speed = 0;
   private strokes = 0;
   private zone!: PickupZone;
@@ -55,7 +56,6 @@ class Yard extends Phaser.Scene {
     this.load.on("progress", (fraction: number) => {
       document.querySelector("progress")!.value = fraction;
     });
-    this.load.binary("comic-modelle", meshUrl);
     loadCourts(this.load);
     loadSounds(this);
   }
@@ -129,6 +129,7 @@ class Yard extends Phaser.Scene {
     this.heaps[0].place(course.scrap, baseline);
     this.target.place(course.target, baseline);
     this.car.setPosition(course.start[0], baseline + course.start[1]);
+    this.jump.place(this.car, "ramp" in course ? course.ramp : undefined, baseline);
   }
 
   private begin = (e: PointerEvent) => {
@@ -232,10 +233,10 @@ class Yard extends Phaser.Scene {
   };
 
   private roll(remaining: number) {
-    const next = travel(this.car, this.speed, remaining, fieldHeight(this), this.objects);
+    const seconds = this.jump.ramp ? Math.min(remaining, 1 / 120) : remaining;
+    const next = travel(this.car, this.speed, seconds, fieldHeight(this), this.objects);
     for (const heap of this.heaps) heap.cross(this.car.x, this.car.y, next.dx, next.dy, next.step);
-    this.car.setPosition(this.car.x + next.dx * next.step, this.car.y + next.dy * next.step);
-    this.tracks.extend(next.step);
+    const fell = this.jump.advance(this.car, next, this.tracks);
     if (next.event === "bank") {
       this.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
       for (const heap of this.heaps) heap.beginPass();
@@ -243,11 +244,13 @@ class Yard extends Phaser.Scene {
     }
     if (next.event === "solid") this.audio.hit("blech", 0.38 + (0.4 * this.speed) / MAX_SPEED);
     this.speed = next.speed;
-    if (next.event === "out") {
+    if (fell || next.event === "out") {
+      this.speed = 0;
       this.car.setPosition(this.lieX, this.lieY).setRotation(this.oldHeading);
-      this.note.textContent = "Aus · zurück am letzten Standplatz";
+      this.jump.reset(this.car);
+      this.note.textContent = fell ? "Im Graben · neuer Anlauf" : "Aus · zurück am letzten Standplatz";
     } else if (this.speed === 0) this.settle();
-    return next.time;
+    return remaining - seconds + next.time;
   }
 }
 

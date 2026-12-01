@@ -61,7 +61,7 @@ export class SandTracks {
     this.revision++;
   }
 
-  private startSegment(car: Phaser.GameObjects.Container) {
+  startSegment(car: Phaser.GameObjects.Container) {
     this.angle = car.rotation;
     this.distance = 0;
     this.x = car.x - REAR * Math.cos(this.angle);

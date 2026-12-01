@@ -74,6 +74,7 @@
       <div class="clubplatte">
         <div class="clubkopf">
           <h2 tabindex="-1" id="clubtitel">Kaputt <span>Country Club</span></h2>
+          <button type="button" id="atlas-oeffnen">Welten</button>
           <span class="gesamt"></span>
         </div>
         <div class="clublayout">
@@ -95,6 +96,9 @@
             <button type="button" class="halt" data-course="prallhof" aria-controls="bahninfo">
               <b aria-hidden="true">2</b><span>Prallhof</span>
             </button>
+            <button type="button" class="halt" data-course="verladeplatz" aria-controls="bahninfo">
+              <b aria-hidden="true">3</b><span>Verladeplatz</span>
+            </button>
           </div>
           <section id="bahninfo" aria-live="polite">
             <img class="panorama" alt="" />
@@ -111,6 +115,23 @@
             </div>
           </section>
         </div>
+      </div>
+    </dialog>
+    <dialog id="weltatlas" aria-labelledby="atlas-titel">
+      <header class="atlas-kopf">
+        <h2 id="atlas-titel">Weltkarten</h2>
+        <select aria-label="Welt wählen"></select>
+        <button type="button" class="atlas-zurueck" aria-label="Zurück zur Bahntafel">Schließen</button>
+      </header>
+      <div class="atlas-blatt">
+        <div class="weltkarte" role="group" aria-label="Bahnen der Welt"><img alt="" /></div>
+        <section class="weltinfo" aria-live="polite">
+          <strong class="weltort"></strong>
+          <h3></h3>
+          <p class="weltlinie"></p>
+          <button type="button" class="atlas-start">Bahn spielen</button>
+          <p class="weltleben"></p>
+        </section>
       </div>
     </dialog>
     <script type="module" src="./main.ts"></script>

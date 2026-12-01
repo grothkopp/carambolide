@@ -4,6 +4,19 @@ Schnippe deinen Schrottwagen durch einen Wüstenhof, spiele über die Leitplanke
 
 Stefan baut allein und arbeitet täglich mit Coding-Agenten. Gespielt wird im Browser mit einem Finger oder mit der Maus. Der Rhythmus ist etwa jeder zweite bis dritte Abend. Die erste Bahn passt auf einen Bildschirm. Jede Quest endet mit etwas Spielbarem.
 
+## Vier Welten im Kaputt Country Club
+
+Der Club bekommt vier eigene Weltkarten mit jeweils fünf Bahnen. Die zwanzig Haltepunkte, Bahnnamen und Routenideen stehen im [Weltatlas](welten.json). Auf der Bahntafel öffnet **Welten** die Karten. Drei Wüstenbahnen sind spielbar, die übrigen Halte zeigen ihren Entwurf.
+
+| Welt                           | Kleine Reaktion                                                                                 | Großer Eingriff und Ausweichroute                                                                                                                                          |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wüste · Bergehof               | Eine Eidechse flüchtet unter eine Radkappe. Gestrüpp zerfällt beim Überrollen.                  | Ein Treffer am Bus löst die Verladerampe. Der südliche Fahrweg bleibt offen. Beim Kippwerk füllt eine Ladung Kies die Senke.                                               |
+| Dschungel · Seilfähre am Kapok | Frösche springen von nassen Bohlen, ein Eisvogel schießt vor dem Wagen über das Wasser.         | Eine Seilfähre verbindet zwei Ufer. Später senkt die Holzseilbahn eine Hängebrücke. Der Uferpfad kostet einen zusätzlichen Zug.                                            |
+| Eis · Packeiskai               | Der Schneehase wechselt hinter den Poller und hinterlässt eine doppelte Fährte im Pulverschnee. | Eine Scholle pendelt am Ladekran. Am Eisbrecher gibt eine gelöste Trosse die Bucht frei. Der feste Kai führt außen herum.                                                  |
+| Stadt · Letzte Güterschicht    | Tauben steigen vom Bahnsteigdach auf, Kronkorken rollen am Bordstein.                           | Lieferverkehr gibt Lücken am Zebrastreifen frei. Beim Güterzug zeigen Stirnrungen die Höhe der Wagen an. Ein Flachwagen erlaubt den Sprung. Der Depotweg bleibt befahrbar. |
+
+Die Tiere reagieren auf Annäherung und verschwinden vom Fahrweg. Bei einer Kettenreaktion bewegen sich zuerst der getroffene Gegenstand und dann das große Bauteil. Der neue Fahrweg bleibt bis zum Neustart offen.
+
 ## Ziel der nächsten spielbaren Fassung
 
 Vom „Kaputt Country Club“ aus lässt sich eine Runde auf drei handgebauten Wüstenbahnen spielen. Jede Bahn führt zu einer anderen Entscheidung. Auf dem **Übungshof** wählt man zwischen direktem Parken und einem Umweg über ein Abräumziel. Im **Prallhof** führt ein sicherer Weg um ein festes Wrack herum, eine kürzere Linie über die Leitplanke. Am **Verladeplatz** kann ein kleiner Treffer eine große Rampe freigeben. Die Abholung beendet jede Bahn, unabhängig von der Zahl der Schnipper.
@@ -61,7 +74,7 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 
 ### Die Bahn mit der großen Kettenreaktion
 
-- [ ] 13. **Über den Graben.** Auf dem Verladeplatz stehen ein langer Fahrweg und eine zunächst fest aufgestellte Sprungrampe zur Wahl. Die Rampe nimmt den Wagen an der abgesenkten Kante auf. Schatten, Flug und Landung zeigen die Höhe. Zur Abnahme die Lücke mit genügend Schwung überspringen, einen zu kurzen Versuch vom letzten Standplatz wiederholen und das Ziel auch auf dem langen Weg erreichen.
+- [x] 13. **Über den Graben.** Auf dem Verladeplatz stehen ein langer Fahrweg und eine zunächst fest aufgestellte Sprungrampe zur Wahl. Die Rampe nimmt den Wagen an der abgesenkten Kante auf. Schatten, Flug und Landung zeigen die Höhe. Zur Abnahme die Lücke mit genügend Schwung überspringen, einen zu kurzen Versuch vom letzten Standplatz wiederholen und das Ziel auch auf dem langen Weg erreichen. Habit: Test first. Derselbe Start erlaubt den Fehlversuch, die direkte Abholung mit Schwung und die sichere Drei-Zug-Linie.
 - [ ] 14. **Das Buswrack gibt die Rampe frei.** In der fertigen dritten Bahn hält ein verklemmtes Buswrack die Rampe oben. Ein seitlicher Treffer bewegt es, die Rampe fällt und öffnet die Sprunglinie aus Quest 13. Der sichere Umweg bleibt befahrbar. Zur Abnahme die Ursache vom Standplatz erkennen, den Übergang einmal auslösen, über die neue Route parken und beim Neustart wieder vor der gesperrten Rampe stehen. Der Country Club führt jetzt alle drei Bahnen.
 
 ### Spielgefühl und private Abnahme
@@ -70,8 +83,11 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 - [ ] 16. **Der Schrottplatz klingt nach Schrottplatz.** Die vorgemerkten CC0-Aufnahmen auf Handy und Kopfhörern gegen die Platzhalter hören. Geeignete Ausschnitte lokal einbauen und die verwendeten Quellen in den Credits festhalten. Zur Abnahme kurze und kräftige Motorstarts vergleichen, einen einzelnen Bandentreffer vom Nachscheppern des Haufens unterscheiden und bei laufendem Motor stummschalten.
 - [ ] 17. **Eine ganze Clubrunde spielen.** Vom Clubhaus durch alle drei Bahnen bis zur letzten Abholung und zurück spielen. Die Richtzahl jeder Bahn auf einer tatsächlich gespielten Route belegen. Auf echtem Handy und am Desktop auch Umweg, Abbruch, Neustart und gespeicherte Sterne prüfen. Das Ergebnis ist ein privat spielbarer Build mit dokumentierter Abnahme.
 
-## Nach der ersten Clubrunde
+## Ausbau auf zwanzig Bahnen
 
-1. **Eine vierte, größere Bahn.** Eine lange Kurve führt aus dem Startbild. Während der Fahrt folgt die Kamera dem Wagen, beim Aufziehen bleibt sie ruhig. Eine Übersicht vor dem Abschlag ausprobieren. Zwei-Finger-Zoom kommt infrage, wenn der Überblick auf dem Handy danach noch fehlt.
-2. **Timing am Übergang.** Auf einer weiteren Bahn zuerst die Lücke im Straßenverkehr erproben. Ein Treffer muss eine weitere Anfahrt zulassen. Die Variante mit Zug und unterschiedlich hohen Wagen baut auf der erprobten Sprunghöhe auf.
-3. **Varianten nach Spieltest.** Ein Richtungspfeil-Booster kann auf einer späteren Karte eine geplante Bande verlängern. Ein zweites Geländeset folgt, sobald eine weitere Bahn eine eigene Umgebung braucht. Wind, auffliegende Vögel und flüchtende Tiere lassen sich zuerst an einer Stelle im Wüstenhof erproben. Vor einer Schadensmechanik mit Auswirkungen auf die Fahrt klären, wie Spieler gefährliche Treffer schon vor dem Schnipper erkennen. Eine Sterneschranke lohnt einen Versuch, wenn genügend Bahnen eine echte Auswahl bieten.
+- [ ] 18. **Die Außenhöfe der Wüste.** Staubtrichter und Kippwerk spielbar machen. Eine Eidechse auf Nähe reagieren lassen. Jeden der fünf Halte samt Rückkehr zur Wüstenkarte spielen.
+- [ ] 19. **Erster Anleger im Dschungel.** Palmenlager mit eigener Geländegeometrie bauen, den Eisvogel animieren und die Seilfähre als zweiten Kurs mit zwei Anfahrten erproben.
+- [ ] 20. **Der Holztransport.** Wurzelbogen, Stauholz und Kronenwinde auf der Flusskarte öffnen. Ein freigesetzter Stamm und eine gesenkte Brücke müssen einen neuen Weg sichtbar machen.
+- [ ] 21. **Packeiskai.** Räumhof und Schlepperkaje mit erkennbaren Bremswegen auf Schnee und Eis bauen. Anschließend Schollenpost, Pressrücken und Eisbrecher über Pendelfahrt, Sprung und Trosse erschließen. Den Schneehasen aus der Fahrspur springen lassen.
+- [ ] 22. **Letzte Güterschicht.** Alle fünf Stadtbahnen öffnen. Am Lieferfenster eine Verkehrslücke abpassen. Am Flachwagen einen niedrigen Wagen überqueren und nach verpasstem Zeitfenster erneut anfahren können.
+- [ ] 23. **Die große Clubrunde.** Alle zwanzig Bahnen mit je einem freiwilligen Auftrag, einer erspielten Richtzahl und getrennten Bestmarken prüfen. Jede Welt auf echtem Handy vom ersten Abschlag bis zur Rückkehr auf ihre Karte spielen.
