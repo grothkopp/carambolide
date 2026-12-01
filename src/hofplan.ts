@@ -57,7 +57,7 @@ export function scenery(height: number, objects: Fixture[]): Model[] {
   ];
 }
 
-type Hit = { distance: number; nx: number; ny: number; bank: boolean };
+type Hit = { object: Fixture; distance: number; nx: number; ny: number; bank: boolean };
 // Continuous separating-axis test between the rolling car and a projected rectangular footprint.
 function contact(o: Fixture, x: number, y: number, dx: number, dy: number): Hit | undefined {
   const c = Math.cos(o.angle ?? 0),
@@ -116,8 +116,9 @@ function contact(o: Fixture, x: number, y: number, dx: number, dy: number): Hit 
   }
   if (exit <= Math.max(0, enter)) return;
   // Turning in place can put a corner inside the object. Allow a shot that separates the bodies.
-  if (enter < -0.02) return outward < -0.00001 ? { distance: 0, nx: ox, ny: oy, bank: !!o.bank } : undefined;
-  return { distance: Math.max(0, enter), nx, ny, bank: !!o.bank };
+  if (enter < -0.02)
+    return outward < -0.00001 ? { object: o, distance: 0, nx: ox, ny: oy, bank: !!o.bank } : undefined;
+  return { object: o, distance: Math.max(0, enter), nx, ny, bank: !!o.bank };
 }
 
 export function firstContact(objects: Fixture[], x: number, y: number, dx: number, dy: number) {

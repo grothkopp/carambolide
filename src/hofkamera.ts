@@ -23,6 +23,7 @@ export class Hofkamera {
   private markerX = NaN;
   private markerY = NaN;
   power = 0;
+  lookAhead = 0;
   private spread = 0;
   private look?: Frame;
   private returning = false;
@@ -139,7 +140,8 @@ export class Hofkamera {
     this.height = (this.width * this.screenH) / this.screenW;
     const zoom = baseW / this.width;
     const lead = (this.width - baseW) * 0.32;
-    const cx = this.park.x + (this.car.x - this.park.x) * t + Math.cos(this.car.rotation) * lead;
+    const cx =
+      this.park.x + (this.car.x + this.lookAhead - this.park.x) * t + Math.cos(this.car.rotation) * lead;
     const cy = this.park.y + (this.car.y - this.park.y) * t + Math.sin(this.car.rotation) * lead + APRON;
     this.focus(crop(cx, WIDTH, this.width), crop(cy, world, this.height) - APRON, normalWidth, delta);
     this.x = clamp(this.x, -RAND, WIDTH + RAND - this.width);

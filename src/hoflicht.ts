@@ -4,6 +4,7 @@ export const vertex = `
 attribute vec3 position, normal, pigment;
 uniform vec2 viewport, heading;
 uniform vec3 origin;
+uniform vec4 hinge;
 uniform float size, stretch, pass;
 varying highp vec3 shadowCoord;
 varying highp vec2 groundUV;
@@ -12,8 +13,12 @@ varying mediump float diffuse;
 void main(){
   vec3 p=position*(size/128.);
   p.x*=stretch;
+  mat2 pitch=mat2(hinge.z,-hinge.w,hinge.w,hinge.z);
+  p.xz=hinge.xy+pitch*(p.xz-hinge.xy);
+  vec3 tilted=normal;
+  tilted.xz=pitch*normal.xz;
   vec2 xy=vec2(heading.x*p.x-heading.y*p.y,heading.y*p.x+heading.x*p.y);
-  vec3 n=vec3(heading.x*normal.x-heading.y*normal.y, heading.y*normal.x+heading.x*normal.y,normal.z);
+  vec3 n=vec3(heading.x*tilted.x-heading.y*tilted.y, heading.y*tilted.x+heading.x*tilted.y,tilted.z);
   float z=origin.z+p.z;
   vec2 ground=origin.xy+vec2(xy.x,-xy.y*.78);
   vec2 sun=(ground+vec2(.86,-.50)*z+32.)/(viewport+64.);

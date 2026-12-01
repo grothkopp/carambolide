@@ -24,19 +24,20 @@ export function travel(car: Pose, speed: number, remaining: number, height: numb
   const hit = firstContact(objects, car.x, car.y, dx, dy);
   const limit = Math.min(side, vertical, hit?.distance ?? Infinity);
   const step = Math.min(distance, limit);
-  const base = { dx, dy, step, speed: endSpeed, time: 0, heading: car.rotation };
+  const contact = hit?.distance === step ? hit : undefined;
+  const base = { dx, dy, step, contact, speed: endSpeed, time: 0, heading: car.rotation };
   if (distance < limit) return { ...base, event: "roll" };
-  if (hit?.distance === limit && hit.bank) {
-    const dot = dx * hit.nx + dy * hit.ny;
+  if (contact?.bank) {
+    const dot = dx * contact.nx + dy * contact.ny;
     const impact = Math.sqrt(Math.max(0, speed * speed - 2 * DRAG * step));
     return {
       ...base,
       speed: impact * REBOUND < 1 ? 0 : impact * REBOUND,
       time: remaining - (2 * step) / (speed + impact),
-      heading: Math.atan2(dy - 2 * dot * hit.ny, dx - 2 * dot * hit.nx),
+      heading: Math.atan2(dy - 2 * dot * contact.ny, dx - 2 * dot * contact.nx),
       event: "bank",
     };
   }
   const boundary = vertical === limit && dy > 0 ? "out" : "stop";
-  return { ...base, speed: 0, event: hit?.distance === limit ? "solid" : boundary };
+  return { ...base, speed: 0, event: contact ? "solid" : boundary };
 }

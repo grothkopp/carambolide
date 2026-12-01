@@ -1,3 +1,4 @@
+import { loadRampFrames } from "./rampenbild";
 import meshUrl from "./assets/bergehof.bin?url";
 import { APRON, RAND, UMLAND, fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
@@ -11,7 +12,11 @@ import courses from "./bahnen.json";
 import { ClubBoard } from "./clubhaus";
 import { ClubScores, type CourseId } from "./bestmarke";
 export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
+  loader.on("progress", (fraction: number) => {
+    document.querySelector("progress")!.value = fraction;
+  });
   loader.binary("comic-modelle", meshUrl);
+  loadRampFrames(loader);
   const outskirts = import.meta.glob<string>("./assets/umland-*.webp", { eager: true, import: "default" });
   for (const [path, url] of Object.entries(outskirts)) loader.image(path.slice("./assets/".length, -5), url);
   loader.image("verladeplatz180", dockWide);
@@ -112,7 +117,7 @@ export class Bahnwahl {
         ? "Zurückziehen, loslassen. Stahlbande an der Kurve · unten Aus. Im P parken."
         : this.courseId === "prallhof"
           ? "Zum P: unten ums Wrack oder oben über die Stahlbande."
-          : "Von links über das Riffelblech springen oder südlich um den Graben fahren.";
+          : "Busflanke anstoßen, dann über die Rampe zum P. Der südliche Umweg ist frei.";
     this.next.textContent = "Weiter zum " + courses[this.other].name;
     this.record.select(this.courseId);
   }

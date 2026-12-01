@@ -41,7 +41,6 @@ class Yard extends Phaser.Scene {
   private zone!: PickupZone;
   private finished = false;
   private readonly menu = document.querySelector<HTMLDetailsElement>("#spielmenue")!;
-  private readonly replay = document.querySelector<HTMLButtonElement>("#replay")!;
   private lieX = 0;
   private lieY = 0;
   private setBackdrop!: ReturnType<typeof yardBackdrop>;
@@ -53,9 +52,6 @@ class Yard extends Phaser.Scene {
   private oldHeading = 0;
 
   preload() {
-    this.load.on("progress", (fraction: number) => {
-      document.querySelector("progress")!.value = fraction;
-    });
     loadCourts(this.load);
     loadSounds(this);
   }
@@ -83,32 +79,30 @@ class Yard extends Phaser.Scene {
     this.placeCourse();
     this.view = new Hofkamera(this, this.car, this.zone.paint);
     this.selection.show();
-    mountComic(this.car, this.heaps, this.zone, this.tracks, () => this.selection.course);
+    mountComic(this.car, this.heaps, this.zone, this.tracks, {
+      course: () => this.selection.course,
+      latch: this.jump.latch,
+    });
     const canvas = this.game.canvas;
     const unbindPan = bindPan(canvas, this.view, this.abort);
     const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
     const unbindCourses = this.selection.bind(this.restart);
     document.querySelector<HTMLElement>("#ladebild")!.hidden = true;
-    this.replay.addEventListener("click", this.restart);
-    canvas.addEventListener("pointerdown", this.begin);
-    canvas.addEventListener("pointermove", this.move);
-    canvas.addEventListener("pointerup", this.end);
-    canvas.addEventListener("lostpointercapture", this.cancel);
-    canvas.addEventListener("pointercancel", this.cancel);
-    window.addEventListener("blur", this.abort);
-    portrait.addEventListener("change", this.resizeField);
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    document.querySelector<HTMLButtonElement>("#replay")!.addEventListener("click", this.restart, options);
+    canvas.addEventListener("pointerdown", this.begin, options);
+    canvas.addEventListener("pointermove", this.move, options);
+    canvas.addEventListener("pointerup", this.end, options);
+    canvas.addEventListener("lostpointercapture", this.cancel, options);
+    canvas.addEventListener("pointercancel", this.cancel, options);
+    window.addEventListener("blur", this.abort, options);
+    portrait.addEventListener("change", this.resizeField, options);
     this.events.once("shutdown", () => {
       unbindPan();
       unbindMenu();
       unbindCourses();
-      this.replay.removeEventListener("click", this.restart);
-      canvas.removeEventListener("pointerdown", this.begin);
-      canvas.removeEventListener("pointermove", this.move);
-      canvas.removeEventListener("pointerup", this.end);
-      canvas.removeEventListener("lostpointercapture", this.cancel);
-      canvas.removeEventListener("pointercancel", this.cancel);
-      window.removeEventListener("blur", this.abort);
-      portrait.removeEventListener("change", this.resizeField);
+      listeners.abort();
     });
   }
 
@@ -129,11 +123,11 @@ class Yard extends Phaser.Scene {
     this.heaps[0].place(course.scrap, baseline);
     this.target.place(course.target, baseline);
     this.car.setPosition(course.start[0], baseline + course.start[1]);
-    this.jump.place(this.car, "ramp" in course ? course.ramp : undefined, baseline);
+    this.note.textContent = this.jump.place(this.car, course, this.objects, height);
   }
 
   private begin = (e: PointerEvent) => {
-    if (this.menu.open) return;
+    if (this.menu.open || this.jump.latch.moving) return;
     if (this.finished || e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
     this.pointer = e.pointerId;
     this.startX = e.clientX;
@@ -194,6 +188,11 @@ class Yard extends Phaser.Scene {
   };
 
   update(_time: number, delta: number) {
+    this.view.lookAhead = this.jump.latch.lookAhead(this.car.x);
+    if (this.jump.latch.tick(delta)) {
+      this.note.textContent = "Rampe frei · mit Schwung zum P";
+      this.audio.hit("blech", 0.65);
+    }
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
     if (this.speed <= 0) return;
     let remaining = delta / 1000;
@@ -242,6 +241,8 @@ class Yard extends Phaser.Scene {
       for (const heap of this.heaps) heap.beginPass();
       this.tracks.rebound(this.car, next.heading);
     }
+    if (next.event === "raised") this.note.textContent = "Rampe oben · erst die Busflanke anstoßen";
+    if (this.jump.latch.hit(next.contact)) this.note.textContent = "Bus rutscht · Rampe fällt";
     if (next.event === "solid") this.audio.hit("blech", 0.38 + (0.4 * this.speed) / MAX_SPEED);
     this.speed = next.speed;
     if (fell || next.event === "out") {

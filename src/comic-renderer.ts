@@ -13,6 +13,9 @@ export type Model = {
   angle?: number;
   z?: number;
   stretch?: number;
+  pitch?: number;
+  hingeX?: number;
+  hingeZ?: number;
 };
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
@@ -70,6 +73,7 @@ export class ComicRenderer {
         "apron",
         "trackHeight",
         "stretch",
+        "hinge",
       ].map((name) => [name, gl.getUniformLocation(this.program, name)!]),
     );
     this.attributes = ["position", "normal", "pigment"].map((name) =>
@@ -82,6 +86,14 @@ export class ComicRenderer {
     this.indices = gl.createBuffer()!;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indices);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(data, start + header.vertices), gl.STATIC_DRAW);
+    // The exported yard ends with eight tread plates and their edge stripes, two sides and an end cap.
+    const deckIndices = (8 * 3 + 3) * 6;
+    for (const height of [180, 240]) {
+      const key = "groundDock" + height;
+      const [base, offset, count] = this.meshes[key];
+      this.meshes[key + "-yard"] = [base, offset, count - deckIndices, 0];
+      this.meshes[key + "-deck"] = [base, offset + (count - deckIndices) * 2, deckIndices, 0];
+    }
     this.shadow = shadowTarget(gl);
     this.tracks = texture(gl, true);
     this.revision = -1;
@@ -102,6 +114,13 @@ export class ComicRenderer {
       gl.vertexAttribPointer(this.attributes[2], 3, gl.UNSIGNED_BYTE, true, 12, base + 9);
       gl.uniform3f(u.origin, model.x, model.y + APRON, model.z ?? 0);
       gl.uniform1f(u.size, model.size);
+      gl.uniform4f(
+        u.hinge,
+        model.hingeX ?? 0,
+        model.hingeZ ?? 0,
+        Math.cos(model.pitch ?? 0),
+        Math.sin(model.pitch ?? 0),
+      );
       gl.uniform1f(u.stretch, model.stretch ?? 1);
       gl.uniform2f(u.heading, Math.cos(model.angle ?? 0), Math.sin(model.angle ?? 0));
       if (pass === 2) gl.drawElements(gl.LINES, lines, gl.UNSIGNED_SHORT, index + count * 2);

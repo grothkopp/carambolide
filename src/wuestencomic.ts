@@ -1,3 +1,5 @@
+import { rampImage } from "./rampenbild";
+import type { Buskeil } from "./buskeil";
 import type { ReliefSprite } from "./relief";
 import type Phaser from "phaser";
 import { APRON, DETAIL, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
@@ -81,7 +83,7 @@ function worldView(
   renderer: ComicRenderer,
   collect: () => Model[],
   tracks: SandTracks,
-  getCourse: () => Course,
+  yard: { course: () => Course; latch: Buskeil },
 ) {
   const world = makeLayer(scene, "comic-szene", 2.5);
   let oldCourse: Course | undefined;
@@ -90,27 +92,29 @@ function worldView(
     previous = "";
   function draw() {
     const h = fieldHeight(scene);
-    const course = getCourse();
+    const course = yard.course();
+    const { bus, deck } = yard.latch;
     if (h !== oldHeight || course !== oldCourse) {
       oldCourse = course;
       world.texture.setSize(WIDTH * DETAIL, canvasHeight(h));
       world.image.setTexture(world.texture.key).setOrigin(0);
-      fixed = scenery(h, fixtures(h, course));
+      fixed = scenery(h, fixtures(h, course)).filter((o) => !bus || o.mesh !== "bus");
       oldHeight = h;
       previous = "";
     }
     const actors = collect();
+    if (bus && deck) actors.push(bus, deck);
     const stamp =
       tracks.revision +
       "|" +
-      actors.map((m) => [m.mesh, m.x, m.y, m.z, m.angle, m.size, m.stretch].join(",")).join("|");
+      actors.map((m) => [m.mesh, m.x, m.y, m.z, m.angle, m.size, m.stretch, m.pitch].join(",")).join("|");
     if (stamp === previous) return;
     previous = stamp;
     renderer.render(
       world.texture.context,
       h,
       [...fixed, ...actors],
-      { mesh: course.ground + h, x: 0, y: 0, size: 6 },
+      { mesh: course.ground + h + (deck ? "-yard" : ""), x: 0, y: 0, size: 6 },
       tracks,
     );
   }
@@ -128,17 +132,19 @@ export function mountComic(
   heaps: ScrapHeap[],
   zone: PickupZone,
   tracks: SandTracks,
-  getCourse: () => Course,
+  yard: { course: () => Course; latch: Buskeil },
 ) {
   const scene = car.scene;
+  const fallbackLatch = rampImage(scene, yard.latch);
   const renderer = new ComicRenderer(),
     data = scene.cache.binary.get("comic-modelle");
   scene.game.canvas.dataset.renderer = "canvas";
   if (!renderer.gl || !data) return;
-  const world = worldView(scene, renderer, () => movingModels(car, heaps, zone), tracks, getCourse);
+  const world = worldView(scene, renderer, () => movingModels(car, heaps, zone), tracks, yard);
   const originals = [
     scene.children.getByName("sand") as Phaser.GameObjects.Image,
 
+    fallbackLatch,
     car,
     zone.truck,
     zone.paint,

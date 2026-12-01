@@ -1,29 +1,38 @@
-import type courses from "./bahnen.json";
+import { Buskeil, type Ramp } from "./buskeil";
+import type { Course, Fixture } from "./hofplan";
 import type { ReliefSprite } from "./relief";
 import type { SandTracks } from "./fahrspuren";
 import type { travel } from "./fahrweg";
 
-type Ramp = typeof courses.verladeplatz.ramp;
 function onDeck(x: number, y: number, r: Ramp) {
   return x > r.foot && x < r.lip && y <= r.lane;
 }
 export class Verladung {
   ramp?: Ramp;
+  readonly latch = new Buskeil();
+  get open() {
+    return this.latch.progress === 1;
+  }
   private baseline = 0;
   private run = 0;
   private flown = 0;
   private climbing = false;
-  place(car: ReliefSprite, ramp: Ramp | undefined, baseline: number) {
-    this.ramp = ramp;
-    this.baseline = baseline;
+  place(car: ReliefSprite, course: Course & { ramp?: Ramp }, fixtures: Fixture[], height: number) {
+    this.ramp = course.ramp;
+    this.baseline = height * 0.6;
+    this.latch.place(this.ramp && fixtures.find((o) => o.mesh === "bus"), this.ramp, course.wreck, height);
     this.reset(car);
+    return this.ramp ? "Busflanke anstoßen · Rampe lösen" : "";
+  }
+  private blocked(from: number, x: number, y: number, r: Ramp) {
+    return !this.run && !this.climbing && (!this.open || from > r.foot) && onDeck(x, y, r);
   }
   reset(car: ReliefSprite) {
     this.run = 0;
     this.climbing = false;
     car.setAltitude(0);
     const r = this.ramp;
-    if (r && car.x >= r.foot && car.x < r.lip && Math.abs(car.y - this.baseline) <= r.lane) {
+    if (this.open && r && car.x >= r.foot && car.x < r.lip && Math.abs(car.y - this.baseline) <= r.lane) {
       this.climbing = true;
       car.setAltitude((r.rise * (car.x - r.foot)) / (r.lip - r.foot));
     }
@@ -38,13 +47,14 @@ export class Verladung {
       return false;
     }
     const y = Math.abs(car.y - this.baseline);
-    if (!this.run && !this.climbing && from > r.foot && onDeck(car.x, y, r)) {
+    if (this.blocked(from, car.x, y, r)) {
       car.setPosition(from, oldY);
       step.speed = 0;
-      step.event = "solid";
+      step.event = this.open ? "solid" : "raised";
       return false;
     }
-    if (!this.run) this.deck(car, from, y, step, tracks);
+    if (!this.open) tracks.extend(step.step);
+    else if (!this.run) this.deck(car, from, y, step, tracks);
     if (this.run) {
       this.flown += step.step;
       const t = Math.min(1, this.flown / this.run);
