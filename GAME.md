@@ -24,7 +24,7 @@ Bei stehendem Wagen auf einer freien Stelle der Bahn drücken, entgegen der gew�
 
 ## Gestaltung
 
-Vorschlag für den ersten Spieltest: leicht schräge Draufsicht, 320 × 180 Bildpunkte, Wagen etwa 20 × 10 Pixel. Eine helle Haube hebt die Front vom dunklen Heck ab. Sand, Rostrot, Anthrazit, verblichenes Türkis und das Warngelb der Ladefläche machen Wagen, Bande und Ziel unterscheidbar. Beim Schnippen knirscht Kies. Die Leitplanke scheppert. Kleinschrott fliegt mit einer kurzen Staubwolke auseinander und lässt Tempo, Richtung und Zustand des Wagens unberührt. Sprites und Geräusche entstehen für dieses Spiel.
+Der aktuelle Prototyp zeigt den Hof direkt von oben. Für die spätere 2,5D-Pixel-Art ist eine leicht schräge Draufsicht vorgesehen. Der Bildausschnitt im Querformat umfasst 320 × 180 Bildpunkte, der Wagen etwa 20 × 10 Pixel. Eine helle Haube hebt die Front vom dunklen Heck ab. Sand, Rostrot, Anthrazit, verblichenes Türkis und das Warngelb der Ladefläche machen Wagen, Bande und Ziel unterscheidbar. Beim Schnippen knirscht Kies. Die Leitplanke scheppert. Kleinschrott fliegt mit einer kurzen Staubwolke auseinander und lässt Tempo, Richtung und Zustand des Wagens unberührt. Sprites und Geräusche entstehen für dieses Spiel.
 
 ## Später
 
@@ -33,7 +33,7 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 ## Quests
 
 - [x] 1. **Der erste Schnipper.** Das Starterquadrat wird zum Wagen. Abnahme: Mit Maus und Touch lässt er sich aus dem Stand in mehrere Richtungen schnippen. Die Haube zeigt vom Start weg in Fahrtrichtung. Bei einem schrägen Schnipper bewegen sich Front und Heck in derselben Spur. Der Wagen rollt aus, bleibt stehen und lässt sich erneut schnippen. Habit: Plan mode. Der Vergleich von Zielwinkel und Fahrspur macht das gewünschte Rollgefühl im Browsertest prüfbar.
-- [ ] 2. **Über Bande oder ins Aus.** Eine Leitplanke lenkt den Wagen um, eine offene Bahnkante erlaubt einen Fehlversuch. Abnahme: Ein schräger Treffer lenkt den Wagen nachvollziehbar ab. Ein Schuss ins Aus setzt ihn an die vorige Ruheposition zurück. Beide Schüsse zählen jeweils einmal.
+- [x] 2. **Über Bande oder ins Aus.** Eine Leitplanke lenkt den Wagen um, eine offene Bahnkante erlaubt einen Fehlversuch. Abnahme: Ein schräger Treffer lenkt den Wagen nachvollziehbar ab. Ein Schuss ins Aus setzt ihn an die vorige Ruheposition zurück. Beide Schüsse zählen jeweils einmal. Habit: Test first. Der Test spielt erst über die Bande und dann ins Aus, sodass die Rückkehr zum letzten Standplatz und der Zähler gemeinsam überprüft werden.
 - [ ] 3. **Durch den Schrott.** Ein kleiner Blechhaufen zerfällt beim Durchfahren. Abnahme: Derselbe Schnipper endet auf freier Strecke und durch den Haufen am gleichen Ort. Auf der zweiten Fahrt liegt der bereits zerlegte Haufen am Boden.
 - [ ] 4. **Auf den Abschlepper.** Die Ladefläche, der Zähler und der Neustart machen die erste Bahn komplett. Abnahme: Drüberrollen lässt die Runde weiterlaufen. Stillstand auf dem Ziel beendet sie. Ein Neustart setzt Wagen, Schrott und Zähler zurück.
 - [ ] 5. **Die Bahn teilen.** Die gebaute Spielseite auf Handy und Desktop öffnen. Abnahme: Beide können eine Runde vom Start bis zum Ziel aus der gebauten Fassung spielen. Die veröffentlichte Adresse kommt nach der Freigabe hierher.

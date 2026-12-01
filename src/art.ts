@@ -48,17 +48,31 @@ function drawYard(ctx: CanvasRenderingContext2D) {
     ctx.fillRect(x, y, 2, 1);
     ctx.fillRect(x, y + 7, 2, 1);
   }
-  // An old corrugated boundary and its shadow across the top of the yard.
-  ctx.fillStyle = "#9f7757";
-  ctx.fillRect(0, 0, 320, 12);
-  for (let x = -3; x < 320; x += 27) {
-    const y = rand(4);
-    ctx.fillStyle = ["#855b49", "#91644b", "#787464"][rand(3)];
-    ctx.fillRect(x, y, 26, 6);
-    ctx.fillStyle = "#665748";
-    ctx.fillRect(x, y + 5, 26, 2);
-    ctx.fillStyle = "#b1906b";
-    for (let n = 2; n < 26; n += 4) ctx.fillRect(x + n, y, 1, 4);
+  // Weathered shoulders stop a sideways shot. The steel face along the north edge rebounds it.
+  for (const edge of [0, 316]) {
+    ctx.fillStyle = "#a17b58";
+    ctx.fillRect(edge, 0, 4, 360);
+    for (let y = 8; y < 360; y += 6) {
+      ctx.fillStyle = "#8b6c52";
+      ctx.fillRect(edge + rand(2), y, 2, 2);
+    }
+  }
+  ctx.fillStyle = "#977354";
+  ctx.fillRect(0, 0, 320, 13);
+  ctx.fillStyle = "#514c42";
+  ctx.fillRect(0, 1, 320, 9);
+  ctx.fillStyle = "#afa99a";
+  ctx.fillRect(0, 2, 320, 2);
+  ctx.fillStyle = "#7d8174";
+  ctx.fillRect(0, 4, 320, 3);
+  ctx.fillStyle = "#cec7a8";
+  ctx.fillRect(0, 7, 320, 1);
+  for (let x = 6; x < 320; x += 24) {
+    ctx.fillStyle = "#484940";
+    ctx.fillRect(x, 1, 2, 9);
+    ctx.fillStyle = "#f0c45f";
+    ctx.fillRect(x + 4, 3, 3, 4);
+    ctx.fillRect(x + 6, 3, 3, 2);
   }
 }
 
@@ -66,6 +80,17 @@ export function makeArt(scene: Phaser.Scene) {
   const sand = scene.textures.createCanvas("hof", 320, 360)!;
   drawYard(sand.context);
   sand.refresh();
+  const line = scene.textures.createCanvas("auslinie", 320, 9)!;
+  const edge = line.context;
+  edge.fillStyle = "#976c52";
+  edge.fillRect(0, 0, 320, 9);
+  for (let x = 0; x < 320; x += 12) {
+    edge.fillStyle = "#f0d7b4";
+    edge.fillRect(x, 0, 7, 2);
+    edge.fillStyle = "#ac7958";
+    edge.fillRect(x + 4, 5, 3, 1);
+  }
+  line.refresh();
   const texture = scene.textures.createCanvas("kombi", 26, 16)!;
   const ctx = texture.context;
   ctx.fillStyle = "#8d694f";

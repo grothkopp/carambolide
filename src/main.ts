@@ -6,6 +6,9 @@ const WIDTH = 320;
 const MAX_PULL = 48;
 const DEAD_ZONE = 3;
 const DRAG = 180;
+const REBOUND = 0.78;
+const RAIL_FACE = 10;
+const OUT_MARGIN = 9;
 const portrait = matchMedia("(orientation: portrait)");
 const fieldHeight = () => (portrait.matches ? 360 : 180);
 
@@ -16,6 +19,12 @@ class Yard extends Phaser.Scene {
   private shaft!: Phaser.GameObjects.Rectangle;
   private tip!: Phaser.GameObjects.Triangle;
   private speed = 0;
+  private strokes = 0;
+  private lieX = 0;
+  private lieY = 0;
+  private outLine!: Phaser.GameObjects.Image;
+  private readonly counter = document.querySelector<HTMLElement>("#strokes")!;
+  private readonly note = document.querySelector<HTMLElement>("#shot-note")!;
   private pointer: number | null = null;
   private startX = 0;
   private startY = 0;
@@ -24,6 +33,7 @@ class Yard extends Phaser.Scene {
   create() {
     const sand = makeArt(this);
     this.add.image(0, 0, "hof").setOrigin(0);
+    this.outLine = this.add.image(0, this.scale.height - OUT_MARGIN, "auslinie").setOrigin(0);
     this.tracks = new SandTracks(this, sand);
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
     this.shaft = this.add.rectangle(0, 0, 1, 2, 0xfbdf77).setOrigin(0, 0.5);
@@ -53,6 +63,7 @@ class Yard extends Phaser.Scene {
     this.tracks.finish();
     this.speed = 0;
     this.scale.setGameSize(WIDTH, fieldHeight());
+    this.outLine.y = this.scale.height - OUT_MARGIN;
     this.car.y = Phaser.Math.Clamp(this.car.y, 16, this.scale.height - 16);
   };
 
@@ -91,7 +102,13 @@ class Yard extends Phaser.Scene {
     if (this.pointer !== e.pointerId) return;
     const pull = this.aim(e);
     this.speed = pull * 4 + Math.max(0, pull - MAX_PULL / 2) * 7;
-    if (this.speed > 0) this.tracks.start(this.car);
+    if (this.speed > 0) {
+      this.lieX = this.car.x;
+      this.lieY = this.car.y;
+      this.counter.textContent = String(++this.strokes);
+      this.note.textContent = "";
+      this.tracks.start(this.car);
+    }
     this.pointer = null;
     this.arrow.setVisible(false);
   };
@@ -108,27 +125,51 @@ class Yard extends Phaser.Scene {
   };
 
   update(_time: number, delta: number) {
-    if (this.speed <= 0) return;
-    const seconds = Math.min(delta / 1000, this.speed / DRAG);
+    let remaining = delta / 1000;
+    while (this.speed > 0 && remaining > 0) remaining = this.roll(remaining);
+  }
+
+  private roll(remaining: number) {
+    const seconds = Math.min(remaining, this.speed / DRAG);
     const nextSpeed = Math.max(0, this.speed - DRAG * seconds);
     const distance = ((this.speed + nextSpeed) * seconds) / 2;
     const dx = Math.cos(this.car.rotation),
       dy = Math.sin(this.car.rotation);
-    const roomX = dx > 0 ? WIDTH - 14 - this.car.x : this.car.x - 14;
-    const roomY = dy > 0 ? this.scale.height - 16 - this.car.y : this.car.y - 16;
-    const step = Math.max(
-      0,
-      Math.min(
-        distance,
-        Math.abs(dx) < 1e-10 ? Infinity : roomX / Math.abs(dx),
-        Math.abs(dy) < 1e-10 ? Infinity : roomY / Math.abs(dy),
-      ),
-    );
+    const side = edgeDistance(dx > 0 ? WIDTH - 14 - this.car.x : this.car.x - 14, dx);
+    const noseHeight = 12 * Math.abs(dy) + 6 * Math.abs(dx);
+    const edge = edgeDistance(dy > 0 ? this.outLine.y - this.car.y : this.car.y - RAIL_FACE - noseHeight, dy);
+    const step = Math.min(distance, side, edge);
     this.car.setPosition(this.car.x + dx * step, this.car.y + dy * step);
     this.tracks.extend(step);
-    this.speed = step < distance ? 0 : nextSpeed;
-    if (this.speed === 0) this.tracks.finish();
+
+    if (distance < Math.min(side, edge)) {
+      this.speed = nextSpeed;
+      if (nextSpeed === 0) this.tracks.finish();
+      return 0;
+    }
+    if (side < edge) {
+      this.tracks.finish();
+      this.speed = 0;
+      return 0;
+    }
+    if (dy > 0) {
+      this.tracks.finish();
+      this.speed = 0;
+      this.car.setPosition(this.lieX, this.lieY).setRotation(this.oldHeading);
+      this.note.textContent = "Aus · zurück am letzten Standplatz";
+      return 0;
+    }
+    // Apply drag up to the impact, then spend the rest of the frame on the reflected trajectory.
+    const impactSpeed = Math.sqrt(Math.max(0, this.speed * this.speed - 2 * DRAG * step));
+    const timeToRail = (2 * step) / (this.speed + impactSpeed);
+    this.speed = impactSpeed * REBOUND;
+    this.tracks.rebound(this.car, Math.atan2(-dy, dx));
+    return remaining - timeToRail;
   }
+}
+
+function edgeDistance(room: number, component: number) {
+  return Math.abs(component) < 1e-10 ? Infinity : Math.max(0, room) / Math.abs(component);
 }
 
 const game = new Phaser.Game({

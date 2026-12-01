@@ -37,6 +37,27 @@ export class SandTracks {
     this.strip.setVisible(this.strip.width > 0);
   }
 
+  rebound(car: Phaser.GameObjects.Image, heading: number) {
+    if (this.strip.visible) {
+      // The rear wheels sweep around the car's centre as its heading changes at the rail.
+      const ctx = this.sand.context;
+      const sweep = Math.atan2(Math.sin(heading - car.rotation), Math.cos(heading - car.rotation));
+      ctx.save();
+      ctx.strokeStyle = "#98704e";
+      ctx.lineWidth = 2;
+      for (const wheel of [-5, 5]) {
+        const from = car.rotation + Math.atan2(wheel, -REAR_AXLE);
+        ctx.beginPath();
+        ctx.arc(car.x, car.y, Math.hypot(REAR_AXLE, wheel), from, from + sweep, sweep < 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    this.finish();
+    car.setRotation(heading);
+    this.start(car);
+  }
+
   finish() {
     if (!this.strip.visible) return;
     // Keep only the current roll as a sprite. Finished tracks share the fixed-size ground texture.

@@ -62,14 +62,16 @@ for (const touch of [false, true]) {
     await point("start");
     await point("end");
     expect(await pose(page)).toEqual(start);
+    await expect(page.locator("#strokes")).toHaveText("0");
     if (touch) {
       await point("start");
       await point("move", x - 15 * scale, y);
       await point("cancel");
       expect(await pose(page)).toEqual(start);
+      await expect(page.locator("#strokes")).toHaveText("0");
     }
     await point("start");
-    await point("move", x - 25 * scale, y + 25 * scale);
+    await point("move", x - 22 * scale, y + 22 * scale);
     const aim = await pose(page);
     expect(aim.aiming).toBe(true);
     expect(aim.angle).toBeCloseTo(-Math.PI / 4, 1);
@@ -134,4 +136,42 @@ test("Voller Auszug trägt über den Hof und lässt zwei dauerhafte Fahrspuren z
   await point("end");
   await expect.poll(async () => (await pose(page)).y).toBeLessThan(start.y - 8);
   expect(await sampleRoad()).toEqual(marks);
+});
+
+test("Bande, Aus und erneuter Versuch zählen je einen gültigen Schnipper", async ({ page }, info) => {
+  await page.setViewportSize({ width: 960, height: 600 });
+  await page.goto("/examples/restwert/");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
+  const box = (await page.locator("canvas").boundingBox())!;
+  const scale = box.width / 320,
+    x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  const point = await pointerFor(page, false, x, y);
+  const score = page.locator("#strokes");
+  const launch = async (dx: number, dy: number) => {
+    await point("start");
+    await point("move", x - dx * scale, y - dy * scale);
+    await point("end");
+  };
+  const initial = await pose(page);
+  await launch(24, -32);
+  await expect(score).toHaveText("1");
+  await expect.poll(async () => (await pose(page)).angle).toBeCloseTo(Math.atan2(32, 24), 1);
+  // Free roll is 205.5 units. After hitting the rail, energy loss shortens the return leg.
+  await expect.poll(async () => (await pose(page)).y).toBeGreaterThan(35);
+  await page.waitForTimeout(1400);
+  const bank = await pose(page);
+  expect(bank.x).toBeGreaterThan(initial.x + 70);
+  expect(bank.y).toBeLessThan(80);
+  await page.screenshot({ path: info.outputPath("bandenschuss.png") });
+  await launch(0, 51);
+  await expect(score).toHaveText("2");
+  await expect.poll(async () => (await pose(page)).y).toBeGreaterThan(bank.y + 15);
+  await expect(page.locator("#shot-note")).toContainText("Aus");
+  expect(await pose(page)).toEqual(bank);
+  await launch(0, 0);
+  await expect(score).toHaveText("2");
+  await launch(-16, 0);
+  await expect(score).toHaveText("3");
+  await expect.poll(async () => (await pose(page)).x).toBeLessThan(bank.x - 5);
 });
