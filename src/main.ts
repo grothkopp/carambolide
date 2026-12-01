@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { makeArt } from "./art";
 import { SandTracks } from "./fahrspuren";
+import { ScrapHeap } from "./schrott";
 
 const WIDTH = 320;
 const MAX_PULL = 48;
@@ -14,6 +15,7 @@ const fieldHeight = () => (portrait.matches ? 360 : 180);
 
 class Yard extends Phaser.Scene {
   private car!: Phaser.GameObjects.Image;
+  private scrap!: ScrapHeap;
   private tracks!: SandTracks;
   private arrow!: Phaser.GameObjects.Container;
   private shaft!: Phaser.GameObjects.Rectangle;
@@ -35,6 +37,7 @@ class Yard extends Phaser.Scene {
     this.add.image(0, 0, "hof").setOrigin(0);
     this.outLine = this.add.image(0, this.scale.height - OUT_MARGIN, "auslinie").setOrigin(0);
     this.tracks = new SandTracks(this, sand);
+    this.scrap = new ScrapHeap(this);
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
     this.shaft = this.add.rectangle(0, 0, 1, 2, 0xfbdf77).setOrigin(0, 0.5);
     this.tip = this.add.triangle(0, 0, 0, 0, 5, 3, 0, 6, 0xffedab).setOrigin(0, 0.5);
@@ -63,6 +66,7 @@ class Yard extends Phaser.Scene {
     this.tracks.finish();
     this.speed = 0;
     this.scale.setGameSize(WIDTH, fieldHeight());
+    this.scrap.resize(this.scale.height);
     this.outLine.y = this.scale.height - OUT_MARGIN;
     this.car.y = Phaser.Math.Clamp(this.car.y, 16, this.scale.height - 16);
   };
@@ -139,6 +143,7 @@ class Yard extends Phaser.Scene {
     const noseHeight = 12 * Math.abs(dy) + 6 * Math.abs(dx);
     const edge = edgeDistance(dy > 0 ? this.outLine.y - this.car.y : this.car.y - RAIL_FACE - noseHeight, dy);
     const step = Math.min(distance, side, edge);
+    this.scrap.cross(this.car.x, this.car.y, dx, dy, step);
     this.car.setPosition(this.car.x + dx * step, this.car.y + dy * step);
     this.tracks.extend(step);
 
