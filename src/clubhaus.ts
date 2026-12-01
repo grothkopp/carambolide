@@ -52,19 +52,20 @@ export class ClubBoard {
     this.board.showModal();
     this.board.querySelector<HTMLElement>("h2")!.focus();
   }
-  bind(select: (id: CourseId) => void, open: () => CourseId) {
+  bind(select: (id: CourseId, round?: boolean) => void, open: () => CourseId) {
     const events = new AbortController(),
       options = { signal: events.signal };
     for (const stop of this.stops)
       stop.addEventListener("click", () => this.choose(stop.dataset.course as CourseId), options);
-    const play = (id: CourseId) => {
+    const play = (id: CourseId, round = false) => {
       this.choose(id);
       this.board.close();
-      select(id);
+      select(id, round);
       document.querySelector<HTMLElement>("#spielmenue summary")!.focus({ preventScroll: true });
     };
     const openAtlas = bindAtlas(play, this.scores, events.signal);
-    this.panel.querySelector("button")!.addEventListener("click", () => play(this.selected), options);
+    this.board.querySelector("#clubrunde-start")!.addEventListener("click", () => play("hof", true), options);
+    this.panel.querySelector("#abschlag")!.addEventListener("click", () => play(this.selected), options);
     for (const el of document.querySelectorAll(".club-oeffnen"))
       el.addEventListener(
         "click",

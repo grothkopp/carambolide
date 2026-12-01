@@ -1,3 +1,4 @@
+import { Clubrunde } from "./clubrunde";
 import faunaUrl from "./assets/tiere.bin?url";
 import faunaSheet from "./assets/tiere.webp";
 import { loadRampFrames } from "./rampenbild";
@@ -58,6 +59,7 @@ export class Bahnwahl {
   }
   private readonly resultDialog = document.querySelector<HTMLDialogElement>("#ergebnis")!;
   private readonly next = document.querySelector<HTMLButtonElement>("#wechsel")!;
+  private readonly round = new Clubrunde();
   readonly record = new ClubScores();
   private readonly club = new ClubBoard(this.record);
   private get other(): CourseId {
@@ -71,16 +73,23 @@ export class Bahnwahl {
       this.show();
       restart();
     };
-    const next = () => select(this.other);
+    const next = () => select(this.round.advance() ?? this.other);
     const stay = (e: Event) => e.preventDefault();
     this.resultDialog.addEventListener("cancel", stay);
     this.next.addEventListener("click", next);
-    const unbind = this.club.bind(select, () => {
-      menu.open = false;
-      restart();
-      this.route(null);
-      return this.courseId;
-    });
+    const unbind = this.club.bind(
+      (id, round) => {
+        this.round.start(!!round);
+        select(id);
+      },
+      () => {
+        this.round.start(false);
+        menu.open = false;
+        restart();
+        this.route(null);
+        return this.courseId;
+      },
+    );
     if (!routeId()) this.club.open();
     return () => {
       this.resultDialog.removeEventListener("cancel", stay);
@@ -107,6 +116,15 @@ export class Bahnwahl {
       badge.querySelector("b")!.textContent = earned ? "★" : "☆";
       badge.setAttribute("aria-label", badge.textContent!.trim() + (earned ? " verdient" : " offen"));
     }
+    const completed = this.round.record(this.courseId, strokes, target);
+    if (completed) {
+      document.querySelector("#ergebnistitel")!.textContent = "Clubrunde geschafft!";
+      this.next.textContent = "Neue Clubrunde";
+    }
+    document.getElementById("replay")!.textContent = completed
+      ? "Letzte Bahn wiederholen"
+      : "Noch eine Runde";
+    document.getElementById("bericht")!.hidden = completed;
     document.getElementById("shot-note")!.hidden = true;
     this.resultDialog.showModal();
   }

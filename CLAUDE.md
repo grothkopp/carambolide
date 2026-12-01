@@ -23,3 +23,5 @@ The atlas has five planned stops per world in `welten.json`. Enable play only fo
 The loading yard resets the wedged bus and raised deck on every restart. The other biomes use their own ground meshes and fallback views at both field heights. The ice rectangle in the course data defines both the visible ice and its lower rolling drag. Returning from a biome opens its atlas stop with the saved score.
 
 Only the speed directed into a steel bank dents the front bumper. The second hard hit leaves it on the ground until a new round. The bumper and dry roadside brush are cosmetic.
+
+The three-course club round starts from the club board and ends with a scorecard for this run. Replaying a hole replaces that hole’s entry. The board and atlas continue to show permanent per-course records.

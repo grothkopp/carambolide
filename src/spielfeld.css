@@ -312,6 +312,31 @@ summary span {
 .ausbeute .offen b {
   color: #655f60;
 }
+#clubrunde-stand {
+  color: #ffe2a0;
+  font-size: 11px;
+}
+#clubkarte-ergebnis table {
+  width: 100%;
+  margin: 6px 0 10px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#clubkarte-ergebnis strong {
+  display: block;
+  margin-top: 5px;
+  color: #664319;
+}
+#clubkarte-ergebnis th,
+#clubkarte-ergebnis td {
+  padding: 3px 2px;
+  border-bottom: 1px solid #c8b997;
+  text-align: right;
+}
+#clubkarte-ergebnis th:first-child {
+  text-align: left;
+}
 .rundenwahl {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -336,6 +361,9 @@ summary span {
   content: " →";
 }
 @media (max-height: 430px) and (orientation: landscape) {
+  #ergebnis:has(#clubkarte-ergebnis:not([hidden])) .ergebnisbild {
+    display: none;
+  }
   .ergebnisbild {
     min-height: 35px;
     padding: 3px 12px;

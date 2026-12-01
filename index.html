@@ -16,6 +16,7 @@
           <div class="zaehlerstand"><span>Schnipper</span><strong id="strokes">0</strong></div>
           <div class="bahnname">
             <h1 id="bahn">Übungshof</h1>
+            <span id="clubrunde-stand" hidden></span>
             <span id="best" hidden></span>
           </div>
         </div>
@@ -53,6 +54,19 @@
               <span id="stern-par"><b></b> Richtzahl</span>
             </div>
           </div>
+          <section id="clubkarte-ergebnis" aria-label="Scorekarte der Clubrunde" hidden>
+            <strong></strong>
+            <table>
+              <thead>
+                <tr>
+                  <th>Bahn</th>
+                  <th>Schnipper</th>
+                  <th>Sterne</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
           <div class="rundenwahl">
             <button type="button" id="wechsel" autofocus>Weiter zum Prallhof</button>
             <button type="button" id="replay">Noch eine Runde</button>
@@ -111,7 +125,12 @@
                 <span class="stern"><b aria-hidden="true"></b> <span class="par"></span><i></i></span>
                 <span class="stern"><b aria-hidden="true"></b> Auftrag<i></i></span>
               </div>
-              <button type="button" id="abschlag">Bahn spielen <span aria-hidden="true">→</span></button>
+              <div class="clubstarts">
+                <button type="button" id="abschlag">Bahn spielen <span aria-hidden="true">→</span></button>
+                <button type="button" id="clubrunde-start" aria-label="Clubrunde starten">
+                  Clubrunde <small>3 Bahnen</small>
+                </button>
+              </div>
             </div>
           </section>
         </div>
