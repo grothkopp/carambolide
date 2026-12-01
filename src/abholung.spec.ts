@@ -16,10 +16,15 @@ async function watchPickup(page: Page, screenshot: string) {
   await page.screenshot({ path: screenshot });
 }
 
-for (const touch of [false, true]) {
-  test.describe(`Abschlepper mit ${touch ? "Finger" : "Maus"}`, () => {
+for (const [width, height, touch] of [
+  [960, 600, false],
+  [375, 667, true],
+  [568, 320, true],
+  [667, 375, true],
+] as const) {
+  test.describe(`Abschlepper mit ${touch ? "Finger" : "Maus"} bei ${width} × ${height}`, () => {
     test.use({
-      viewport: touch ? { width: 375, height: 667 } : { width: 960, height: 600 },
+      viewport: { width, height },
       hasTouch: touch,
     });
     test("Parkfeld überrollen, anhalten, abgeholt werden und neu starten", async ({ page }, info) => {
@@ -55,7 +60,9 @@ for (const touch of [false, true]) {
       await launch(0, 26);
       await watchPickup(page, info.outputPath("aufgeladen.png"));
       await expect(page.getByRole("status")).toContainText("3 Schnipper");
-      await expect(replay).toBeVisible();
+      await expect(replay).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("status")).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: info.outputPath("abgeholt.png") });
       expect(await page.evaluate(truck + ".visible")).toBe(false);
       const parked = await pose(page);
       expect(parked.x).toBeLessThan(0);
