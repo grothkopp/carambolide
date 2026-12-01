@@ -1,9 +1,9 @@
 import type Phaser from "phaser";
 
-export const BED_HALF_WIDTH = 22;
-export const BED_HALF_HEIGHT = 14;
+const HALF_WIDTH = 22;
+const HALF_HEIGHT = 14;
 
-export function addTowTruck(scene: Phaser.Scene) {
+function addTowTruck(scene: Phaser.Scene) {
   const texture = scene.textures.createCanvas("abschlepper", 71, 38)!;
   const ctx = texture.context;
   function rect(x: number, y: number, w: number, h: number, color: string) {
@@ -40,5 +40,86 @@ export function addTowTruck(scene: Phaser.Scene) {
   rect(66, 8, 2, 4, "#ffebad");
   rect(66, 25, 2, 4, "#ffebad");
   texture.refresh();
-  return scene.add.image(252, scene.scale.height * 0.6 - 40, "abschlepper").setDisplayOrigin(25, 18);
+  return scene.add
+    .image(-40, 0, "abschlepper")
+    .setDisplayOrigin(25, 18)
+    .setScale(-1, 1)
+    .setDepth(2)
+    .setName("abschlepper")
+    .setVisible(false);
+}
+
+function phase(time: number, from: number, to: number) {
+  const u = Math.max(0, Math.min(1, (time - from) / (to - from)));
+  return u * u * (3 - 2 * u);
+}
+
+export class PickupZone {
+  private readonly paint: Phaser.GameObjects.Graphics;
+  private readonly truck: Phaser.GameObjects.Image;
+  private readonly cable: Phaser.GameObjects.Rectangle;
+
+  constructor(scene: Phaser.Scene) {
+    this.paint = scene.add
+      .graphics()
+      .setPosition(252, scene.scale.height * 0.6 - 40)
+      .setDepth(-0.5);
+    // Flat yellow stencil: the sand shows through between the four corner strokes and the P.
+    this.paint.fillStyle(0xffdb76);
+    for (const x of [-HALF_WIDTH, HALF_WIDTH - 1]) {
+      for (const y of [-HALF_HEIGHT, HALF_HEIGHT - 1]) {
+        this.paint.fillRect(x < 0 ? x : x - 8, y, 10, 2);
+        this.paint.fillRect(x, y < 0 ? y : y - 5, 2, 7);
+      }
+    }
+    this.paint.fillRect(-3, -5, 2, 11);
+    this.paint.fillRect(-1, -5, 5, 2);
+    this.paint.fillRect(2, -3, 2, 3);
+    this.paint.fillRect(-1, 0, 5, 2);
+    this.truck = addTowTruck(scene);
+    this.cable = scene.add.rectangle(0, 0, 1, 1, 0x484a42).setOrigin(0, 0.5).setDepth(2).setVisible(false);
+  }
+
+  resize(height: number) {
+    this.paint.y = height * 0.6 - 40;
+  }
+
+  contains(car: Phaser.GameObjects.Image) {
+    return Math.abs(car.x - this.paint.x) <= HALF_WIDTH && Math.abs(car.y - this.paint.y) <= HALF_HEIGHT;
+  }
+
+  collect(car: Phaser.GameObjects.Image, done: () => void) {
+    const start = car.x,
+      dock = start - 38,
+      outside = -40;
+    const offsetY = car.y - this.paint.y,
+      angle = car.rotation;
+    this.truck.setPosition(outside, car.y).setVisible(true);
+    car.setDepth(3);
+    car.scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 2300,
+      onUpdate: (tween) => {
+        const t = tween.progress;
+        const arrive = phase(t, 0, 0.36),
+          load = phase(t, 0.39, 0.68),
+          leave = phase(t, 0.76, 1);
+        const drive = (outside - dock) * leave;
+        const y = this.paint.y + offsetY;
+        this.truck.setPosition(outside + (dock - outside) * arrive + drive, y);
+        car.setPosition(start + (dock - start) * load + drive, y).setRotation(angle * (1 - load));
+        const rear = this.truck.x + 23;
+        this.cable
+          .setPosition(rear, y)
+          .setDisplaySize(Math.max(1, car.x - rear), 1)
+          .setVisible(t >= 0.36 && car.x > rear);
+      },
+      onComplete: () => {
+        this.truck.setVisible(false);
+        this.cable.setVisible(false);
+        done();
+      },
+    });
+  }
 }

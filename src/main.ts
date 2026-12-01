@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { addTowTruck, BED_HALF_WIDTH, BED_HALF_HEIGHT } from "./abschlepper";
+import { PickupZone } from "./abschlepper";
 import { makeArt } from "./art";
 import { SandTracks } from "./fahrspuren";
 import { ScrapHeap } from "./schrott";
@@ -23,7 +23,7 @@ class Yard extends Phaser.Scene {
   private tip!: Phaser.GameObjects.Triangle;
   private speed = 0;
   private strokes = 0;
-  private truck!: Phaser.GameObjects.Image;
+  private zone!: PickupZone;
   private finished = false;
   private readonly replay = document.querySelector<HTMLButtonElement>("#replay")!;
   private lieX = 0;
@@ -38,10 +38,10 @@ class Yard extends Phaser.Scene {
 
   create() {
     const sand = makeArt(this);
-    this.add.image(0, 0, "hof").setOrigin(0);
+    this.add.image(0, 0, "hof").setOrigin(0).setDepth(-1);
     this.outLine = this.add.image(0, this.scale.height - OUT_MARGIN, "auslinie").setOrigin(0);
     this.tracks = new SandTracks(this, sand);
-    this.truck = addTowTruck(this);
+    this.zone = new PickupZone(this);
     this.scrap = new ScrapHeap(this);
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
     this.shaft = this.add.rectangle(0, 0, 1, 2, 0xfbdf77).setOrigin(0, 0.5);
@@ -73,9 +73,7 @@ class Yard extends Phaser.Scene {
     this.tracks.finish();
     this.speed = 0;
     this.scale.setGameSize(WIDTH, fieldHeight());
-    const truckY = this.scale.height * 0.6 - 40;
-    if (this.finished) this.car.y += truckY - this.truck.y;
-    this.truck.y = truckY;
+    this.zone.resize(this.scale.height);
     this.scrap.resize(this.scale.height);
     this.outLine.y = this.scale.height - OUT_MARGIN;
     this.car.y = Phaser.Math.Clamp(this.car.y, 16, this.scale.height - 16);
@@ -146,14 +144,13 @@ class Yard extends Phaser.Scene {
 
   private settle() {
     this.tracks.finish();
-    if (
-      Math.abs(this.car.x - this.truck.x) <= BED_HALF_WIDTH &&
-      Math.abs(this.car.y - this.truck.y) <= BED_HALF_HEIGHT
-    ) {
-      this.finished = true;
-      this.note.textContent = `Aufgeladen! ${this.strokes} Schnipper.`;
+    if (!this.zone.contains(this.car)) return;
+    this.finished = true;
+    this.note.textContent = "Der Abschlepper kommt.";
+    this.zone.collect(this.car, () => {
+      this.note.textContent = `Abgeholt! ${this.strokes} Schnipper.`;
       this.replay.hidden = false;
-    }
+    });
   }
 
   private restart = () => {
@@ -162,7 +159,10 @@ class Yard extends Phaser.Scene {
     this.counter.textContent = "0";
     this.note.textContent = "";
     this.replay.hidden = true;
-    this.car.setPosition(108, this.scale.height * 0.6).setRotation(0);
+    this.car
+      .setPosition(108, this.scale.height * 0.6)
+      .setRotation(0)
+      .setDepth(0);
     this.tracks.clear();
     this.scrap.reset();
   };
