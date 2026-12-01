@@ -6,24 +6,36 @@ import type { Model } from "./comic-renderer";
 export type Fixture = Model & { length: number; width: number; bank?: boolean; centreX?: number };
 
 export type Course = (typeof courses)[keyof typeof courses];
+function yardFixtures(h: number, course: Extract<Course, { hindernis: string }>): Fixture[] {
+  const [x, y, angle] = course.wreck;
+  return [
+    ...("holz" in course && course.holz === "wurzelbogen"
+      ? [{ mesh: "rootFoot", x, y: h + 30, size: 8, length: 1.45, width: 1.45 }]
+      : []),
+    {
+      mesh: course.hindernis,
+      x,
+      y: h + y,
+      angle,
+      size: 8,
+      length: course.hindernis === "rootFoot" ? 1.45 : 5.2,
+      width: course.hindernis === "rootFoot" ? 1.45 : 2.2,
+    },
+    ...course.rails.map(([rx, ry, heading]) => ({
+      mesh: "rail-mid",
+      x: rx,
+      y: h + ry,
+      angle: heading,
+      size: 9.4,
+      length: 4.75,
+      width: 0.34,
+      bank: true,
+    })),
+  ];
+}
 export function fixtures(height: number, course: Course): Fixture[] {
   const h = height * 0.6;
-  if ("hindernis" in course) {
-    const [x, y, angle] = course.wreck;
-    return [
-      { mesh: course.hindernis, x, y: h + y, angle, size: 8, length: 5.2, width: 2.2 },
-      ...course.rails.map(([rx, ry, heading]) => ({
-        mesh: "rail-mid",
-        x: rx,
-        y: h + ry,
-        angle: heading,
-        size: 9.4,
-        length: 4.75,
-        width: 0.34,
-        bank: true,
-      })),
-    ];
-  }
+  if ("hindernis" in course) return yardFixtures(h, course);
   return [
     { mesh: "fence", x: -12, y: h - 97, size: 8, angle: -0.08, length: 17.5, width: 0.2, centreX: 8.65 },
     { mesh: "fence", x: 128, y: h - 89, size: 8.8, angle: 0.035, length: 17.5, width: 0.2, centreX: 8.65 },
@@ -65,6 +77,8 @@ export function fixtures(height: number, course: Course): Fixture[] {
 export function scenery(height: number, objects: Fixture[], course?: Course): Model[] {
   if (course && "kulisse" in course) {
     const models = [...objects, ...biomKulisse(course.kulisse, height)];
+    if ("holz" in course && course.holz === "wurzelbogen")
+      models.push({ mesh: "wurzelbogen", x: course.wreck[0], y: height * 0.6, size: 8 });
     if ("pit" in course && !("tipper" in course))
       models.push({ mesh: "dustSpiral", x: course.pit[0], y: height * 0.6 + course.pit[1], size: 5.8 });
     return models;

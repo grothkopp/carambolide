@@ -1,3 +1,5 @@
+import { woodImage } from "./holzbild";
+import type { Holztransport } from "./holztransport";
 import { ferryImage } from "./faehrbild";
 import type { Pendelsteg } from "./pendelsteg";
 import type { Sandgrube } from "./sandgrube";
@@ -86,7 +88,7 @@ function worldView(
   renderer: ComicRenderer,
   collect: () => Model[],
   tracks: SandTracks,
-  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube; ferry: Pendelsteg },
+  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube; ferry: Pendelsteg; wood: Holztransport },
 ) {
   const world = makeLayer(scene, "comic-szene", 2.5);
   let oldCourse: Course | undefined;
@@ -109,6 +111,7 @@ function worldView(
     if (yard.ferry.model.size) actors.push(yard.ferry.model);
     if (bus && deck) actors.push(bus, deck);
     for (const model of yard.pit.models) if (model.size > 0) actors.push(model);
+    actors.push(...yard.wood.models);
     const stamp =
       tracks.revision +
       "|" +
@@ -133,7 +136,15 @@ function worldView(
 }
 
 function sceneMeshes(scene: Phaser.Scene) {
-  const keys = ["comic-modelle", "biom-modelle", "comic-blech", "wildtiere", "aussenhoefe", "faehrkai"];
+  const keys = [
+    "comic-modelle",
+    "biom-modelle",
+    "comic-blech",
+    "wildtiere",
+    "aussenhoefe",
+    "faehrkai",
+    "holztransport",
+  ];
   const libraries = keys.map((key) => scene.cache.binary.get(key) as ArrayBuffer | undefined);
   const ready = libraries.filter((lib): lib is ArrayBuffer => lib !== undefined && lib !== null);
   return ready.length === keys.length ? ready : undefined;
@@ -144,13 +155,14 @@ export function mountComic(
   heaps: ScrapHeap[],
   zone: PickupZone,
   tracks: SandTracks,
-  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube; ferry: Pendelsteg },
+  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube; ferry: Pendelsteg; wood: Holztransport },
 ) {
   const car = wear.car,
     scene = car.scene;
   const wildlife = new Tierleben(car);
   wildlife.place(yard.course());
   const fixtures = [
+    woodImage(scene, yard.wood),
     ferryImage(scene, yard.ferry),
     rampImage(scene, yard.latch),
     tipperImage(scene, yard.pit),

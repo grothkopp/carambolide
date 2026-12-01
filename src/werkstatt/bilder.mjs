@@ -21,13 +21,13 @@ try {
     const base = "/examples/restwert/";
     const { ComicRenderer } = await import(base + "comic-renderer.ts");
     const { fixtures, scenery } = await import(base + "hofplan.ts");
-    const { Sandgrube, positionTipper } = await import(base + "sandgrube.ts");
-    const { tipperSheet, deckPicture, surface } = await import(base + "werkstatt/bildflaeche.ts");
+    const { Sandgrube } = await import(base + "sandgrube.ts");
+    const { mechanismSheet, deckPicture, surface } = await import(base + "werkstatt/bildflaeche.ts");
     const { biomUmland } = await import(base + "biomkulisse.ts");
     const { DETAIL, WIDTH, RAND, APRON, BOTTOM, UMLAND } = await import(base + "bildraum.ts");
     const layouts = await (await fetch(base + "bahnen.json")).json();
     const libs = await Promise.all(
-      ["bergehof", "biome", "aussenhoefe", "faehrkai"].map(async (name) =>
+      ["bergehof", "biome", "aussenhoefe", "faehrkai", "holztransport"].map(async (name) =>
         (await fetch(base + "assets/" + name + ".bin")).arrayBuffer(),
       ),
     );
@@ -51,15 +51,13 @@ try {
         const painted = () => [...fixed, ...pit.models.filter((m) => m.size > 0)];
         renderer.render(yard, h, painted(), ground, tracks);
         pictures[id + "-" + h] = webp(yard.canvas);
-        if (course.tipper && h === 180) {
-          pictures.schuettung = webp(
-            tipperSheet(yard.canvas, h, (/** @type {number} */ progress) => {
-              positionTipper(pit.models, course, h * 0.6, progress);
-              renderer.render(yard, h, painted(), ground, tracks);
-            }),
-          );
-          positionTipper(pit.models, course, h * 0.6, 0);
-        }
+        const sheet = mechanismSheet(course, pit, {
+          height: h,
+          yard: yard.canvas,
+          draw: (/** @type {import("../comic-renderer").Model[]} */ parts) =>
+            renderer.render(yard, h, [...fixed, ...parts], ground, tracks),
+        });
+        if (sheet) pictures[sheet.name] = webp(sheet.canvas);
         const outer = surface(WIDTH + 2 * RAND, height + 2 * UMLAND);
         const models = [...painted(), ...biomUmland(id, h)].map((m) => ({
           ...m,

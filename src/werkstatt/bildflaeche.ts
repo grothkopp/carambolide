@@ -1,4 +1,7 @@
-import { tipperFrame } from "../sandgrube";
+import { Holztransport, woodFrame } from "../holztransport";
+import { type Course } from "../hofplan";
+import { type Model } from "../comic-renderer";
+import { tipperFrame, positionTipper, type Sandgrube } from "../sandgrube";
 import type { ComicRenderer } from "../comic-renderer";
 import type { SandTracks } from "../fahrspuren";
 import { DETAIL, APRON, BOTTOM, WIDTH } from "../bildraum";
@@ -12,9 +15,13 @@ export function surface(width: number, height: number) {
   return context;
 }
 
-export function tipperSheet(yard: HTMLCanvasElement, height: number, draw: (progress: number) => void) {
-  const f = tipperFrame,
-    width = f.width * DETAIL,
+function motionSheet(
+  yard: HTMLCanvasElement,
+  height: number,
+  draw: (progress: number) => void,
+  f: typeof tipperFrame,
+) {
+  const width = f.width * DETAIL,
     h = f.height * DETAIL;
   const ctx = surface(f.width * 3, f.height * 3);
   for (let i = 0; i < f.count; i++) {
@@ -50,4 +57,37 @@ export function deckPicture(renderer: ComicRenderer, mesh: string, tracks: SandT
     deck.canvas.height,
   );
   return deck.canvas;
+}
+
+type Drawing = { height: number; yard: HTMLCanvasElement; draw: (parts: Model[]) => void };
+export function mechanismSheet(course: Course, pit: Sandgrube, drawing: Drawing) {
+  const { height, yard, draw } = drawing;
+  if (height !== 180) return;
+  if ("tipper" in course) {
+    const canvas = motionSheet(
+      yard,
+      height,
+      (progress) => {
+        positionTipper(pit.models, course, height * 0.6, progress);
+        draw(pit.models.filter((m) => m.size > 0));
+      },
+      tipperFrame,
+    );
+    positionTipper(pit.models, course, height * 0.6, 0);
+    return { name: "schuettung", canvas };
+  }
+  if (!("holz" in course)) return;
+  const wood = new Holztransport();
+  wood.place(course, height, []);
+  if (!wood.models.length) return;
+  const canvas = motionSheet(
+    yard,
+    height,
+    (t) => {
+      wood.position(t);
+      draw(wood.models);
+    },
+    woodFrame,
+  );
+  return { name: wood.id === "stauholz" ? "stammfahrt" : "brueckenfahrt", canvas };
 }

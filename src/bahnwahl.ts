@@ -1,4 +1,8 @@
+import type { PickupZone } from "./abschlepper";
+import type { ReliefSprite } from "./relief";
 import { Clubrunde } from "./clubrunde";
+import woodYards from "./assets/holztransport.bin?url";
+import { loadWoodFrames } from "./holzbild";
 import ferryModels from "./assets/faehrkai.bin?url";
 import ferryDeck from "./assets/ferryDeck.webp";
 import iceFloe from "./assets/iceFloe.webp";
@@ -20,6 +24,8 @@ export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   loader.on("progress", (fraction: number) => {
     document.querySelector("progress")!.value = fraction;
   });
+  loadWoodFrames(loader);
+  loader.binary("holztransport", woodYards);
   loadRampFrames(loader);
   loader.binary("faehrkai", ferryModels);
   loader.image("ferryDeck", ferryDeck);
@@ -110,6 +116,14 @@ export class Bahnwahl {
     if (id) url.searchParams.set("bahn", id);
     else url.searchParams.delete("bahn");
     history.replaceState(null, "", url);
+  }
+  pickup(zone: PickupZone, car: ReliefSprite, strokes: number, target: boolean, note: HTMLElement) {
+    note.textContent = "Der Abschlepper kommt.";
+    const improved = this.record.finish(strokes, target);
+    zone.collect(car, () => {
+      note.textContent = "";
+      this.result(strokes, target, improved);
+    });
   }
   result(strokes: number, target: boolean, improved: boolean) {
     document.querySelector("#ergebnisbahn")!.textContent = this.course.name;

@@ -29,3 +29,5 @@ The three-course club round starts from the club board and ends with a scorecard
 Starting at an atlas stop returns to that stop after pickup. Each desert pit uses the ellipse in the course data for both its lip and its driving hazard. The quarry target tips the wagon and fills the pit until the next round.
 
 Moving crossings use the same deck dimensions for rendering, support and carrying a resting car. The water and platform coordinates are relative to the course baseline. A missed shot taken from a moving deck returns to the same spot on that deck.
+
+The jungle log and bridge share their release animation with the baked Canvas frames. The log moves its collision footprint downstream. The winch opens only the bridge deck across the flooded cut.

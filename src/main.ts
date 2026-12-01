@@ -1,4 +1,5 @@
 import { bindYard, orientationHeight, startGame } from "./hofstart";
+import { Holztransport } from "./holztransport";
 import { Pendelsteg } from "./pendelsteg";
 import { Sandgrube } from "./sandgrube";
 import { Fahrgrund } from "./fahrgrund";
@@ -35,6 +36,7 @@ class Yard extends Phaser.Scene {
   private arrow!: Phaser.GameObjects.Graphics;
   private objects: Fixture[] = [];
   private ground!: Fahrgrund;
+  private readonly wood = new Holztransport();
   private readonly ferry = new Pendelsteg();
   private readonly pit = new Sandgrube();
   private readonly jump = new Verladung();
@@ -71,6 +73,8 @@ class Yard extends Phaser.Scene {
       () => {
         clang();
         this.job.textContent = "X geräumt.";
+        const logHint = this.wood.release();
+        if (logHint) this.note.textContent = logHint;
         if (this.pit.release()) this.note.textContent = "Keil gelöst · Kies rutscht";
       },
       true,
@@ -86,6 +90,7 @@ class Yard extends Phaser.Scene {
       course: () => this.selection.course,
       latch: this.jump.latch,
       pit: this.pit,
+      wood: this.wood,
       ferry: this.ferry,
     });
     bindYard(this, {
@@ -122,14 +127,15 @@ class Yard extends Phaser.Scene {
     this.target.place(course.target, baseline);
     this.car.setPosition(course.start[0], baseline + course.start[1]);
     const rampHint = this.jump.place(this.car, course, this.objects, height);
-    this.note.textContent = this.pit.place(course, height) || rampHint;
+    const woodHint = this.wood.place(course, height, this.objects);
+    this.note.textContent = this.pit.place(course, height) || woodHint || rampHint;
     const crossing = this.ferry.place(course, height);
     if (crossing) this.note.textContent = crossing;
     this.events.emit("bahnstart", course);
   }
 
   private begin = (e: PointerEvent) => {
-    if (this.menu.open || this.jump.latch.moving || this.pit.moving) return;
+    if (this.menu.open || this.jump.latch.moving || this.pit.moving || this.wood.moving) return;
     if (this.finished || e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
     this.pointer = e.pointerId;
     this.startX = e.clientX;
@@ -183,11 +189,13 @@ class Yard extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     this.ferry.tick(delta, this.car, !this.finished && this.speed === 0);
-    this.view.lookAhead = this.jump.latch.lookAhead(this.car.x);
+    this.view.lookAhead = this.jump.latch.lookAhead(this.car.x) + this.wood.lookAhead(this.car.x);
     if (this.jump.latch.tick(delta)) {
       this.note.textContent = "Rampe frei · mit Schwung zum P";
       this.audio.hit("blech", 0.65);
     }
+    const woodHint = this.wood.tick(delta);
+    if (woodHint) this.note.textContent = woodHint;
     if (this.pit.tick(delta)) this.note.textContent = "Senke gefüllt · Kiesweg zum P frei";
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
     if (this.speed <= 0) return;
@@ -200,12 +208,7 @@ class Yard extends Phaser.Scene {
   private settle() {
     if (!this.zone.contains(this.car)) return;
     this.finished = true;
-    this.note.textContent = "Der Abschlepper kommt.";
-    const improved = this.selection.record.finish(this.strokes, this.target.cleared);
-    this.zone.collect(this.car, () => {
-      this.note.textContent = "";
-      this.selection.result(this.strokes, this.target.cleared, improved);
-    });
+    this.selection.pickup(this.zone, this.car, this.strokes, this.target.cleared, this.note);
   }
 
   private restart = () => {
@@ -246,6 +249,7 @@ class Yard extends Phaser.Scene {
     if (next.event === "solid") this.audio.hit("blech", 0.38 + (0.4 * this.speed) / MAX_SPEED);
     this.speed = next.speed;
     const reason =
+      this.wood.cross(this.car) ||
       this.ferry.fallAt(this.car.x, this.car.y) ||
       this.pit.fallAt(this.car.x, this.car.y) ||
       fallNotice(fell, next.event);
@@ -253,6 +257,7 @@ class Yard extends Phaser.Scene {
       this.speed = 0;
       this.car.setPosition(this.lieX, this.ferry.restoreY(this.lieY)).setRotation(this.oldHeading);
       this.jump.reset(this.car);
+      this.wood.cross(this.car);
       this.note.textContent = reason;
     } else if (this.speed === 0) this.settle();
     return remaining - seconds + next.time;

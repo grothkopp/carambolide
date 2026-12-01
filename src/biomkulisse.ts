@@ -70,6 +70,73 @@ const places: Record<string, Setting> = {
       ["timberShed", 212, 421, 8.3],
     ],
   },
+  wurzelbogen: {
+    north: [
+      ["kapokPalm", 32, 30, 9, 0.7],
+      ["kapokPalm", 76, 18, 6, -0.65],
+      ["jungleLogs", 117, 30, 6, -0.4],
+      ["kapokPalm", 209, 21, 8.2, 1.1],
+      ["kapokPalm", 267, 13, 7.7, -1.34],
+    ],
+    south: [
+      ["kapokPalm", 29, 12, 8.9, 1.3],
+      ["kapokPalm", 228, 14, 9, 2],
+      ["jungleLogs", 299, 6, 5.5, 0.4],
+    ],
+    distant: [
+      ["kapokPalm", 91, -85, 8.9, 0.45],
+      ["wurzelbogen", 208, -195, 8],
+      ["kapokPalm", 262, -150, 10, 1.6],
+      ["timberShed", 10, -250, 7],
+      ["jungleLogs", 153, 359, 9, 0.58],
+      ["kapokPalm", 38, 435, 10, 1.5],
+      ["kapokPalm", 280, 405, 8.9, 0.2],
+    ],
+  },
+  stauholz: {
+    north: [
+      ["timberShed", 29, 37, 8.5, 0.13],
+      ["jungleLogs", 76, 29, 6, 0.22],
+      ["jungleLogs", 98, 24, 5.1, 0.22],
+      ["kapokPalm", 214, 13, 6.8, 0.66],
+      ["kapokPalm", 301, 20, 7.8, 1.2],
+    ],
+    south: [
+      ["jungleLogs", 42, 7, 5.8, -0.4],
+      ["timberShed", 164, 17, 7.5, -0.4],
+      ["kapokPalm", 305, 15, 8.7, 0.67],
+    ],
+    distant: [
+      ["jungleLogs", 27, -140, 12, -0.33],
+      ["kapokPalm", 220, -165, 9, 2.1],
+      ["timberShed", 178, -240, 8.4, 0.15],
+      ["kapokPalm", 293, 368, 9, 1.4],
+      ["timberShed", 39, 405, 8, 0.4],
+      ["jungleLogs", 91, 382, 7, 0.54],
+    ],
+  },
+  kronenwinde: {
+    north: [
+      ["kapokPalm", 30, 32, 8.2, -1],
+      ["timberShed", 68, 22, 6.4, 0.13],
+      ["kapokPalm", 237, 27, 9.3, 0.65],
+      ["canopyWinch", 277, 30, 6, 0.08],
+    ],
+    south: [
+      ["kapokPalm", 42, 15, 8.1, -0.8],
+      ["jungleLogs", 182, 6, 5.8, 0.55],
+      ["kapokPalm", 286, 13, 8.9, 1.22],
+    ],
+    distant: [
+      ["canopyWinch", 87, -115, 8, 0.25],
+      ["kapokPalm", 135, -147, 8.4, -1.4],
+      ["kapokPalm", 249, -211, 10, 1.5],
+      ["jungleLogs", 310, -146, 6, 0.4],
+      ["kapokPalm", 38, 331, 8, -0.45],
+      ["canopyWinch", 198, 377, 9, -0.35],
+      ["kapokPalm", 241, 429, 8.9, 0.9],
+    ],
+  },
   palmenlager: {
     north: [
       ["kapokPalm", 12, 35, 7.8, 0.48],

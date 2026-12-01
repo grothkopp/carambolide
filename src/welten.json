@@ -62,21 +62,21 @@
       },
       {
         "name": "Wurzelbogen",
-        "id": "",
+        "id": "wurzelbogen",
         "x": 44,
         "y": 37,
         "linie": "Auf kurzen Zügen unter dem Stamm durch, über die Wurzel auf den erhöhten Pfad."
       },
       {
         "name": "Stauholz",
-        "id": "",
+        "id": "stauholz",
         "x": 48,
         "y": 18,
         "linie": "Ein loser Stamm löst sich aus dem Rechen. Die treibenden Stämme geben eine Bucht frei."
       },
       {
         "name": "Kronenwinde",
-        "id": "",
+        "id": "kronenwinde",
         "x": 82,
         "y": 9,
         "linie": "Die alte Holzseilbahn senkt eine Hängebrücke. Der Weg über den Uferpfad bleibt offen."
