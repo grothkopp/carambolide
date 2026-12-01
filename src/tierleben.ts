@@ -8,7 +8,7 @@ const animals = {
   groundIce: { mesh: "hare", row: 2, size: 12, dx: 40, dy: 28, rise: 5, time: 980 },
   groundCity: { mesh: "pigeon", row: 3, size: 14, dx: 43, dy: -28, rise: 23, time: 1100 },
 };
-const lizard = { mesh: "lizard", row: 0, size: 12, dx: 35, dy: -24, rise: 0, time: 700 };
+const lizard = { mesh: "lizard", row: 0, size: 12, dx: 35, dy: 21, rise: 0, time: 700 };
 
 export class Tierleben {
   readonly model: Model = { mesh: "lizard", x: 0, y: 0, z: 0, angle: 0, size: 12 };
@@ -44,7 +44,7 @@ export class Tierleben {
       ? animals[course.ground as keyof typeof animals]
       : lizard;
     this.startX = this.car.x + 42;
-    this.startY = this.car.y - 7;
+    this.startY = this.car.y + (this.animal === lizard ? 19 : -7);
     this.lastX = this.car.x;
     this.lastY = this.car.y;
     this.phase = "waiting";
