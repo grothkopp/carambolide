@@ -54,5 +54,48 @@
       "ditch": 27,
       "rise": 8
     }
+  },
+  "palmenlager": {
+    "name": "Palmenlager",
+    "ground": "groundJungle",
+    "kulisse": "palmenlager",
+    "hindernis": "jungleLogs",
+    "start": [48, 22],
+    "park": [262, -27],
+    "scrap": [96, 19],
+    "target": [158, 42],
+    "wreck": [150, -5, -0.1],
+    "rails": [[154, -65, 0]],
+    "par": 2,
+    "job": "Das X am südlichen Holzweg abräumen."
+  },
+  "raeumhof": {
+    "name": "Räumhof",
+    "ground": "groundIce",
+    "kulisse": "raeumhof",
+    "hindernis": "icePlow",
+    "start": [48, -23],
+    "park": [257, 25],
+    "scrap": [114, 31],
+    "target": [155, -45],
+    "wreck": [148, 1, 0.1],
+    "rails": [[154, -65, 0]],
+    "par": 2,
+    "job": "Das X in der geräumten Nordgasse abräumen.",
+    "ice": [83, 20, 194, 44]
+  },
+  "hinterhof": {
+    "name": "Hinterhof",
+    "ground": "groundCity",
+    "kulisse": "hinterhof",
+    "hindernis": "citySkip",
+    "start": [48, 26],
+    "park": [267, 10],
+    "scrap": [89, 31],
+    "target": [157, -34],
+    "wreck": [151, 16, 0],
+    "rails": [[154, -65, 0]],
+    "par": 2,
+    "job": "Das X an der nördlichen Laderampe abräumen."
   }
 }

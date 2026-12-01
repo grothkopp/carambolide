@@ -98,7 +98,7 @@ function worldView(
       oldCourse = course;
       world.texture.setSize(WIDTH * DETAIL, canvasHeight(h));
       world.image.setTexture(world.texture.key).setOrigin(0);
-      fixed = scenery(h, fixtures(h, course)).filter((o) => !bus || o.mesh !== "bus");
+      fixed = scenery(h, fixtures(h, course), course).filter((o) => !bus || o.mesh !== "bus");
       oldHeight = h;
       previous = "";
     }
@@ -137,7 +137,7 @@ export function mountComic(
   const scene = car.scene;
   const fallbackLatch = rampImage(scene, yard.latch);
   const renderer = new ComicRenderer(),
-    data = scene.cache.binary.get("comic-modelle");
+    data = scene.cache.binary.get("comic-modelle") as ArrayBuffer;
   scene.game.canvas.dataset.renderer = "canvas";
   if (!renderer.gl || !data) return;
   const world = worldView(scene, renderer, () => movingModels(car, heaps, zone), tracks, yard);
@@ -163,7 +163,7 @@ export function mountComic(
     enabled(false);
   }
   function restore() {
-    renderer.load(data);
+    renderer.load(data, scene.cache.binary.get("biom-modelle") as ArrayBuffer);
     world.invalidate();
     enabled(true);
     scene.events.on("prerender", world.draw);

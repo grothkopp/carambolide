@@ -3,8 +3,8 @@ import { APRON, BOTTOM, DETAIL } from "./bildraum";
 import { vertex, fragment, texture, shadowTarget } from "./hoflicht";
 import { TRACK_HEIGHT, type SandTracks } from "./fahrspuren";
 
-type Slice = [vertexOffset: number, indexOffset: number, triangleIndices: number, lineIndices: number];
-type Header = { meshes: Record<string, Slice>; vertices: number };
+import { loadMeshes } from "./meshbibliothek";
+
 export type Model = {
   mesh: string;
   x: number;
@@ -40,16 +40,12 @@ export class ComicRenderer {
   private program!: WebGLProgram;
   private verts!: WebGLBuffer;
   private indices!: WebGLBuffer;
-  private meshes!: Record<string, Slice>;
+  private meshes!: ReturnType<typeof loadMeshes>["meshes"];
   private uniforms!: Record<string, WebGLUniformLocation>;
   private attributes!: number[];
 
-  load(data: ArrayBuffer) {
+  load(...libraries: ArrayBuffer[]) {
     const gl = this.gl!;
-    const headerSize = new DataView(data).getUint32(0, true);
-    const header: Header = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, headerSize)));
-    this.meshes = header.meshes;
-    const start = 4 + headerSize;
     this.program = gl.createProgram()!;
     const vs = compile(gl, gl.VERTEX_SHADER, vertex),
       fs = compile(gl, gl.FRAGMENT_SHADER, fragment);
@@ -80,12 +76,10 @@ export class ComicRenderer {
       gl.getAttribLocation(this.program, name),
     );
     this.attributes.forEach((i) => gl.enableVertexAttribArray(i));
-    this.verts = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.verts);
-    gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, start, header.vertices), gl.STATIC_DRAW);
-    this.indices = gl.createBuffer()!;
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indices);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(data, start + header.vertices), gl.STATIC_DRAW);
+    const buffers = loadMeshes(gl, libraries);
+    this.verts = buffers.verts;
+    this.indices = buffers.indices;
+    this.meshes = buffers.meshes;
     // The exported yard ends with eight tread plates and their edge stripes, two sides and an end cap.
     const deckIndices = (8 * 3 + 3) * 6;
     for (const height of [180, 240]) {

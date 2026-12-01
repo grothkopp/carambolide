@@ -1,12 +1,29 @@
+import { biomKulisse } from "./biomkulisse";
 import courses from "./bahnen.json";
 import type { Model } from "./comic-renderer";
 
 // x/y denote ground contact on the orthographic driving plane. Footprints use model metres.
 export type Fixture = Model & { length: number; width: number; bank?: boolean; centreX?: number };
 
-export type Course = typeof courses.hof;
+export type Course = (typeof courses)[keyof typeof courses];
 export function fixtures(height: number, course: Course): Fixture[] {
   const h = height * 0.6;
+  if ("hindernis" in course) {
+    const [x, y, angle] = course.wreck;
+    return [
+      { mesh: course.hindernis, x, y: h + y, angle, size: 8, length: 5.2, width: 2.2 },
+      ...course.rails.map(([rx, ry, heading]) => ({
+        mesh: "rail-mid",
+        x: rx,
+        y: h + ry,
+        angle: heading,
+        size: 9.4,
+        length: 4.75,
+        width: 0.34,
+        bank: true,
+      })),
+    ];
+  }
   return [
     { mesh: "fence", x: -12, y: h - 97, size: 8, angle: -0.08, length: 17.5, width: 0.2, centreX: 8.65 },
     { mesh: "fence", x: 128, y: h - 89, size: 8.8, angle: 0.035, length: 17.5, width: 0.2, centreX: 8.65 },
@@ -45,7 +62,8 @@ export function fixtures(height: number, course: Course): Fixture[] {
   ];
 }
 
-export function scenery(height: number, objects: Fixture[]): Model[] {
+export function scenery(height: number, objects: Fixture[], course?: Course): Model[] {
+  if (course && "kulisse" in course) return [...objects, ...biomKulisse(course.kulisse, height)];
   const h = height * 0.6;
   return [
     ...objects,

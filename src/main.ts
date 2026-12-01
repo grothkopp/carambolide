@@ -1,3 +1,4 @@
+import { Fahrgrund } from "./fahrgrund";
 import { Bahnwahl, loadCourts, yardBackdrop } from "./bahnwahl";
 import { Verladung } from "./verladung";
 import { Hofkamera } from "./hofkamera";
@@ -11,14 +12,12 @@ import { ReliefSprite } from "./relief";
 import { makeArt } from "./art";
 import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
-import { drawPowerArrow } from "./zugpfeil";
+import { drawPowerArrow, pullAim } from "./zugpfeil";
 import { bindPan } from "./kartenblick";
 import { bindMenu } from "./menue";
 import { ScrapHeap } from "./schrott";
 
-const MAX_PULL = 90;
 const MAX_SPEED = 360;
-const DEAD_ZONE = 3;
 
 const portrait = matchMedia("(orientation: portrait)");
 const orientationHeight = () => (portrait.matches ? 240 : 180);
@@ -35,6 +34,7 @@ class Yard extends Phaser.Scene {
   private tracks!: SandTracks;
   private arrow!: Phaser.GameObjects.Graphics;
   private objects: Fixture[] = [];
+  private ground!: Fahrgrund;
   private readonly jump = new Verladung();
   private speed = 0;
   private strokes = 0;
@@ -118,6 +118,7 @@ class Yard extends Phaser.Scene {
       baseline = height * 0.6,
       course = this.selection.course;
     this.objects = fixtures(height, course);
+    this.ground = new Fahrgrund(course, height);
     this.setBackdrop(this.selection.courseId, height);
     this.zone.place(course.park, baseline);
     this.heaps[0].place(course.scrap, baseline);
@@ -137,19 +138,10 @@ class Yard extends Phaser.Scene {
   };
 
   private aim(e: PointerEvent) {
-    const bounds = this.game.canvas.getBoundingClientRect();
-    const dx = ((this.startX - e.clientX) * WIDTH) / bounds.width;
-    const dy = ((this.startY - e.clientY) * WIDTH) / bounds.width;
-    const length = Math.min(Math.hypot(dx, dy), MAX_PULL);
-    const power = Math.max(0, (length - DEAD_ZONE) / (MAX_PULL - DEAD_ZONE));
+    const { angle, power } = pullAim(this.game.canvas, this.startX - e.clientX, this.startY - e.clientY);
     this.view.aim(power);
     this.arrow.setVisible(power > 0);
-    if (power === 0) {
-      this.car.rotation = this.oldHeading;
-      return 0;
-    }
-    const angle = Math.atan2(dy, dx);
-    this.car.rotation = angle;
+    this.car.rotation = power > 0 ? angle : this.oldHeading;
     return power;
   }
 
@@ -232,8 +224,8 @@ class Yard extends Phaser.Scene {
   };
 
   private roll(remaining: number) {
-    const seconds = this.jump.ramp ? Math.min(remaining, 1 / 120) : remaining;
-    const next = travel(this.car, this.speed, seconds, fieldHeight(this), this.objects);
+    const seconds = this.ground.interval(remaining);
+    const next = travel(this.car, this.speed, seconds, this.ground, this.objects);
     for (const heap of this.heaps) heap.cross(this.car.x, this.car.y, next.dx, next.dy, next.step);
     const fell = this.jump.advance(this.car, next, this.tracks);
     if (next.event === "bank") {

@@ -4,7 +4,7 @@ The pull gesture may start anywhere on the sand. The nose and strength arrow fol
 
 Loose scrap reacts to each new pass individually. A central hit carries the piece forward, a glancing hit pushes it aside, and both leave the car’s trajectory intact.
 
-The club board opens at the game URL. The query parameter `bahn=hof` or `bahn=prallhof` starts a course directly. Keep each course’s best completed score and earned contract in browser local storage. Finishing, reaching the course par and clearing the contract each grant a star. Awards accumulate across rounds. Read legacy session records on first use and keep an in-memory score when storage is unavailable.
+The club board opens at the game URL. The query parameter `bahn=<id>` starts any course in `bahnen.json` directly. Keep each course’s best completed score and earned contract in browser local storage. Finishing, reaching the course par and clearing the contract each grant a star. Awards accumulate across rounds. Read legacy session records on first use and keep an in-memory score when storage is unavailable.
 
 The top-right menu holds restart and sound. Restart is available even while rolling or towing. A touch on the sand dismisses the open menu before the next pull.
 
@@ -19,3 +19,5 @@ Open each round with a skippable camera pan from the parking bay to the car. A p
 Two fingers pan and pinch the map around their midpoint. On desktop, scroll the wheel to zoom around the pointer or pan with a secondary drag or Shift and the primary button. Hold the inspected view until the next pull, then ease both position and zoom back into the shot.
 
 The atlas has five planned stops per world in `welten.json`. Enable play only for IDs in `bahnen.json`. The loading yard uses the same ramp dimensions for Blender geometry and the driving plane. A missed jump returns to the last lie and spends the attempt.
+
+The loading yard resets the wedged bus and raised deck on every restart. The other biomes use their own ground meshes and fallback views at both field heights. The ice rectangle in the course data defines both the visible ice and its lower rolling drag. Returning from a biome opens its atlas stop with the saved score.

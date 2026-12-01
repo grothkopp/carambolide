@@ -18,7 +18,11 @@ test("Vier Weltkarten führen durch zwanzig Bahnen und starten den Verladeplatz"
     for (const stop of await stops.all()) {
       await stop.tap();
       names.add(await atlas.locator("h3").innerText());
-      if (world !== "Wüste")
+      if (
+        !["Übungshof", "Prallhof", "Verladeplatz", "Palmenlager", "Räumhof", "Hinterhof"].includes(
+          await atlas.locator("h3").innerText(),
+        )
+      )
         await expect(atlas.getByRole("button", { name: "Bahn in Planung" })).toBeDisabled();
     }
     await page.screenshot({ path: info.outputPath(world + ".png") });

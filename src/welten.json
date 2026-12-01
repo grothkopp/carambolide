@@ -9,21 +9,21 @@
         "id": "hof",
         "x": 41,
         "y": 53,
-        "linie": "Zwischen Sand und Asphalt führt die erste Bande zum Abschlepper."
+        "linie": "Zurückziehen, loslassen. Stahlbande an der Kurve · unten Aus. Im P parken."
       },
       {
         "name": "Prallhof",
         "id": "prallhof",
         "x": 67,
         "y": 27,
-        "linie": "Am Buswrack teilen sich der sichere Umweg und die kurze Bandenlinie."
+        "linie": "Zum P: unten ums Wrack oder oben über die Stahlbande."
       },
       {
         "name": "Verladeplatz",
         "id": "verladeplatz",
         "x": 32,
         "y": 38,
-        "linie": "Über das Riffelblech den Inspektionsgraben überspringen oder südlich zum P fahren."
+        "linie": "Busflanke anstoßen, dann über die Rampe zum P. Der südliche Umweg ist frei."
       },
       {
         "name": "Staubtrichter",
@@ -48,10 +48,10 @@
     "bahnen": [
       {
         "name": "Palmenlager",
-        "id": "",
+        "id": "palmenlager",
         "x": 25,
         "y": 87,
-        "linie": "Unter Palmenwedeln liegen die alten Führungsschienen des Holzlagers."
+        "linie": "Am Holzstapel vorbei zum Fährtor. Der südliche Bohlenweg führt am X entlang."
       },
       {
         "name": "Seilfähre",
@@ -90,10 +90,10 @@
     "bahnen": [
       {
         "name": "Räumhof",
-        "id": "",
+        "id": "raeumhof",
         "x": 22,
         "y": 86,
-        "linie": "Schneewälle fangen lange Schnipper auf. Die geräumte Gasse führt direkt ans Tor."
+        "linie": "Nördlich ums Räumschild zum X. Auf dem blauen Eis im Süden rollt der Wagen weiter."
       },
       {
         "name": "Schlepperkaje",
@@ -132,10 +132,10 @@
     "bahnen": [
       {
         "name": "Hinterhof",
-        "id": "",
+        "id": "hinterhof",
         "x": 24,
         "y": 88,
-        "linie": "Hinter der Rolltür führt eine Ziegelbande durch die schmale Hofeinfahrt."
+        "linie": "Die Mulde versperrt die direkte Linie. Über den Ladehof und am X vorbei zum Rolltor."
       },
       {
         "name": "Lieferfenster",

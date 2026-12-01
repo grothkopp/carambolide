@@ -2,12 +2,8 @@ import { loadRampFrames } from "./rampenbild";
 import meshUrl from "./assets/bergehof.bin?url";
 import { APRON, RAND, UMLAND, fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
-import bankWide from "./assets/prall-180.webp";
-import bankTall from "./assets/prall-240.webp";
-import yardWide from "./assets/hof-180.webp";
-import yardTall from "./assets/hof-240.webp";
-import dockWide from "./assets/verladeplatz-180.webp";
-import dockTall from "./assets/verladeplatz-240.webp";
+import biomeUrl from "./assets/biome.bin?url";
+import worlds from "./welten.json";
 import courses from "./bahnen.json";
 import { ClubBoard } from "./clubhaus";
 import { ClubScores, type CourseId } from "./bestmarke";
@@ -15,16 +11,16 @@ export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   loader.on("progress", (fraction: number) => {
     document.querySelector("progress")!.value = fraction;
   });
-  loader.binary("comic-modelle", meshUrl);
   loadRampFrames(loader);
+  loader.binary("comic-modelle", meshUrl);
   const outskirts = import.meta.glob<string>("./assets/umland-*.webp", { eager: true, import: "default" });
   for (const [path, url] of Object.entries(outskirts)) loader.image(path.slice("./assets/".length, -5), url);
-  loader.image("verladeplatz180", dockWide);
-  loader.image("verladeplatz240", dockTall);
-  loader.image("hof180", yardWide);
-  loader.image("hof240", yardTall);
-  loader.image("prallhof180", bankWide);
-  loader.image("prallhof240", bankTall);
+  loader.binary("biom-modelle", biomeUrl);
+  const yards = import.meta.glob<string>("./assets/*-{180,240}.webp", { eager: true, import: "default" });
+  for (const id of Object.keys(courses)) {
+    const file = id === "prallhof" ? "prall" : id;
+    for (const height of [180, 240]) loader.image(id + height, yards[`./assets/${file}-${height}.webp`]);
+  }
 }
 
 export function yardBackdrop(scene: Phaser.Scene) {
@@ -72,10 +68,10 @@ export class Bahnwahl {
     this.resultDialog.addEventListener("cancel", stay);
     this.next.addEventListener("click", next);
     const unbind = this.club.bind(select, () => {
-      this.club.choose(this.courseId);
       menu.open = false;
       restart();
       this.route(null);
+      return this.courseId;
     });
     if (!routeId()) this.club.open();
     return () => {
@@ -112,12 +108,8 @@ export class Bahnwahl {
   }
   show() {
     document.querySelector("#bahn")!.textContent = this.course.name;
-    document.querySelector("#anleitung")!.textContent =
-      this.courseId === "hof"
-        ? "Zurückziehen, loslassen. Stahlbande an der Kurve · unten Aus. Im P parken."
-        : this.courseId === "prallhof"
-          ? "Zum P: unten ums Wrack oder oben über die Stahlbande."
-          : "Busflanke anstoßen, dann über die Rampe zum P. Der südliche Umweg ist frei.";
+    const description = worlds.flatMap((w) => w.bahnen).find((b) => b.id === this.courseId);
+    document.querySelector("#anleitung")!.textContent = description?.linie ?? this.course.job;
     this.next.textContent = "Weiter zum " + courses[this.other].name;
     this.record.select(this.courseId);
   }

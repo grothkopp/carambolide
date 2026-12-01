@@ -6,7 +6,7 @@ Stefan baut allein und arbeitet täglich mit Coding-Agenten. Gespielt wird im Br
 
 ## Vier Welten im Kaputt Country Club
 
-Der Club bekommt vier eigene Weltkarten mit jeweils fünf Bahnen. Die zwanzig Haltepunkte, Bahnnamen und Routenideen stehen im [Weltatlas](welten.json). Auf der Bahntafel öffnet **Welten** die Karten. Drei Wüstenbahnen sind spielbar, die übrigen Halte zeigen ihren Entwurf.
+Der Club bekommt vier eigene Weltkarten mit jeweils fünf Bahnen. Die zwanzig Haltepunkte, Bahnnamen und Routenideen stehen im [Weltatlas](welten.json). Auf der Bahntafel öffnet **Welten** die Karten. Sechs Bahnen sind spielbar. Die Wüste hat drei Höfe, Dschungel, Eis und Stadt jeweils eine Einstiegsbahn. Die übrigen vierzehn Halte zeigen ihren Entwurf.
 
 | Welt                           | Kleine Reaktion                                                                                 | Großer Eingriff und Ausweichroute                                                                                                                                          |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -75,7 +75,7 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 ### Die Bahn mit der großen Kettenreaktion
 
 - [x] 13. **Über den Graben.** Auf dem Verladeplatz stehen ein langer Fahrweg und eine zunächst fest aufgestellte Sprungrampe zur Wahl. Die Rampe nimmt den Wagen an der abgesenkten Kante auf. Schatten, Flug und Landung zeigen die Höhe. Zur Abnahme die Lücke mit genügend Schwung überspringen, einen zu kurzen Versuch vom letzten Standplatz wiederholen und das Ziel auch auf dem langen Weg erreichen. Habit: Test first. Derselbe Start erlaubt den Fehlversuch, die direkte Abholung mit Schwung und die sichere Drei-Zug-Linie.
-- [ ] 14. **Das Buswrack gibt die Rampe frei.** In der fertigen dritten Bahn hält ein verklemmtes Buswrack die Rampe oben. Ein seitlicher Treffer bewegt es, die Rampe fällt und öffnet die Sprunglinie aus Quest 13. Der sichere Umweg bleibt befahrbar. Zur Abnahme die Ursache vom Standplatz erkennen, den Übergang einmal auslösen, über die neue Route parken und beim Neustart wieder vor der gesperrten Rampe stehen. Der Country Club führt jetzt alle drei Bahnen.
+- [x] 14. **Das Buswrack gibt die Rampe frei.** In der fertigen dritten Bahn hält ein verklemmtes Buswrack die Rampe oben. Ein seitlicher Treffer bewegt es, die Rampe fällt und öffnet die Sprunglinie aus Quest 13. Der sichere Umweg bleibt befahrbar. Zur Abnahme die Ursache vom Standplatz erkennen, den Übergang einmal auslösen, über die neue Route parken und beim Neustart wieder vor der gesperrten Rampe stehen. Der Country Club führt jetzt alle drei Wüstenbahnen. Habit: Test first. Der seitliche Treffer löst die Rampe bis zum nächsten Neustart. Auch bei gesperrter Rampe gelingt die Abholung über den südlichen Weg.
 
 ### Spielgefühl und private Abnahme
 
@@ -86,8 +86,8 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 ## Ausbau auf zwanzig Bahnen
 
 - [ ] 18. **Die Außenhöfe der Wüste.** Staubtrichter und Kippwerk spielbar machen. Eine Eidechse auf Nähe reagieren lassen. Jeden der fünf Halte samt Rückkehr zur Wüstenkarte spielen.
-- [ ] 19. **Erster Anleger im Dschungel.** Palmenlager mit eigener Geländegeometrie bauen, den Eisvogel animieren und die Seilfähre als zweiten Kurs mit zwei Anfahrten erproben.
+- [ ] 19. **Erster Anleger im Dschungel.** Palmenlager mit eigener Geländegeometrie bauen, den Eisvogel animieren und die Seilfähre als zweiten Kurs mit zwei Anfahrten erproben. Palmenlager ist spielbar. Mit zwei Schnippern lässt sich der Auftrag am südlichen Holzweg erfüllen.
 - [ ] 20. **Der Holztransport.** Wurzelbogen, Stauholz und Kronenwinde auf der Flusskarte öffnen. Ein freigesetzter Stamm und eine gesenkte Brücke müssen einen neuen Weg sichtbar machen.
-- [ ] 21. **Packeiskai.** Räumhof und Schlepperkaje mit erkennbaren Bremswegen auf Schnee und Eis bauen. Anschließend Schollenpost, Pressrücken und Eisbrecher über Pendelfahrt, Sprung und Trosse erschließen. Den Schneehasen aus der Fahrspur springen lassen.
-- [ ] 22. **Letzte Güterschicht.** Alle fünf Stadtbahnen öffnen. Am Lieferfenster eine Verkehrslücke abpassen. Am Flachwagen einen niedrigen Wagen überqueren und nach verpasstem Zeitfenster erneut anfahren können.
+- [ ] 21. **Packeiskai.** Räumhof und Schlepperkaje mit erkennbaren Bremswegen auf Schnee und Eis bauen. Anschließend Schollenpost, Pressrücken und Eisbrecher über Pendelfahrt, Sprung und Trosse erschließen. Den Schneehasen aus der Fahrspur springen lassen. Räumhof ist spielbar. Auf der blauen Eisfläche reicht derselbe Schnipper weiter als auf festem Schnee.
+- [ ] 22. **Letzte Güterschicht.** Alle fünf Stadtbahnen öffnen. Am Lieferfenster eine Verkehrslücke abpassen. Am Flachwagen einen niedrigen Wagen überqueren und nach verpasstem Zeitfenster erneut anfahren können. Hinterhof ist spielbar. Die Mulde lässt sich nördlich über den Ladehof und das X umfahren.
 - [ ] 23. **Die große Clubrunde.** Alle zwanzig Bahnen mit je einem freiwilligen Auftrag, einer erspielten Richtzahl und getrennten Bestmarken prüfen. Jede Welt auf echtem Handy vom ersten Abschlag bis zur Rückkehr auf ihre Karte spielen.

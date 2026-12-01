@@ -1,8 +1,8 @@
+import type { Fahrgrund } from "./fahrgrund";
 import { firstContact, type Fixture } from "./hofplan";
 import { WIDTH } from "./bildraum";
 
-const DRAG = 180,
-  REBOUND = 0.78;
+const REBOUND = 0.78;
 type Pose = { x: number; y: number; rotation: number };
 function edge(room: number, component: number) {
   return Math.abs(component) < 1e-10 ? Infinity : Math.max(0, room) / Math.abs(component);
@@ -14,13 +14,14 @@ function borders(car: Pose, dx: number, dy: number, height: number) {
   return { side, vertical };
 }
 
-export function travel(car: Pose, speed: number, remaining: number, height: number, objects: Fixture[]) {
-  const seconds = Math.min(remaining, speed / DRAG);
-  const endSpeed = Math.max(0, speed - DRAG * seconds);
+export function travel(car: Pose, speed: number, remaining: number, ground: Fahrgrund, objects: Fixture[]) {
+  const drag = ground.dragAt(car.x, car.y);
+  const seconds = Math.min(remaining, speed / drag);
+  const endSpeed = Math.max(0, speed - drag * seconds);
   const distance = ((speed + endSpeed) * seconds) / 2;
   const dx = Math.cos(car.rotation),
     dy = Math.sin(car.rotation);
-  const { side, vertical } = borders(car, dx, dy, height);
+  const { side, vertical } = borders(car, dx, dy, ground.height);
   const hit = firstContact(objects, car.x, car.y, dx, dy);
   const limit = Math.min(side, vertical, hit?.distance ?? Infinity);
   const step = Math.min(distance, limit);
@@ -29,7 +30,7 @@ export function travel(car: Pose, speed: number, remaining: number, height: numb
   if (distance < limit) return { ...base, event: "roll" };
   if (contact?.bank) {
     const dot = dx * contact.nx + dy * contact.ny;
-    const impact = Math.sqrt(Math.max(0, speed * speed - 2 * DRAG * step));
+    const impact = Math.sqrt(Math.max(0, speed * speed - 2 * drag * step));
     return {
       ...base,
       speed: impact * REBOUND < 1 ? 0 : impact * REBOUND,

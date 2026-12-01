@@ -2,6 +2,9 @@ import type courses from "./bahnen.json";
 
 export type CourseId = keyof typeof courses;
 type Score = { best: number; target: boolean };
+export function earnedStars(score: Score, par: number) {
+  return Number(Number.isFinite(score.best)) + Number(score.best <= par) + Number(score.target);
+}
 function strokesFrom(text: string | null) {
   const n = Number(text);
   return Number.isSafeInteger(n) && n > 0 ? n : Infinity;

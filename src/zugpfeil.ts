@@ -1,5 +1,14 @@
+import { WIDTH } from "./bildraum";
 import type { Hofkamera } from "./hofkamera";
 import type Phaser from "phaser";
+
+const MAX_PULL = 90,
+  DEAD_ZONE = 3;
+export function pullAim(canvas: HTMLCanvasElement, dx: number, dy: number) {
+  const scale = WIDTH / canvas.getBoundingClientRect().width;
+  const length = Math.min(Math.hypot(dx, dy) * scale, MAX_PULL);
+  return { angle: Math.atan2(dy, dx), power: Math.max(0, (length - DEAD_ZONE) / (MAX_PULL - DEAD_ZONE)) };
+}
 
 export function drawPowerArrow(
   arrow: Phaser.GameObjects.Graphics,

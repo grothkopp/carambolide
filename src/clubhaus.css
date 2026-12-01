@@ -485,6 +485,15 @@
 .weltinfo p {
   line-height: 1.35;
 }
+.atlas-wertung {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.875rem;
+  color: #ffcf61;
+}
+.atlas-wertung:empty {
+  display: none;
+}
 .atlas-start:disabled {
   background: #ccc1ab;
   color: #49434a;
@@ -509,7 +518,7 @@
     grid-template-columns: 1fr;
   }
   .weltkarte {
-    width: min(100%, 35dvh);
+    width: min(100%, 32dvh);
   }
   .weltinfo {
     padding: 8px 14px;
