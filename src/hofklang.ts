@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import kies from "./assets/audio/kies.wav";
 import bande from "./assets/audio/bande.wav";
 import blech from "./assets/audio/blech.wav";
-import motor from "./assets/audio/motor.mp3";
+import motor from "./assets/audio/motor.wav";
 
 const sounds = { kies, bande, blech, motor };
 const preference = "restwert:stumm";
@@ -61,12 +61,13 @@ export class YardAudio {
       return;
     }
     const rate = 0.9 + 1.65 * power,
-      volume = 0.06 + 0.24 * power;
+      volume = 0.08 + 0.44 * power;
     if (this.engine.isPlaying) {
-      this.engine.setRate(rate);
+      // Phaser reschedules its next loop at each rate change. Group tiny changes while coasting.
+      if (Math.abs(this.engine.rate - rate) >= 0.05) this.engine.setRate(rate);
       this.engine.setVolume(volume);
     } else {
-      this.engine.play({ rate, volume });
+      this.engine.play({ rate, volume, loop: true });
     }
   }
 }
