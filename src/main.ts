@@ -48,10 +48,10 @@ class Yard extends Phaser.Scene {
 
   create() {
     this.audio = new YardAudio(this);
-    const sand = makeArt(this);
+    makeArt(this);
     this.add.image(0, 0, "hof").setOrigin(0).setDepth(-1);
     this.outLine = this.add.image(0, this.scale.height - OUT_MARGIN, "auslinie").setOrigin(0);
-    this.tracks = new SandTracks(this, sand);
+    this.tracks = new SandTracks(this);
     this.zone = new PickupZone(this);
     this.scrap = new ScrapHeap(this, () => this.audio.hit("blech", 0.78));
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
@@ -157,7 +157,6 @@ class Yard extends Phaser.Scene {
   }
 
   private settle() {
-    this.tracks.finish();
     if (!this.zone.contains(this.car)) return;
     this.finished = true;
     this.note.textContent = "Der Abschlepper kommt.";
@@ -207,12 +206,10 @@ class Yard extends Phaser.Scene {
       return 0;
     }
     if (side < edge) {
-      this.tracks.finish();
       this.speed = 0;
       return 0;
     }
     if (dy > 0) {
-      this.tracks.finish();
       this.speed = 0;
       this.car.setPosition(this.lieX, this.lieY).setRotation(this.oldHeading);
       this.note.textContent = "Aus · zurück am letzten Standplatz";
