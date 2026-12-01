@@ -28,16 +28,17 @@ export class Buskeil {
     this.bus = bus;
     this.wreck = wreck;
     this.baseline = height * 0.6;
-    this.progress = 0;
+    this.progress = ramp && !bus ? 1 : 0;
     this.moving = false;
-    this.deck = ramp && {
-      mesh: "groundDock" + height + "-deck",
-      x: 0,
-      y: 0,
-      size: 6,
-      hingeX: ramp.lip,
-      hingeZ: ramp.rise / 0.74 + 1.38,
-    };
+    this.deck = bus &&
+      ramp && {
+        mesh: "groundDock" + height + "-deck",
+        x: 0,
+        y: 0,
+        size: 6,
+        hingeX: ramp.lip,
+        hingeZ: ramp.rise / 0.74 + 1.38,
+      };
     if (this.bus && this.deck) positionLatch(this.bus, this.deck, wreck, this.baseline, 0);
   }
 

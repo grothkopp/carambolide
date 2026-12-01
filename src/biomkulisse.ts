@@ -1,8 +1,9 @@
+import { packeis } from "./eiskulissen";
 import type { Model } from "./comic-renderer";
 
 // Keep tall silhouettes behind the reflective bank and outside the drivable foreground.
 type Prop = [mesh: string, x: number, y: number, size: number, heading?: number];
-type Setting = { north: Prop[]; south: Prop[]; distant: Prop[] };
+export type Setting = { north: Prop[]; south: Prop[]; distant: Prop[] };
 const places: Record<string, Setting> = {
   staubtrichter: {
     north: [
@@ -168,6 +169,7 @@ const places: Record<string, Setting> = {
       ["kapokPalm", 277, 442, 6, 2.06],
     ],
   },
+  ...packeis,
   raeumhof: {
     north: [
       ["iceBank", 20, 26, 8.4, 0.45],

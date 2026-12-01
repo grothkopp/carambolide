@@ -1,6 +1,7 @@
-import { bindYard, orientationHeight, startGame } from "./hofstart";
+import { bindYard, resizeYard, startGame } from "./hofstart";
 import { Holztransport } from "./holztransport";
 import { Pendelsteg } from "./pendelsteg";
+import { Eisbrecher } from "./eisbrecher";
 import { Sandgrube } from "./sandgrube";
 import { Fahrgrund } from "./fahrgrund";
 import { Bahnwahl, loadCourts, yardBackdrop } from "./bahnwahl";
@@ -10,7 +11,7 @@ import { Hofkamera } from "./hofkamera";
 import { travel, fallNotice } from "./fahrweg";
 import { fixtures, type Fixture } from "./hofplan";
 import { mountComic } from "./wuestencomic";
-import { APRON, DETAIL, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
+import { APRON, DETAIL, fieldHeight } from "./bildraum";
 import Phaser from "phaser";
 import { PickupZone } from "./abschlepper";
 import { ReliefSprite } from "./relief";
@@ -38,6 +39,7 @@ class Yard extends Phaser.Scene {
   private ground!: Fahrgrund;
   private readonly wood = new Holztransport();
   private readonly ferry = new Pendelsteg();
+  private readonly ship = new Eisbrecher();
   private readonly pit = new Sandgrube();
   private readonly jump = new Verladung();
   private speed = 0;
@@ -75,6 +77,7 @@ class Yard extends Phaser.Scene {
         this.job.textContent = "X geräumt.";
         const logHint = this.wood.release();
         if (logHint) this.note.textContent = logHint;
+        if (this.ship.release()) this.note.textContent = "Trosse los · Bug schwenkt";
         if (this.pit.release()) this.note.textContent = "Keil gelöst · Kies rutscht";
       },
       true,
@@ -92,6 +95,7 @@ class Yard extends Phaser.Scene {
       pit: this.pit,
       wood: this.wood,
       ferry: this.ferry,
+      ship: this.ship,
     });
     bindYard(this, {
       view: this.view,
@@ -107,12 +111,7 @@ class Yard extends Phaser.Scene {
     });
   }
 
-  private resizeField = () => {
-    this.abort();
-    if (this.strokes > 0 || fieldHeight(this) === orientationHeight()) return;
-    this.scale.setGameSize(WIDTH * DETAIL, canvasHeight(orientationHeight()));
-    this.placeCourse();
-  };
+  private resizeField = () => resizeYard(this, this.strokes, this.abort, () => this.placeCourse());
 
   private placeCourse() {
     const height = fieldHeight(this),
@@ -128,14 +127,15 @@ class Yard extends Phaser.Scene {
     this.car.setPosition(course.start[0], baseline + course.start[1]);
     const rampHint = this.jump.place(this.car, course, this.objects, height);
     const woodHint = this.wood.place(course, height, this.objects);
-    this.note.textContent = this.pit.place(course, height) || woodHint || rampHint;
     const crossing = this.ferry.place(course, height);
-    if (crossing) this.note.textContent = crossing;
+    const shipHint = this.ship.place(course, this.objects, baseline);
+    this.note.textContent = this.pit.place(course, height) || crossing || shipHint || woodHint || rampHint;
     this.events.emit("bahnstart", course);
   }
 
   private begin = (e: PointerEvent) => {
-    if (this.menu.open || this.jump.latch.moving || this.pit.moving || this.wood.moving) return;
+    if (this.menu.open || this.jump.latch.moving || this.pit.moving || this.wood.moving || this.ship.moving)
+      return;
     if (this.finished || e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
     this.pointer = e.pointerId;
     this.startX = e.clientX;
@@ -196,6 +196,7 @@ class Yard extends Phaser.Scene {
     }
     const woodHint = this.wood.tick(delta);
     if (woodHint) this.note.textContent = woodHint;
+    if (this.ship.tick(delta)) this.note.textContent = "Fahrrinne frei · zum P";
     if (this.pit.tick(delta)) this.note.textContent = "Senke gefüllt · Kiesweg zum P frei";
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
     if (this.speed <= 0) return;

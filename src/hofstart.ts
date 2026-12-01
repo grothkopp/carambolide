@@ -3,10 +3,17 @@ import type { Hofkamera } from "./hofkamera";
 import { bindPan } from "./kartenblick";
 import { bindMenu } from "./menue";
 import Phaser from "phaser";
-import { WIDTH, DETAIL, canvasHeight } from "./bildraum";
+import { WIDTH, DETAIL, canvasHeight, fieldHeight } from "./bildraum";
 
 export const portrait = matchMedia("(orientation: portrait)");
 export const orientationHeight = () => (portrait.matches ? 240 : 180);
+
+export function resizeYard(scene: Phaser.Scene, strokes: number, abort: () => void, place: () => void) {
+  abort();
+  if (strokes > 0 || fieldHeight(scene) === orientationHeight()) return;
+  scene.scale.setGameSize(WIDTH * DETAIL, canvasHeight(orientationHeight()));
+  place();
+}
 
 export function startGame(scene: typeof Phaser.Scene) {
   const game = new Phaser.Game({

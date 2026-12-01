@@ -1,5 +1,6 @@
 import { Holztransport, woodFrame } from "../holztransport";
-import { type Course } from "../hofplan";
+import { Eisbrecher, bowFrame } from "../eisbrecher";
+import { fixtures, type Course } from "../hofplan";
 import { type Model } from "../comic-renderer";
 import { tipperFrame, positionTipper, type Sandgrube } from "../sandgrube";
 import type { ComicRenderer } from "../comic-renderer";
@@ -75,6 +76,20 @@ export function mechanismSheet(course: Course, pit: Sandgrube, drawing: Drawing)
     );
     positionTipper(pit.models, course, height * 0.6, 0);
     return { name: "schuettung", canvas };
+  }
+  if ("trosse" in course) {
+    const ship = new Eisbrecher();
+    ship.place(course, fixtures(height, course), height * 0.6);
+    const canvas = motionSheet(
+      yard,
+      height,
+      (progress) => {
+        ship.pose(progress);
+        draw([ship.bow!, ship.line]);
+      },
+      bowFrame,
+    );
+    return { name: "eisbrecher-bug", canvas };
   }
   if (!("holz" in course)) return;
   const wood = new Holztransport();

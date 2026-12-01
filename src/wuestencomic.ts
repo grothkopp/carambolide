@@ -2,6 +2,7 @@ import { woodImage } from "./holzbild";
 import type { Holztransport } from "./holztransport";
 import { ferryImage } from "./faehrbild";
 import type { Pendelsteg } from "./pendelsteg";
+import { bowImage, type Eisbrecher } from "./eisbrecher";
 import type { Sandgrube } from "./sandgrube";
 import { Tierleben } from "./tierleben";
 import { rampImage, tipperImage } from "./rampenbild";
@@ -83,12 +84,21 @@ function makeLayer(scene: Phaser.Scene, key: string, depth: number) {
   return { texture, image };
 }
 
+type Yard = {
+  course: () => Course;
+  latch: Buskeil;
+  pit: Sandgrube;
+  ferry: Pendelsteg;
+  wood: Holztransport;
+  ship: Eisbrecher;
+};
+
 function worldView(
   scene: Phaser.Scene,
   renderer: ComicRenderer,
   collect: () => Model[],
   tracks: SandTracks,
-  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube; ferry: Pendelsteg; wood: Holztransport },
+  yard: Yard,
 ) {
   const world = makeLayer(scene, "comic-szene", 2.5);
   let oldCourse: Course | undefined;
@@ -109,6 +119,7 @@ function worldView(
     }
     const actors = collect();
     if (yard.ferry.model.size) actors.push(yard.ferry.model);
+    if (yard.ship.bow) actors.push(yard.ship.bow, yard.ship.line);
     if (bus && deck) actors.push(bus, deck);
     for (const model of yard.pit.models) if (model.size > 0) actors.push(model);
     actors.push(...yard.wood.models);
@@ -144,6 +155,7 @@ function sceneMeshes(scene: Phaser.Scene) {
     "aussenhoefe",
     "faehrkai",
     "holztransport",
+    "packeiskai",
   ];
   const libraries = keys.map((key) => scene.cache.binary.get(key) as ArrayBuffer | undefined);
   const ready = libraries.filter((lib): lib is ArrayBuffer => lib !== undefined && lib !== null);
@@ -155,14 +167,15 @@ export function mountComic(
   heaps: ScrapHeap[],
   zone: PickupZone,
   tracks: SandTracks,
-  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube; ferry: Pendelsteg; wood: Holztransport },
+  yard: Yard,
 ) {
   const car = wear.car,
     scene = car.scene;
-  const wildlife = new Tierleben(car);
+  const wildlife = new Tierleben(car, tracks);
   wildlife.place(yard.course());
   const fixtures = [
     woodImage(scene, yard.wood),
+    bowImage(scene, yard.ship),
     ferryImage(scene, yard.ferry),
     rampImage(scene, yard.latch),
     tipperImage(scene, yard.pit),

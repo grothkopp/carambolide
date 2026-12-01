@@ -12,6 +12,7 @@ export class SandTracks {
   readonly texture: Phaser.Textures.CanvasTexture;
   readonly image: Phaser.GameObjects.Image;
   revision = 0;
+  private readonly pawprints: { x: number; y: number }[] = [];
   private composed = -1;
   private distance = 0;
   private x = 0;
@@ -40,6 +41,22 @@ export class SandTracks {
     if (this.composed === this.revision) return;
     const ctx = this.texture.context;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.fillStyle = "rgba(55, 85, 110, 0.53)";
+    for (const print of this.pawprints) {
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(
+          (print.x - side * 1.35) * SCALE,
+          (print.y + side * 1.6) * SCALE,
+          2.3 * SCALE,
+          0.85 * SCALE,
+          0.51,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+    }
     for (let i = this.history.length - 1; i >= 0; i--) {
       ctx.globalAlpha = OPACITY[i];
       ctx.drawImage(this.history[i].canvas, 0, 0);
@@ -48,7 +65,13 @@ export class SandTracks {
     this.composed = this.revision;
   }
 
+  hareLanded(x: number, y: number) {
+    this.pawprints.push({ x, y });
+    this.revision++;
+  }
+
   clear() {
+    this.pawprints.length = 0;
     for (const ctx of this.history) ctx.clearRect(0, 0, WIDTH, TRACK_HEIGHT);
     this.revision++;
   }

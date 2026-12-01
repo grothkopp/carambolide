@@ -6,6 +6,7 @@ import { loadWoodFrames } from "./holzbild";
 import ferryModels from "./assets/faehrkai.bin?url";
 import ferryDeck from "./assets/ferryDeck.webp";
 import iceFloe from "./assets/iceFloe.webp";
+import packIce from "./assets/packeiskai.bin?url";
 import outerYards from "./assets/aussenhoefe.bin?url";
 import faunaUrl from "./assets/tiere.bin?url";
 import faunaSheet from "./assets/tiere.webp";
@@ -30,6 +31,7 @@ export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   loader.binary("faehrkai", ferryModels);
   loader.image("ferryDeck", ferryDeck);
   loader.image("iceFloe", iceFloe);
+  loader.binary("packeiskai", packIce);
   loader.binary("aussenhoefe", outerYards);
   loader.binary("wildtiere", faunaUrl);
   loader.spritesheet("tiere", faunaSheet, { frameWidth: 96, frameHeight: 96 });

@@ -6,8 +6,10 @@ import type { Model } from "./comic-renderer";
 export type Fixture = Model & { length: number; width: number; bank?: boolean; centreX?: number };
 
 export type Course = (typeof courses)[keyof typeof courses];
+const hulls: Record<string, [number, number]> = { rootFoot: [1.45, 1.45], breakerBow: [8.6, 3.2] };
 function yardFixtures(h: number, course: Extract<Course, { hindernis: string }>): Fixture[] {
   const [x, y, angle] = course.wreck;
+  const [length, width] = hulls[course.hindernis] ?? [5.2, 2.2];
   return [
     ...("holz" in course && course.holz === "wurzelbogen"
       ? [{ mesh: "rootFoot", x, y: h + 30, size: 8, length: 1.45, width: 1.45 }]
@@ -18,11 +20,11 @@ function yardFixtures(h: number, course: Extract<Course, { hindernis: string }>)
       y: h + y,
       angle,
       size: 8,
-      length: course.hindernis === "rootFoot" ? 1.45 : 5.2,
-      width: course.hindernis === "rootFoot" ? 1.45 : 2.2,
+      length,
+      width,
     },
     ...course.rails.map(([rx, ry, heading]) => ({
-      mesh: "rail-mid",
+      mesh: course.ground === "groundSchlepperkaje" ? "quayBollards" : "rail-mid",
       x: rx,
       y: h + ry,
       angle: heading,
@@ -76,7 +78,8 @@ export function fixtures(height: number, course: Course): Fixture[] {
 
 export function scenery(height: number, objects: Fixture[], course?: Course): Model[] {
   if (course && "kulisse" in course) {
-    const models = [...objects, ...biomKulisse(course.kulisse, height)];
+    const fixed = "trosse" in course ? objects.filter((o) => o.mesh !== "breakerBow") : objects;
+    const models = [...fixed, ...biomKulisse(course.kulisse, height)];
     if ("holz" in course && course.holz === "wurzelbogen")
       models.push({ mesh: "wurzelbogen", x: course.wreck[0], y: height * 0.6, size: 8 });
     if ("pit" in course && !("tipper" in course))

@@ -97,28 +97,28 @@
       },
       {
         "name": "Schlepperkaje",
-        "id": "",
+        "id": "schlepperkaje",
         "x": 64,
         "y": 66,
         "linie": "An der gefrorenen Pollerreihe über Bande spielen, bevor der Wagen aufs blanke Eis gerät."
       },
       {
         "name": "Schollenpost",
-        "id": "",
+        "id": "schollenpost",
         "x": 77,
         "y": 46,
         "linie": "Eine Scholle pendelt zwischen zwei Ufern. Der feste Landweg führt am Kran vorbei."
       },
       {
         "name": "Pressrücken",
-        "id": "",
+        "id": "pressruecken",
         "x": 34,
         "y": 31,
         "linie": "Eine aufgefaltete Eisplatte bildet eine natürliche Rampe über die dunkle Rinne."
       },
       {
         "name": "Eisbrecher",
-        "id": "",
+        "id": "eisbrecher",
         "x": 77,
         "y": 14,
         "linie": "Eine gelöste Trosse lässt den Bug ausschwenken. Hinter ihm öffnet sich die Ausfahrt."

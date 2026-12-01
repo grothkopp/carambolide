@@ -1,3 +1,4 @@
+import type { SandTracks } from "./fahrspuren";
 import type Phaser from "phaser";
 import type { Course } from "./hofplan";
 import type { Model } from "./comic-renderer";
@@ -23,7 +24,9 @@ export class Tierleben {
   private lastX = 0;
   private lastY = 0;
   private readonly car: ReliefSprite;
-  constructor(car: ReliefSprite) {
+  private readonly tracks: SandTracks;
+  constructor(car: ReliefSprite, tracks: SandTracks) {
+    this.tracks = tracks;
     this.car = car;
     const scene = car.scene;
     this.art = scene.add
@@ -61,7 +64,20 @@ export class Tierleben {
       if (Math.hypot(this.car.x - this.startX, this.car.y - this.startY) > 32) return;
       this.phase = "running";
     }
+    const last = this.elapsed;
     this.elapsed = Math.min(this.animal.time, this.elapsed + dt);
+    if (this.animal === animals.groundIce) {
+      for (
+        let i = Math.floor((3 * last) / this.animal.time) + 1;
+        i <= Math.floor((3 * this.elapsed) / this.animal.time);
+        i++
+      ) {
+        this.tracks.hareLanded(
+          this.startX + (this.animal.dx * i) / 3,
+          this.startY + (this.animal.dy * i) / 3,
+        );
+      }
+    }
     this.pose(this.elapsed / this.animal.time);
     if (this.elapsed >= this.animal.time) this.phase = "resting";
   };

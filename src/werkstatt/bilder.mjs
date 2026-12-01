@@ -27,7 +27,7 @@ try {
     const { DETAIL, WIDTH, RAND, APRON, BOTTOM, UMLAND } = await import(base + "bildraum.ts");
     const layouts = await (await fetch(base + "bahnen.json")).json();
     const libs = await Promise.all(
-      ["bergehof", "biome", "aussenhoefe", "faehrkai", "holztransport"].map(async (name) =>
+      ["bergehof", "biome", "aussenhoefe", "faehrkai", "holztransport", "packeiskai"].map(async (name) =>
         (await fetch(base + "assets/" + name + ".bin")).arrayBuffer(),
       ),
     );

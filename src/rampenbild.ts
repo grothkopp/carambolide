@@ -1,3 +1,5 @@
+import bowArt from "./assets/eisbrecher-bug.webp";
+import { bowFrame } from "./eisbrecher";
 import { tipperFrame, type Sandgrube } from "./sandgrube";
 import tipperArt from "./assets/schuettung.webp";
 import type Phaser from "phaser";
@@ -7,6 +9,10 @@ import wide from "./assets/busrampe-180.webp";
 import tall from "./assets/busrampe-240.webp";
 
 export function loadRampFrames(loader: Phaser.Loader.LoaderPlugin) {
+  loader.spritesheet("eisbrecher-bug", bowArt, {
+    frameWidth: bowFrame.width * 2,
+    frameHeight: bowFrame.height * 2,
+  });
   loader.spritesheet("schuettung", tipperArt, {
     frameWidth: tipperFrame.width * 2,
     frameHeight: tipperFrame.height * 2,

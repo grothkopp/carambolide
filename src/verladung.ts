@@ -22,7 +22,8 @@ export class Verladung {
     this.baseline = height * 0.6;
     this.latch.place(this.ramp && fixtures.find((o) => o.mesh === "bus"), this.ramp, course.wreck, height);
     this.reset(car);
-    return this.ramp ? "Busflanke anstoßen · Rampe lösen" : "";
+    if (!this.ramp) return "";
+    return this.open ? "Eislippe · mit Schwung über den Riss" : "Busflanke anstoßen · Rampe lösen";
   }
   private blocked(from: number, x: number, y: number, r: Ramp) {
     return !this.run && !this.climbing && (!this.open || from > r.foot) && onDeck(x, y, r);

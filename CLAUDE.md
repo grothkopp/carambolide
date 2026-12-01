@@ -31,3 +31,5 @@ Starting at an atlas stop returns to that stop after pickup. Each desert pit use
 Moving crossings use the same deck dimensions for rendering, support and carrying a resting car. The water and platform coordinates are relative to the course baseline. A missed shot taken from a moving deck returns to the same spot on that deck.
 
 The jungle log and bridge share their release animation with the baked Canvas frames. The log moves its collision footprint downstream. The winch opens only the bridge deck across the flooded cut.
+
+Pressrücken uses the shared ramp flight with a permanently open ice lip. The icebreaker bow rotates around its stern using the same pose for its collision hull, 3D model and baked Canvas frames.
