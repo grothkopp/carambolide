@@ -2,14 +2,25 @@ import type Phaser from "phaser";
 
 const HALF_TRACK_WIDTH = 6;
 const REAR_AXLE = 8;
+const OPACITY_BY_AGE = [1, 0.65, 0.38, 0.18];
+
+type TrackLayer = { texture: Phaser.Textures.CanvasTexture; image: Phaser.GameObjects.Image };
 
 export class SandTracks {
   private readonly strip: Phaser.GameObjects.TileSprite;
   private readonly tread: CanvasPattern;
-  private readonly sand: Phaser.Textures.CanvasTexture;
+  private readonly history: TrackLayer[] = [];
+  private readonly groundMarks: Phaser.GameObjects.Container;
 
   constructor(scene: Phaser.Scene, sand: Phaser.Textures.CanvasTexture) {
-    this.sand = sand;
+    this.groundMarks = scene.add.container(0, 0);
+    for (let i = 0; i < OPACITY_BY_AGE.length; i++) {
+      const key = "fahrspur-" + i;
+      const texture = scene.textures.createCanvas(key, sand.width, sand.height)!;
+      const image = scene.add.image(0, 0, key).setOrigin(0);
+      this.groundMarks.add(image);
+      this.history.push({ texture, image });
+    }
     const texture = scene.textures.createCanvas("reifenprofil", 4, 12)!;
     const ctx = texture.context;
     for (const y of [0, 10]) {
@@ -23,7 +34,17 @@ export class SandTracks {
     this.strip = scene.add.tileSprite(0, 0, 1, 12, "reifenprofil").setOrigin(0, 0.5).setVisible(false);
   }
 
-  start(car: Phaser.GameObjects.Image) {
+  beginShot(car: Phaser.GameObjects.Image) {
+    const newest = this.history.pop()!;
+    newest.texture.context.clearRect(0, 0, newest.texture.width, newest.texture.height);
+    newest.texture.refresh();
+    this.history.unshift(newest);
+    this.groundMarks.bringToTop(newest.image);
+    this.history.forEach(({ image }, age) => image.setAlpha(OPACITY_BY_AGE[age]));
+    this.startSegment(car);
+  }
+
+  private startSegment(car: Phaser.GameObjects.Image) {
     this.strip.setPosition(
       car.x - REAR_AXLE * Math.cos(car.rotation),
       car.y - REAR_AXLE * Math.sin(car.rotation),
@@ -40,7 +61,7 @@ export class SandTracks {
   rebound(car: Phaser.GameObjects.Image, heading: number) {
     if (this.strip.visible) {
       // The rear wheels sweep around the car's centre as its heading changes at the rail.
-      const ctx = this.sand.context;
+      const ctx = this.history[0].texture.context;
       const sweep = Math.atan2(Math.sin(heading - car.rotation), Math.cos(heading - car.rotation));
       ctx.save();
       ctx.strokeStyle = "#98704e";
@@ -55,13 +76,12 @@ export class SandTracks {
     }
     this.finish();
     car.setRotation(heading);
-    this.start(car);
+    this.startSegment(car);
   }
 
   finish() {
     if (!this.strip.visible) return;
-    // Keep only the current roll as a sprite. Finished tracks share the fixed-size ground texture.
-    const ctx = this.sand.context;
+    const ctx = this.history[0].texture.context;
     ctx.save();
     ctx.translate(this.strip.x, this.strip.y);
     ctx.rotate(this.strip.rotation);
@@ -69,7 +89,7 @@ export class SandTracks {
     ctx.fillStyle = this.tread;
     ctx.fillRect(0, 0, this.strip.width, HALF_TRACK_WIDTH * 2);
     ctx.restore();
-    this.sand.refresh();
+    this.history[0].texture.refresh();
     this.strip.setVisible(false);
   }
 }

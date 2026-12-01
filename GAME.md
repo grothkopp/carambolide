@@ -20,7 +20,7 @@ Stefan baut allein und arbeitet täglich mit Coding-Agenten. Gespielt wird im Br
 
 ## Steuerung
 
-Bei stehendem Wagen auf einer freien Stelle der Bahn drücken, entgegen der gewünschten Fahrtrichtung ziehen und loslassen. Ein Pfeil am Wagen zeigt die Richtung und Stärke, der Wagen dreht sich beim zielen schon in die Richtung in die er rollen wird bzw. in die gezielt wird. In der ersten Hälfte lässt sich die Stärke fein dosieren. Beim weiteren Aufziehen nimmt sie kräftiger zu. Voller Auszug reicht auf Sand für etwa eine Feldbreite. Während der Fahrt ziehen die Hinterräder zwei Spuren in den Sand, die für die folgenden Schnipper sichtbar bleiben. Antippen ohne Ziehen und abgebrochene Gesten kosten keinen Schlag. Während der Wagen rollt, wartet das Spiel auf seinen Stillstand.
+Bei stehendem Wagen auf einer freien Stelle der Bahn drücken, entgegen der gewünschten Fahrtrichtung ziehen und loslassen. Ein Pfeil am Wagen zeigt die Richtung und Stärke, der Wagen dreht sich beim zielen schon in die Richtung in die er rollen wird bzw. in die gezielt wird. In der ersten Hälfte lässt sich die Stärke fein dosieren. Beim weiteren Aufziehen nimmt sie kräftiger zu. Voller Auszug reicht auf Sand für etwa eine Feldbreite. Die Hinterräder ziehen zwei Spuren in den Sand. Die vier jüngsten Schnipper bleiben sichtbar. Mit jedem gültigen Schnipper werden ältere Spuren blasser, die Spur von vor vier Zügen verschwindet. Ein Bandenschuss samt Wendepunkt zählt als eine Spur. Antippen ohne Ziehen und abgebrochene Gesten kosten keinen Schlag. Während der Wagen rollt, wartet das Spiel auf seinen Stillstand.
 
 ## Gestaltung
 

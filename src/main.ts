@@ -107,7 +107,7 @@ class Yard extends Phaser.Scene {
       this.lieY = this.car.y;
       this.counter.textContent = String(++this.strokes);
       this.note.textContent = "";
-      this.tracks.start(this.car);
+      this.tracks.beginShot(this.car);
     }
     this.pointer = null;
     this.arrow.setVisible(false);

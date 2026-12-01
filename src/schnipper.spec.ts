@@ -94,7 +94,23 @@ for (const touch of [false, true]) {
   });
 }
 
-test("Voller Auszug trägt über den Hof und lässt zwei dauerhafte Fahrspuren zurück", async ({
+async function sampleRoad(page: Page, y: number) {
+  await shoot(page);
+  return page.evaluate(
+    ({ x, y }) => {
+      const shot = window.shot,
+        scale = shot.width / 320;
+      return Array.from({ length: 17 }, (_, i) => {
+        const col = Math.floor((x + 0.5) * scale),
+          row = Math.floor((y + i - 8 + 0.5) * scale);
+        return shot.data[(row * shot.width + col) * 4];
+      });
+    },
+    { x: 160, y },
+  );
+}
+
+test("Voller Auszug hinterlässt zwei Reifenspuren, die über vier Schnipper verblassen", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 960, height: 600 });
@@ -106,27 +122,12 @@ test("Voller Auszug trägt über den Hof und lässt zwei dauerhafte Fahrspuren z
     y = box.y + box.height / 2;
   const point = await pointerFor(page, false, x, y);
   const start = await pose(page);
-  async function sampleRoad() {
-    await shoot(page);
-    return page.evaluate(
-      ({ x, y }) => {
-        const shot = window.shot,
-          scale = shot.width / 320;
-        return Array.from({ length: 17 }, (_, i) => {
-          const col = Math.floor((x + 0.5) * scale),
-            row = Math.floor((y + i - 8 + 0.5) * scale);
-          return shot.data[(row * shot.width + col) * 4];
-        });
-      },
-      { x: 160, y: start.y },
-    );
-  }
-  const sand = await sampleRoad();
+  const sand = await sampleRoad(page, start.y);
   await point("start");
   await point("move", x - 56 * scale, y);
   await point("end");
   await expect.poll(async () => (await pose(page)).x).toBeGreaterThan(300);
-  const marks = await sampleRoad();
+  const marks = await sampleRoad(page, start.y);
   expect(Math.min(...marks.slice(1, 6))).toBeLessThan(Math.min(...sand.slice(1, 6)) - 12);
   expect(Math.min(...marks.slice(11, 16))).toBeLessThan(Math.min(...sand.slice(11, 16)) - 12);
   expect(marks[8]).toBe(sand[8]);
@@ -135,7 +136,25 @@ test("Voller Auszug trägt über den Hof und lässt zwei dauerhafte Fahrspuren z
   await point("move", x, y + 20 * scale);
   await point("end");
   await expect.poll(async () => (await pose(page)).y).toBeLessThan(start.y - 8);
-  expect(await sampleRoad()).toEqual(marks);
+  const contrast = (pixels: number[]) => pixels.reduce((sum, v, i) => sum + Math.abs(v - sand[i]), 0);
+  let previous = contrast(marks);
+  for (let shot = 2; shot <= 5; shot++) {
+    await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
+    const road = await sampleRoad(page, start.y);
+    expect(contrast(road)).toBeLessThan(previous);
+    if (shot < 5) {
+      expect(contrast(road)).toBeGreaterThan(0);
+      await point("start");
+      await point("end");
+      expect(await sampleRoad(page, start.y)).toEqual(road);
+      await point("start");
+      await point("move", x, y + 12 * scale);
+      await point("end");
+    } else {
+      expect(road).toEqual(sand);
+    }
+    previous = contrast(road);
+  }
 });
 
 test("Bande, Aus und erneuter Versuch zählen je einen gültigen Schnipper", async ({ page }, info) => {
