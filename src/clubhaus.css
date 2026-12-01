@@ -1,0 +1,339 @@
+#ladebild:not([hidden]),
+#clubhaus[open] {
+  display: grid;
+  place-items: safe center;
+}
+#clubhaus,
+#ladebild {
+  color: #fff1d2;
+  background: #23232d;
+}
+#clubhaus {
+  border: 0;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  overflow: auto;
+}
+#clubhaus::backdrop {
+  background: #23232d;
+}
+#ladebild {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+}
+#ladebild img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% center;
+}
+.ladestand {
+  align-self: end;
+  justify-self: start;
+  position: relative;
+  margin: clamp(16px, 5vw, 60px);
+  padding: 14px 20px;
+  background: #282432;
+  box-shadow: -5px 0 #ffce69;
+}
+.ladestand b,
+.clubkopf h2,
+#bahninfo h3 {
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+.ladestand b {
+  font-size: clamp(21px, 4vw, 47px);
+}
+.ladestand label,
+.ladestand progress {
+  display: block;
+}
+.ladestand progress {
+  accent-color: #ffce69;
+  height: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+.clubplatte {
+  width: min(1040px, 95vw);
+  margin: 14px auto;
+  border: 2px solid #695563;
+  background: #302b37;
+  box-shadow: 0 12px 50px #16141d;
+}
+.clubkopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px clamp(12px, 2.4vw, 32px);
+  border-bottom: 4px solid #ffca60;
+  background: #124245;
+}
+.clubkopf h2 {
+  margin: 0;
+  color: #ffdc81;
+  font-size: clamp(29px, 4.7vw, 68px);
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-shadow: 2px 2px #162c31;
+}
+.clubkopf h2:focus {
+  outline: none;
+}
+.clubkopf h2 span {
+  font-size: 0.52em;
+  letter-spacing: 0.015em;
+  color: #fcf1d8;
+  white-space: nowrap;
+}
+.gesamt,
+.rekord {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.gesamt {
+  color: #ffdc81;
+  white-space: nowrap;
+}
+.clublayout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.15fr) minmax(205px, 1fr);
+}
+.karte {
+  position: relative;
+  align-self: center;
+  line-height: 0;
+}
+.landschaft {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/2;
+}
+.halt {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #fff4d5;
+  font:
+    750 clamp(12px, 1.8vw, 16px)/1 system-ui,
+    sans-serif;
+}
+.halt b {
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff3d4;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 2px #312332;
+  background: #244549;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  z-index: 1;
+}
+.halt span {
+  position: absolute;
+  top: calc(50% + 15px);
+  border: 1px solid #ffebcf;
+  background: #292432;
+  padding: 4px 8px;
+  white-space: nowrap;
+  box-shadow: 2px 2px #372936;
+}
+.halt[aria-pressed="true"] b,
+.halt[aria-pressed="true"] span {
+  background: #ffcf61;
+  color: #26222e;
+}
+.halt:is(:hover, :focus-visible) b {
+  outline: 3px solid #24494e;
+  outline-offset: 3px;
+}
+.halt[data-course="hof"] {
+  left: 34%;
+  top: 71%;
+}
+.halt[data-course="prallhof"] {
+  left: 65%;
+  top: 40%;
+}
+#bahninfo {
+  border-left: 2px solid #594d59;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.panorama {
+  width: 100%;
+  height: clamp(64px, 12vh, 110px);
+  object-fit: cover;
+  object-position: center;
+}
+.kartendaten {
+  padding: clamp(12px, 2vw, 24px);
+}
+#bahninfo h3 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1;
+}
+.rekord,
+.auftragstext {
+  display: block;
+  font-size: 14px;
+}
+.rekord {
+  color: #d9c6a9;
+  margin-top: 3px;
+}
+.auftragstext {
+  margin: 12px 0;
+}
+.sterne {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid #665767;
+}
+.stern {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ded6da;
+  font:
+    600 13px/1.3 system-ui,
+    sans-serif;
+}
+.stern b {
+  width: 1em;
+  font-size: 19px;
+}
+.stern[data-earned="true"] {
+  color: #ffdc81;
+}
+.stern i {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#abschlag {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 5px;
+  border: 0;
+  border-bottom: 3px solid #a87b38;
+  padding: 0 14px;
+  background: #ffcf61;
+  color: #242432;
+  font:
+    800 16px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#abschlag:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+#club-ergebnis {
+  min-height: 44px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .clublayout {
+    display: block;
+  }
+  .clubplatte {
+    max-width: 470px;
+  }
+  #bahninfo {
+    border: 0;
+    display: block;
+    position: relative;
+  }
+  .panorama {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    width: 72px;
+    height: 45px;
+    object-fit: contain;
+  }
+  #bahninfo h3,
+  .rekord {
+    padding-right: 78px;
+  }
+  .kartendaten {
+    padding: 10px 12px;
+  }
+  .auftragstext {
+    margin: 6px 0;
+  }
+  .sterne {
+    gap: 0;
+    padding: 4px 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .clubplatte {
+    width: min(96vw, calc((100dvh - 60px) * 2.65));
+    margin: 4px auto;
+  }
+  .clubkopf {
+    padding: 6px 12px;
+  }
+  .clubkopf h2 {
+    font-size: 27px;
+  }
+  .clublayout {
+    grid-template-columns: minmax(0, 1.55fr) minmax(180px, 1fr);
+  }
+  .panorama {
+    display: none;
+  }
+  .kartendaten {
+    padding: 8px 12px;
+  }
+  .auftragstext,
+  .rekord {
+    font-size: 12px;
+    margin: 4px 0;
+  }
+  .sterne {
+    gap: 0;
+    padding: 4px 0;
+  }
+  .stern b {
+    font-size: 16px;
+  }
+  #club-ergebnis {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+}

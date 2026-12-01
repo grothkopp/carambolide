@@ -4,7 +4,7 @@ import { pointerFor, pose } from "./spieltest";
 test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
 
 test("Spielmenü startet während der Fahrt und der Abholung neu", async ({ page }) => {
-  await page.goto("/examples/restwert/");
+  await page.goto("/examples/restwert/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const start = await pose(page);
   const menu = page.getByRole("button", { name: "Spielmenü" });

@@ -9,7 +9,7 @@ for (const [width, height, touch] of [
     test.use({ viewport: { width, height }, hasTouch: touch });
     test("Direkt parken, X abräumen, Stern abholen und neu starten", async ({ page }, info) => {
       const errors = collectErrors(page);
-      await page.goto("/examples/restwert/");
+      await page.goto("/examples/restwert/?bahn=hof");
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
       const start = await pose(page);
       const box = (await page.locator("canvas").boundingBox())!;

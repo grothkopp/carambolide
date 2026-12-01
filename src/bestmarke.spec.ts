@@ -6,7 +6,7 @@ test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
 test("Bestmarke zählt nur abgeschlossene Runden und übersteht den Neustart und das Neuladen", async ({
   page,
 }, info) => {
-  await page.goto("/examples/restwert/");
+  await page.goto("/examples/restwert/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const best = page.locator("#best");
   await expect(best).toBeHidden();

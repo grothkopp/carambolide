@@ -49,6 +49,9 @@ class Yard extends Phaser.Scene {
   private oldHeading = 0;
 
   preload() {
+    this.load.on("progress", (fraction: number) => {
+      document.querySelector("progress")!.value = fraction;
+    });
     this.load.binary("comic-modelle", meshUrl);
     loadCourts(this.load);
     loadSounds(this);
@@ -84,11 +87,8 @@ class Yard extends Phaser.Scene {
     mountComic(this.car, this.heaps, this.zone, this.tracks, () => this.selection.course);
     const canvas = this.game.canvas;
     const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
-    const unbindCourses = this.selection.bind(() => {
-      this.menu.open = false;
-      this.selection.switch();
-      this.restart();
-    });
+    const unbindCourses = this.selection.bind(this.restart);
+    document.querySelector<HTMLElement>("#ladebild")!.hidden = true;
     this.replay.addEventListener("click", this.restart);
     canvas.addEventListener("pointerdown", this.begin);
     canvas.addEventListener("pointermove", this.move);
@@ -205,6 +205,7 @@ class Yard extends Phaser.Scene {
     this.zone.collect(this.car, () => {
       this.note.textContent = `${improved ? "Neue Bestmarke!" : "Abgeholt!"} ${this.strokes} Schnipper.`;
       if (this.target.cleared) this.note.textContent += " ★ Auftragsstern";
+      if (this.strokes <= this.selection.course.par) this.note.textContent += " ★ Richtzahl";
       this.selection.completed(true);
       this.replay.hidden = false;
     });

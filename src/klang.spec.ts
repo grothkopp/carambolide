@@ -7,7 +7,7 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
   page,
 }) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/");
+  await page.goto("/examples/restwert/?bahn=hof");
   const ready = "window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')";
   await page.waitForFunction(ready);
   const started = await page.evaluateHandle(() => {
@@ -61,7 +61,7 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
 });
 
 test("Motor dreht bei kräftigem Schnipper höher, wird beim Ausrollen leiser und stoppt", async ({ page }) => {
-  await page.goto("/examples/restwert/");
+  await page.goto("/examples/restwert/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const box = (await page.locator("canvas").boundingBox())!;
   const scale = box.width / 320,

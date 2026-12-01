@@ -1,71 +1,102 @@
-export class SessionBest {
-  private readonly last = new Map<string, string>();
+import type courses from "./bahnen.json";
+
+export type CourseId = keyof typeof courses;
+type Score = { best: number; target: boolean };
+function strokesFrom(text: string | null) {
+  const n = Number(text);
+  return Number.isSafeInteger(n) && n > 0 ? n : Infinity;
+}
+
+export class ClubScores {
+  private readonly memory = new Map<CourseId, Score>();
+  private readonly last = new Map<CourseId, string>();
+  private id: CourseId = "hof";
   private readonly previous = document.querySelector<HTMLElement>("#letzte")!;
-  private readonly scores = new Map<string, number>();
-  private id = "";
-  private get key() {
-    return "restwert:" + this.id + ":bestmarke";
-  }
-  private best = Infinity;
+  private readonly label = document.querySelector<HTMLElement>("#best")!;
 
-  private readonly label: HTMLElement;
-
-  constructor(label: HTMLElement) {
-    this.label = label;
+  private remember(id: CourseId, strokes: number, target: boolean) {
+    const current = this.memory.get(id);
+    const score = {
+      best: Math.min(current?.best ?? Infinity, strokes),
+      target: Boolean(current?.target || target),
+    };
+    this.memory.set(id, score);
   }
 
-  select(id: string) {
+  private save(id: CourseId, strokes: number, target: boolean) {
+    this.remember(id, strokes, target);
+    // Separate earned results can merge even when two tabs finish at once.
+    try {
+      localStorage.setItem(`restwert:club:${id}:${strokes}:${target ? "x" : "p"}`, "1");
+    } catch {
+      /* Keep the award in this game if storage is unavailable. */
+    }
+  }
+
+  private readClub(id: CourseId) {
+    const prefix = `restwert:club:${id}:`;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith(prefix)) continue;
+        const match = /^([1-9]\d*):(p|x)$/.exec(key.slice(prefix.length));
+        if (!match || localStorage.getItem(key) !== "1") continue;
+        const n = strokesFrom(match[1]);
+        if (Number.isFinite(n)) this.remember(id, n, match[2] === "x");
+      }
+    } catch {
+      /* Storage access can be disabled. */
+    }
+  }
+
+  score(id: CourseId) {
+    this.readClub(id);
+    let previous = this.memory.get(id) ?? { best: Infinity, target: false };
+    try {
+      const legacy = strokesFrom(sessionStorage.getItem(`restwert:${id}:bestmarke`));
+      const last = sessionStorage.getItem(`restwert:${id}:letzte`) ?? "";
+      const earned = /^Letzte Runde · ([1-9]\d*) Schnipper ★$/.exec(last);
+      if (legacy < previous.best) this.save(id, legacy, false);
+      if (earned && !previous.target && Number.isFinite(strokesFrom(earned[1])))
+        this.save(id, Number(earned[1]), true);
+      previous = this.memory.get(id) ?? previous;
+    } catch {
+      /* A new browser tab can start with just the club score. */
+    }
+    return previous;
+  }
+
+  select(id: CourseId) {
     this.id = id;
-    let result = this.last.get(id) ?? "";
+    let last = this.last.get(id) ?? "";
     try {
-      result ||= sessionStorage.getItem("restwert:" + id + ":letzte") ?? "";
+      last ||= sessionStorage.getItem(`restwert:${id}:letzte`) ?? "";
     } catch {
-      /* Per-tab storage may be blocked. */
+      /* Use the in-memory round. */
     }
-    this.previous.textContent = result;
-    this.previous.hidden = !result;
-    this.label.hidden = true;
-    this.best = Infinity;
-    const cached = this.scores.get(this.key);
-    if (cached !== undefined) {
-      this.show(cached);
-      return;
-    }
-    try {
-      const saved = Number(sessionStorage.getItem(this.key));
-      if (Number.isSafeInteger(saved) && saved > 0) this.show(saved);
-    } catch {
-      // The current page still keeps its best between rounds if storage is blocked.
-    }
+    this.previous.hidden = !last;
+    this.previous.textContent = last;
+    this.show(this.score(id).best);
   }
 
-  finish(strokes: number, star: boolean) {
-    const result = "Letzte Runde · " + strokes + " Schnipper" + (star ? " ★" : "");
-    const id = this.id;
-    this.last.set(id, result);
-    this.previous.textContent = result;
+  finish(strokes: number, target: boolean) {
+    const before = this.score(this.id);
+    if (strokes < before.best || (target && !before.target)) this.save(this.id, strokes, target);
+    this.show(Math.min(strokes, before.best));
+    const last = `Letzte Runde · ${strokes} Schnipper${target ? " ★" : ""}`;
+    this.last.set(this.id, last);
     this.previous.hidden = false;
+    this.previous.textContent = last;
     try {
-      sessionStorage.setItem("restwert:" + id + ":letzte", result);
+      sessionStorage.setItem(`restwert:${this.id}:letzte`, last);
     } catch {
-      /* Keep the result in memory. */
+      /* The current game still shows the round. */
     }
-
-    if (strokes >= this.best) return false;
-    const improved = Number.isFinite(this.best);
-    this.show(strokes);
-    try {
-      sessionStorage.setItem(this.key, String(strokes));
-    } catch {
-      // A blocked write does not affect the score already shown.
-    }
-    return improved;
+    return Number.isFinite(before.best) && strokes < before.best;
   }
 
-  private show(strokes: number) {
-    this.scores.set(this.key, strokes);
-    this.best = strokes;
-    this.label.textContent = `Bestmarke ${strokes}`;
-    this.label.hidden = false;
+  private show(best: number) {
+    this.label.hidden = !Number.isFinite(best);
+    this.label.textContent = this.label.hidden ? "" : `Bestmarke ${best}`;
   }
 }

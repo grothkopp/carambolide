@@ -4,7 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Restwert</title>
+    <title>Restwert · Kaputt Country Club</title>
+    <link rel="stylesheet" href="./clubhaus.css" />
     <style>
       * {
         box-sizing: border-box;
@@ -217,7 +218,7 @@
           <div class="menu-actions">
             <small id="letzte" hidden></small>
             <button type="button" id="restart">Runde neu starten</button>
-            <button type="button" id="bahnwahl">Zum Prallhof</button>
+            <button type="button" class="club-oeffnen">Zur Bahntafel</button>
             <button type="button" id="ton" aria-label="Spielton" aria-pressed="true">Ton an</button>
           </div>
         </details>
@@ -234,9 +235,53 @@
           <p id="shot-note" role="status"></p>
           <button type="button" id="wechsel" hidden>Zum Prallhof</button>
           <button type="button" id="replay" hidden>Noch eine Runde</button>
+          <button type="button" class="club-oeffnen" id="club-ergebnis" hidden>Zur Bahntafel</button>
         </div>
       </footer>
     </main>
+    <div id="ladebild" role="status" aria-label="Spiel wird geladen">
+      <img src="./assets/ladebild.webp" fetchpriority="high" alt="" />
+      <div class="ladestand">
+        <b>Kaputt Country Club</b><label>Hof wird geladen <progress max="1" value="0"></progress></label>
+      </div>
+    </div>
+    <dialog id="clubhaus" aria-labelledby="clubtitel">
+      <div class="clubplatte">
+        <div class="clubkopf">
+          <h2 tabindex="-1" id="clubtitel">Kaputt <span>Country Club</span></h2>
+          <span class="gesamt"></span>
+        </div>
+        <div class="clublayout">
+          <div class="karte" role="group" aria-label="Bahn auf der Karte wählen">
+            <img
+              class="landschaft"
+              src="./assets/clubkarte.webp"
+              alt="Eine Wüstenstraße verbindet die Werkstatt unten links mit dem Buswrack oben rechts."
+            />
+            <button type="button" class="halt" data-course="hof" aria-controls="bahninfo">
+              <b aria-hidden="true">1</b><span>Übungshof</span>
+            </button>
+            <button type="button" class="halt" data-course="prallhof" aria-controls="bahninfo">
+              <b aria-hidden="true">2</b><span>Prallhof</span>
+            </button>
+          </div>
+          <section id="bahninfo" aria-live="polite">
+            <img class="panorama" alt="" />
+            <div class="kartendaten">
+              <h3></h3>
+              <span class="rekord"></span>
+              <p class="auftragstext"></p>
+              <div class="sterne">
+                <span class="stern"><b aria-hidden="true"></b> Abholung<i></i></span>
+                <span class="stern"><b aria-hidden="true"></b> <span class="par"></span><i></i></span>
+                <span class="stern"><b aria-hidden="true"></b> Auftrag<i></i></span>
+              </div>
+              <button type="button" id="abschlag">Bahn spielen <span aria-hidden="true">→</span></button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </dialog>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

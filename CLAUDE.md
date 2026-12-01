@@ -4,7 +4,7 @@ The pull gesture may start anywhere on the sand. The nose and strength arrow fol
 
 Loose scrap reacts to each new pass individually. A central hit carries the piece forward, a glancing hit pushes it aside, and both leave the car’s trajectory intact.
 
-Keep the lowest stroke count from completed rounds separately for each course in the current tab session. Replay and reload keep the record. When session storage is unavailable, replay still keeps it in memory.
+The club board opens at the game URL. The query parameter `bahn=hof` or `bahn=prallhof` starts a course directly. Keep each course’s best completed score and earned contract in browser local storage. Finishing, reaching the course par and clearing the contract each grant a star. Awards accumulate across rounds. Read legacy session records on first use and keep an in-memory score when storage is unavailable.
 
 The top-right menu holds restart and sound. Restart is available even while rolling or towing. A touch on the sand dismisses the open menu before the next pull.
 

@@ -9,7 +9,7 @@ for (const [width, height] of [
     test.use({ viewport: { width, height }, hasTouch: true });
     test("Ein Finger zielt am Rand und schnippt zurück ins Feld", async ({ page }, info) => {
       const errors = collectErrors(page);
-      await page.goto("/examples/restwert/");
+      await page.goto("/examples/restwert/?bahn=hof");
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
       const canvas = page.locator("canvas");
       const box = (await canvas.boundingBox())!;
@@ -46,7 +46,7 @@ test.describe("Orientierungswechsel mit einem Finger", () => {
   test.use({ hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   test("Beim Drehen rollt der Wagen weiter und die nächste Runde passt sich an", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto("/examples/restwert/");
+    await page.goto("/examples/restwert/?bahn=hof");
     await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
     await page.setViewportSize({ width: 568, height: 320 });
     await expect.poll(async () => (await pose(page)).y).toBe(108);

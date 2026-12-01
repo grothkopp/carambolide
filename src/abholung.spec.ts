@@ -29,7 +29,7 @@ for (const [width, height, touch] of [
     });
     test("Parkfeld überrollen, anhalten, abgeholt werden und neu starten", async ({ page }, info) => {
       const errors = collectErrors(page);
-      await page.goto("/examples/restwert/");
+      await page.goto("/examples/restwert/?bahn=hof");
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
       const start = await pose(page);
       const heap = () =>

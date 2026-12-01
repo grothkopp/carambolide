@@ -11,7 +11,9 @@
       [113, -64, 0.4],
       [157, -71, 0],
       [196, -65.4, -0.44]
-    ]
+    ],
+    "par": 2,
+    "job": "Das X neben dem Zerlegeplatz abräumen."
   },
   "prallhof": {
     "name": "Prallhof",
@@ -25,6 +27,8 @@
       [109, -67, 0],
       [154, -67, 0],
       [192, -67, 0]
-    ]
+    ],
+    "par": 1,
+    "job": "Das X in der unteren Kurve abräumen."
   }
 }
