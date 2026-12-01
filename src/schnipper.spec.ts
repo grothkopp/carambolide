@@ -4,6 +4,15 @@ import { shoot } from "../../tests/game";
 
 type Pose = { x: number; y: number; angle: number; aiming: boolean };
 
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  return errors;
+}
+
 async function pose(page: Page): Promise<Pose> {
   return page.evaluate(`(() => {
     const scene = window.game.scene.getScenes(true)[0];
@@ -42,11 +51,7 @@ for (const touch of [false, true]) {
       viewport: touch ? { width: 390, height: 844 } : { width: 960, height: 600 },
       hasTouch: touch,
     });
-    const errors: string[] = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    page.on("console", (m) => {
-      if (m.type() === "error") errors.push(m.text());
-    });
+    const errors = collectErrors(page);
     await page.goto("/examples/restwert/");
     await page.waitForFunction(
       "window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')",
@@ -194,3 +199,60 @@ test("Bande, Aus und erneuter Versuch zählen je einen gültigen Schnipper", asy
   await expect(score).toHaveText("3");
   await expect.poll(async () => (await pose(page)).x).toBeLessThan(bank.x - 5);
 });
+
+for (const touch of [false, true]) {
+  test.describe(`Abschlepper mit ${touch ? "Finger" : "Maus"}`, () => {
+    test.use({
+      viewport: touch ? { width: 375, height: 667 } : { width: 960, height: 600 },
+      hasTouch: touch,
+    });
+    test("überrollen, landen, erneut spielen", async ({ page }, info) => {
+      const errors = collectErrors(page);
+      await page.goto("/examples/restwert/");
+      await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
+      const start = await pose(page);
+      const heap = () =>
+        page.evaluate(
+          "window.game.scene.getScenes(true)[0].children.getByName('blechhaufen').list.map(p=>[p.x,p.y,p.angle])",
+        );
+      const intact = await heap();
+      const cleanSand = await sampleRoad(page, start.y);
+      const box = (await page.locator("canvas").boundingBox())!;
+      const scale = box.width / 320,
+        x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      const point = await pointerFor(page, touch, x, y);
+      const launch = async (dx: number, dy: number) => {
+        await point("start");
+        await point("move", x - dx * scale, y - dy * scale);
+        await point("end");
+        await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
+      };
+      const replay = page.getByRole("button", { name: "Noch eine Runde" });
+      await launch(36, 0);
+      expect(await heap()).not.toEqual(intact);
+      await launch(0, -30);
+      expect((await pose(page)).y).toBeLessThan(start.y - 56);
+      await expect(replay).toBeHidden();
+      await launch(0, 26);
+      await expect(page.getByRole("status")).toContainText("3 Schnipper");
+      await expect(replay).toBeVisible();
+      await page.screenshot({ path: info.outputPath("aufgeladen.png") });
+      const parked = await pose(page);
+      await launch(-24, 0);
+      expect(await pose(page)).toEqual(parked);
+      await expect(page.locator("#strokes")).toHaveText("3");
+      if (touch) await replay.tap();
+      else await replay.click();
+      await expect(page.locator("#strokes")).toHaveText("0");
+      expect(await pose(page)).toEqual(start);
+      expect(await heap()).toEqual(intact);
+      expect(await sampleRoad(page, start.y)).toEqual(cleanSand);
+      await expect(replay).toBeHidden();
+      await launch(36, 0);
+      expect(await heap()).not.toEqual(intact);
+      await expect(page.locator("#strokes")).toHaveText("1");
+      expect(errors).toEqual([]);
+    });
+  });
+}

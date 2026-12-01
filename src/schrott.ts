@@ -114,6 +114,17 @@ export class ScrapHeap {
     this.heap.y = height * 0.6;
   }
 
+  reset() {
+    this.broken = false;
+    this.touched.clear();
+    this.dust.killAll();
+    this.bits.forEach((bit, i) => {
+      this.heap.scene.tweens.killTweensOf(bit);
+      const part = parts[i];
+      bit.setPosition(part.x, part.y).setAngle(part.angle);
+    });
+  }
+
   beginPass() {
     this.touched.clear();
   }

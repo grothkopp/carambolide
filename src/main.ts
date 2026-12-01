@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { addTowTruck, BED_HALF_WIDTH, BED_HALF_HEIGHT } from "./abschlepper";
 import { makeArt } from "./art";
 import { SandTracks } from "./fahrspuren";
 import { ScrapHeap } from "./schrott";
@@ -22,6 +23,9 @@ class Yard extends Phaser.Scene {
   private tip!: Phaser.GameObjects.Triangle;
   private speed = 0;
   private strokes = 0;
+  private truck!: Phaser.GameObjects.Image;
+  private finished = false;
+  private readonly replay = document.querySelector<HTMLButtonElement>("#replay")!;
   private lieX = 0;
   private lieY = 0;
   private outLine!: Phaser.GameObjects.Image;
@@ -37,12 +41,14 @@ class Yard extends Phaser.Scene {
     this.add.image(0, 0, "hof").setOrigin(0);
     this.outLine = this.add.image(0, this.scale.height - OUT_MARGIN, "auslinie").setOrigin(0);
     this.tracks = new SandTracks(this, sand);
+    this.truck = addTowTruck(this);
     this.scrap = new ScrapHeap(this);
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
     this.shaft = this.add.rectangle(0, 0, 1, 2, 0xfbdf77).setOrigin(0, 0.5);
     this.tip = this.add.triangle(0, 0, 0, 0, 5, 3, 0, 6, 0xffedab).setOrigin(0, 0.5);
     this.arrow = this.add.container(0, 0, [this.shaft, this.tip]).setName("zugpfeil").setVisible(false);
     const canvas = this.game.canvas;
+    this.replay.addEventListener("click", this.restart);
     canvas.addEventListener("pointerdown", this.begin);
     canvas.addEventListener("pointermove", this.move);
     canvas.addEventListener("pointerup", this.end);
@@ -51,6 +57,7 @@ class Yard extends Phaser.Scene {
     window.addEventListener("blur", this.abort);
     portrait.addEventListener("change", this.resizeField);
     this.events.once("shutdown", () => {
+      this.replay.removeEventListener("click", this.restart);
       canvas.removeEventListener("pointerdown", this.begin);
       canvas.removeEventListener("pointermove", this.move);
       canvas.removeEventListener("pointerup", this.end);
@@ -66,13 +73,16 @@ class Yard extends Phaser.Scene {
     this.tracks.finish();
     this.speed = 0;
     this.scale.setGameSize(WIDTH, fieldHeight());
+    const truckY = this.scale.height * 0.6 - 40;
+    if (this.finished) this.car.y += truckY - this.truck.y;
+    this.truck.y = truckY;
     this.scrap.resize(this.scale.height);
     this.outLine.y = this.scale.height - OUT_MARGIN;
     this.car.y = Phaser.Math.Clamp(this.car.y, 16, this.scale.height - 16);
   };
 
   private begin = (e: PointerEvent) => {
-    if (e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
+    if (this.finished || e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
     this.pointer = e.pointerId;
     this.startX = e.clientX;
     this.startY = e.clientY;
@@ -134,6 +144,29 @@ class Yard extends Phaser.Scene {
     while (this.speed > 0 && remaining > 0) remaining = this.roll(remaining);
   }
 
+  private settle() {
+    this.tracks.finish();
+    if (
+      Math.abs(this.car.x - this.truck.x) <= BED_HALF_WIDTH &&
+      Math.abs(this.car.y - this.truck.y) <= BED_HALF_HEIGHT
+    ) {
+      this.finished = true;
+      this.note.textContent = `Aufgeladen! ${this.strokes} Schnipper.`;
+      this.replay.hidden = false;
+    }
+  }
+
+  private restart = () => {
+    this.finished = false;
+    this.strokes = 0;
+    this.counter.textContent = "0";
+    this.note.textContent = "";
+    this.replay.hidden = true;
+    this.car.setPosition(108, this.scale.height * 0.6).setRotation(0);
+    this.tracks.clear();
+    this.scrap.reset();
+  };
+
   private roll(remaining: number) {
     const seconds = Math.min(remaining, this.speed / DRAG);
     const nextSpeed = Math.max(0, this.speed - DRAG * seconds);
@@ -150,7 +183,7 @@ class Yard extends Phaser.Scene {
 
     if (distance < Math.min(side, edge)) {
       this.speed = nextSpeed;
-      if (nextSpeed === 0) this.tracks.finish();
+      if (nextSpeed === 0) this.settle();
       return 0;
     }
     if (side < edge) {

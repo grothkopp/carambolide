@@ -34,6 +34,14 @@ export class SandTracks {
     this.strip = scene.add.tileSprite(0, 0, 1, 12, "reifenprofil").setOrigin(0, 0.5).setVisible(false);
   }
 
+  clear() {
+    this.strip.setVisible(false);
+    for (const { texture } of this.history) {
+      texture.context.clearRect(0, 0, texture.width, texture.height);
+      texture.refresh();
+    }
+  }
+
   beginShot(car: Phaser.GameObjects.Image) {
     const newest = this.history.pop()!;
     newest.texture.context.clearRect(0, 0, newest.texture.width, newest.texture.height);

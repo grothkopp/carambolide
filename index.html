@@ -36,6 +36,24 @@
         color: #ffd49a;
         min-height: 1.4em;
       }
+      .result {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 44px;
+      }
+      #replay {
+        border: 0;
+        border-radius: 3px;
+        padding: 0 14px;
+        min-height: 44px;
+        font: inherit;
+        font-weight: 650;
+        color: #282520;
+        background: #f4cd76;
+        cursor: pointer;
+      }
       h1 {
         font-size: clamp(20px, 4vw, 36px);
         letter-spacing: 0.06em;
@@ -75,8 +93,11 @@
       </header>
       <div id="yard"></div>
       <footer>
-        <p>Zurückziehen und loslassen. Oben Bande · unten Aus.</p>
-        <p id="shot-note" role="status"></p>
+        <p>Zurückziehen und loslassen. Oben Bande · unten Aus. Auf der gelben Ladefläche parken.</p>
+        <div class="result">
+          <p id="shot-note" role="status"></p>
+          <button type="button" id="replay" hidden>Noch eine Runde</button>
+        </div>
       </footer>
     </main>
     <script type="module" src="./main.ts"></script>
