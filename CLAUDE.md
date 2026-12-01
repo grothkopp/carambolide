@@ -21,3 +21,5 @@ Two fingers pan and pinch the map around their midpoint. On desktop, scroll the 
 The atlas has five planned stops per world in `welten.json`. Enable play only for IDs in `bahnen.json`. The loading yard uses the same ramp dimensions for Blender geometry and the driving plane. A missed jump returns to the last lie and spends the attempt.
 
 The loading yard resets the wedged bus and raised deck on every restart. The other biomes use their own ground meshes and fallback views at both field heights. The ice rectangle in the course data defines both the visible ice and its lower rolling drag. Returning from a biome opens its atlas stop with the saved score.
+
+Only the speed directed into a steel bank dents the front bumper. The second hard hit leaves it on the ground until a new round. The bumper and dry roadside brush are cosmetic.

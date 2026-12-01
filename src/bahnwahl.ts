@@ -1,4 +1,6 @@
 import { loadRampFrames } from "./rampenbild";
+import wearMeshes from "./assets/blechspuren.bin?url";
+import wearArt from "./assets/blechspuren.png";
 import meshUrl from "./assets/bergehof.bin?url";
 import { APRON, RAND, UMLAND, fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
@@ -12,6 +14,8 @@ export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
     document.querySelector("progress")!.value = fraction;
   });
   loadRampFrames(loader);
+  loader.binary("comic-blech", wearMeshes);
+  loader.spritesheet("blechspuren", wearArt, { frameWidth: 48, frameHeight: 48 });
   loader.binary("comic-modelle", meshUrl);
   const outskirts = import.meta.glob<string>("./assets/umland-*.webp", { eager: true, import: "default" });
   for (const [path, url] of Object.entries(outskirts)) loader.image(path.slice("./assets/".length, -5), url);

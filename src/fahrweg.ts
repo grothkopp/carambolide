@@ -26,13 +26,14 @@ export function travel(car: Pose, speed: number, remaining: number, ground: Fahr
   const limit = Math.min(side, vertical, hit?.distance ?? Infinity);
   const step = Math.min(distance, limit);
   const contact = hit?.distance === step ? hit : undefined;
-  const base = { dx, dy, step, contact, speed: endSpeed, time: 0, heading: car.rotation };
+  const base = { normalSpeed: 0, dx, dy, step, contact, speed: endSpeed, time: 0, heading: car.rotation };
   if (distance < limit) return { ...base, event: "roll" };
   if (contact?.bank) {
     const dot = dx * contact.nx + dy * contact.ny;
     const impact = Math.sqrt(Math.max(0, speed * speed - 2 * drag * step));
     return {
       ...base,
+      normalSpeed: Math.abs(dot) * impact,
       speed: impact * REBOUND < 1 ? 0 : impact * REBOUND,
       time: remaining - (2 * step) / (speed + impact),
       heading: Math.atan2(dy - 2 * dot * contact.ny, dx - 2 * dot * contact.nx),

@@ -1,5 +1,6 @@
 import { Fahrgrund } from "./fahrgrund";
 import { Bahnwahl, loadCourts, yardBackdrop } from "./bahnwahl";
+import { Blechspuren } from "./blechspuren";
 import { Verladung } from "./verladung";
 import { Hofkamera } from "./hofkamera";
 import { travel } from "./fahrweg";
@@ -27,6 +28,7 @@ class Yard extends Phaser.Scene {
   private view!: Hofkamera;
   private audio!: YardAudio;
   private car!: ReliefSprite;
+  private wear!: Blechspuren;
   private heaps!: ScrapHeap[];
   private target!: ScrapHeap;
   private readonly job = document.querySelector<HTMLElement>("#auftrag")!;
@@ -75,11 +77,12 @@ class Yard extends Phaser.Scene {
     );
     this.heaps = [new ScrapHeap(this, clang), this.target];
     this.car = new ReliefSprite(this, 0, 0, "kombi").setName("wagen");
+    this.wear = new Blechspuren(this.car);
     this.arrow = this.add.graphics().setDepth(4).setName("zugpfeil").setVisible(false);
     this.placeCourse();
     this.view = new Hofkamera(this, this.car, this.zone.paint);
     this.selection.show();
-    mountComic(this.car, this.heaps, this.zone, this.tracks, {
+    mountComic(this.wear, this.heaps, this.zone, this.tracks, {
       course: () => this.selection.course,
       latch: this.jump.latch,
     });
@@ -120,6 +123,7 @@ class Yard extends Phaser.Scene {
     this.objects = fixtures(height, course);
     this.ground = new Fahrgrund(course, height);
     this.setBackdrop(this.selection.courseId, height);
+    this.wear.reset(baseline, !("kulisse" in course));
     this.zone.place(course.park, baseline);
     this.heaps[0].place(course.scrap, baseline);
     this.target.place(course.target, baseline);
@@ -227,8 +231,12 @@ class Yard extends Phaser.Scene {
     const seconds = this.ground.interval(remaining);
     const next = travel(this.car, this.speed, seconds, this.ground, this.objects);
     for (const heap of this.heaps) heap.cross(this.car.x, this.car.y, next.dx, next.dy, next.step);
+    const fromX = this.car.x,
+      fromY = this.car.y;
     const fell = this.jump.advance(this.car, next, this.tracks);
+    this.wear.cross(fromX, fromY);
     if (next.event === "bank") {
+      this.wear.impact(next.normalSpeed);
       this.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
       for (const heap of this.heaps) heap.beginPass();
       this.tracks.rebound(this.car, next.heading);

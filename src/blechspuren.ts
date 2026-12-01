@@ -1,0 +1,122 @@
+import type Phaser from "phaser";
+import type { Model } from "./comic-renderer";
+import type { ReliefSprite } from "./relief";
+
+const SCALE = 7.3;
+const barMesh = ["blech-heil", "blech-krumm"];
+export function groundAngle(a: number) {
+  return Math.atan2(-Math.sin(a) / 0.78, Math.cos(a));
+}
+
+function frame(angle: number) {
+  return (64 + Math.round((angle * 64) / (2 * Math.PI))) % 64;
+}
+export class Blechspuren {
+  stage = 0;
+  readonly bush: Phaser.GameObjects.Image;
+  readonly loose: Phaser.GameObjects.Image;
+  readonly bar: Phaser.GameObjects.Image;
+  private snapped = false;
+  private dropZ = 0;
+  private dropAngle = 0;
+  private drop?: Phaser.Tweens.Tween;
+  readonly car: ReliefSprite;
+  constructor(car: ReliefSprite) {
+    this.car = car;
+    const scene = car.scene;
+    this.bush = scene.add.image(0, 0, "blechspuren", 128);
+    this.loose = scene.add.image(0, 0, "blechspuren", 64);
+    this.bar = scene.add.image(0, 0, "blechspuren", 0).setDepth(0.1);
+    scene.events.on("prerender", this.face, this);
+    scene.events.once("shutdown", () => scene.events.off("prerender", this.face, this));
+  }
+  reset(baseline: number, desert: boolean) {
+    this.stage = 0;
+    this.drop?.stop();
+    this.snapped = false;
+    this.bush
+      .setFrame(128)
+      .setPosition(118, baseline + 52)
+      .setVisible(desert);
+    this.loose.setVisible(false);
+    this.bar.setVisible(true);
+  }
+  cross(x: number, y: number) {
+    if (this.snapped || !this.bush.visible || this.car.altitude > 2) return;
+    const dx = this.car.x - x,
+      dy = this.car.y - y,
+      distance = Math.hypot(dx, dy);
+    if (!distance) return;
+    const bx = this.bush.x - x,
+      by = this.bush.y - y;
+    const along = (bx * dx + by * dy) / distance;
+    if (along < -10 || along > distance + 10 || Math.abs(bx * dy - by * dx) > 7 * distance) return;
+    this.snapped = true;
+    this.bush.setFrame(129);
+  }
+  impact(normalSpeed: number) {
+    if (normalSpeed < 120 || this.stage >= 2) return;
+    if (++this.stage === 1) return;
+    const car = this.car,
+      angle = groundAngle(car.rotation);
+    this.bar.setVisible(false);
+    this.loose
+      .setPosition(car.x + 11 * Math.cos(angle), car.y - 0.78 * 11 * Math.sin(angle))
+      .setVisible(true);
+    this.dropAngle = angle;
+    this.dropZ = 2;
+    this.drop = car.scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 360,
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 1;
+        this.dropAngle = angle + 0.88 * t;
+        this.dropZ = (1 - t) * (2 + 13 * t) - 1.4 * t;
+      },
+    });
+  }
+  private face = () => {
+    if (!this.bar.alpha) return;
+    const car = this.car;
+    if (this.bar.visible) {
+      this.bar.setPosition(
+        car.x + 10 * Math.cos(car.rotation),
+        car.y + 10 * Math.sin(car.rotation) - car.altitude,
+      );
+      this.bar.setFrame(this.stage * 64 + frame(groundAngle(car.rotation)));
+      if (this.bar.depth !== car.depth + 0.1) this.bar.setDepth(car.depth + 0.1);
+    }
+    if (this.loose.visible) {
+      this.loose.setFrame(64 + frame(this.dropAngle));
+      this.loose.setDisplayOrigin(24, 24 + 0.74 * this.dropZ);
+    }
+  };
+  models(body: Model, models: Model[]) {
+    if (this.bush.visible)
+      models.push({
+        mesh: this.snapped ? "reisig" : "dornbusch",
+        x: this.bush.x,
+        y: this.bush.y,
+        size: SCALE,
+      });
+    if (this.loose.visible)
+      models.push({
+        mesh: "blech-krumm",
+        x: this.loose.x,
+        y: this.loose.y,
+        angle: this.dropAngle,
+        z: this.dropZ,
+        size: SCALE,
+      });
+    else {
+      const angle = body.angle ?? 0;
+      models.push({
+        ...body,
+        mesh: barMesh[this.stage],
+        x: body.x + 16 * Math.cos(angle),
+        y: body.y - 0.78 * 16 * Math.sin(angle),
+      });
+    }
+  }
+}
