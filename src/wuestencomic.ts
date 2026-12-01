@@ -9,7 +9,7 @@ import { rampImage, tipperImage } from "./rampenbild";
 import type { Buskeil } from "./buskeil";
 import { type Blechspuren, groundAngle } from "./blechspuren";
 import type Phaser from "phaser";
-import { APRON, DETAIL, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
+import { APRON, DETAIL, RAND, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
 import { ComicRenderer, type Model } from "./comic-renderer";
 import type { ScrapHeap } from "./schrott";
 import type { PickupZone } from "./abschlepper";
@@ -81,7 +81,16 @@ function makeLayer(scene: Phaser.Scene, key: string, depth: number) {
     .setOrigin(0)
     .setDepth(depth)
     .setScale(1 / DETAIL);
-  return { texture, image };
+  function resize(height: number, pickup: boolean) {
+    const w = (WIDTH + (pickup ? RAND : 0)) * DETAIL;
+    const h = canvasHeight(height);
+    if (texture.canvas.width === w && texture.canvas.height === h) return;
+    texture.setSize(w, h);
+    image.setTexture(texture.key).setOrigin(0);
+    // Each frame replaces the last truck silhouette on the transparent outskirts.
+    texture.context.globalCompositeOperation = "copy";
+  }
+  return { texture, image, resize };
 }
 
 type Yard = {
@@ -111,13 +120,15 @@ function worldView(
     const { bus, deck } = yard.latch;
     if (h !== oldHeight || course !== oldCourse) {
       oldCourse = course;
-      world.texture.setSize(WIDTH * DETAIL, canvasHeight(h));
-      world.image.setTexture(world.texture.key).setOrigin(0);
       fixed = scenery(h, fixtures(h, course), course).filter((o) => !bus || o.mesh !== "bus");
       oldHeight = h;
       previous = "";
     }
     const actors = collect();
+    world.resize(
+      h,
+      actors.some((model) => model.mesh === "tow"),
+    );
     if (yard.ferry.model.size) actors.push(yard.ferry.model);
     if (yard.ship.bow) actors.push(yard.ship.bow, yard.ship.line);
     if (bus && deck) actors.push(bus, deck);
@@ -133,7 +144,7 @@ function worldView(
       world.texture.context,
       h,
       [...fixed, ...actors],
-      { mesh: course.ground + h + (deck ? "-yard" : ""), x: 0, y: 0, size: 6 },
+      { mesh: course.ground + h + (deck ? "-yard" : ""), x: 0, y: 0, size: 6, clipWidth: WIDTH },
       tracks,
     );
   }

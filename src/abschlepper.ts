@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { RAND, WIDTH } from "./bildraum";
 import { bakeRelief, surface } from "./relief";
 
 const DECK_HEIGHT = 5;
@@ -104,7 +105,7 @@ export class PickupZone {
   collect(car: Phaser.GameObjects.Container, done: () => void) {
     const start = car.x,
       dock = start + 38,
-      outside = 360;
+      outside = WIDTH + RAND + this.truck.displayWidth / 2;
     const offsetY = car.y - this.paint.y,
       angle = car.rotation;
     this.truck.setPosition(outside, car.y).setVisible(true);

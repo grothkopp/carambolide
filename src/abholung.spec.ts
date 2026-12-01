@@ -92,3 +92,48 @@ for (const [width, height, touch] of [
     });
   });
 }
+
+for (const renderer of ["comic-webgl", "canvas"]) {
+  test(
+    "Der beladene Abschlepper fährt über den sichtbaren rechten Rand in " + renderer,
+    async ({ page }, info) => {
+      await page.setViewportSize({ width: 375, height: 667 });
+      if (renderer === "canvas") {
+        await page.addInitScript(`const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(type,...args) {return type.includes("webgl") ? null : get.call(this,type,...args)}`);
+      }
+      await page.goto("/examples/restwert/?bahn=hof");
+      await expect(page.locator("canvas")).toHaveAttribute("data-renderer", renderer);
+      // Pause on the way out once the loaded car has crossed the old edge of the yard.
+      await page.evaluate(`(() => {
+      const scene = window.game.scene.getScenes(true)[0], {car,zone} = scene;
+      car.setPosition(zone.paint.x, zone.paint.y);
+      scene.settle();
+      const freeze = () => {
+        if (car.x <= 340) return;
+        scene.events.off("postupdate",freeze);
+        zone.pickup.pause();
+      };
+      scene.events.on("postupdate",freeze);
+    })()`);
+      await page.waitForFunction("window.game.scene.getScenes(true)[0].zone.pickup?.isPaused()");
+      await page.screenshot({ path: info.outputPath("abfahrt-im-umland.png") });
+      if (renderer === "comic-webgl") {
+        const pixels = await page.evaluate(`(() => {
+        const s=window.game.scene.getScenes(true)[0], layer=s.textures.get("comic-szene");
+        const scale=s.game.canvas.width/320;
+        const row=layer.context.getImageData(324*scale, Math.round((s.car.y-13)*scale), 22*scale, 25*scale);
+        return row.data.filter((v,i)=>i%4===3 && v>150).length;
+      })()`);
+        expect(pixels).toBeGreaterThan(40);
+      }
+      await page.evaluate("window.game.scene.getScenes(true)[0].zone.pickup.resume(); void 0");
+      await expect(page.getByRole("button", { name: "Noch eine Runde" })).toBeVisible();
+      const clearance = await page.evaluate<number>(`(() => {
+      const {view,zone}=window.game.scene.getScenes(true)[0];
+      return zone.truck.getBounds().left - (view.x+view.width);
+    })()`);
+      expect(clearance).toBeGreaterThanOrEqual(0);
+    },
+  );
+}
