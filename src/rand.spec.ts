@@ -33,9 +33,10 @@ for (const [width, height] of [
       const tip = await page.evaluate(`(() => {
         const scene = window.game.scene.getScenes(true)[0];
         const arrow = scene.children.getByName("zugpfeil");
-        return arrow.getWorldTransformMatrix().transformPoint(65, 0).x;
+        return (arrow.getWorldTransformMatrix().transformPoint(65, 0).x - scene.view.x) / scene.view.width;
       })()`);
-      expect(tip).toBeGreaterThanOrEqual(1);
+      expect(tip).toBeGreaterThan(0);
+      expect(tip).toBeLessThan(1);
       await point("move", x - box.width * 0.2, y);
       await point("end");
       await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");

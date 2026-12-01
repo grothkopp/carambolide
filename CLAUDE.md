@@ -12,9 +12,9 @@ Course layouts in `bahnen.json` place starts, parking bays, wrecks, scrap and ba
 
 Compose the phone loading illustration and the club map in 9:16 portrait. Map stops follow the landmarks in each orientation.
 
-The court fills the browser viewport edge to edge. Crop the rendered world around the car and point toward an offscreen parking bay. Keep pull strength relative to viewport width and keep the HUD, menu and post-pickup dialog over the court.
+The court fills the browser viewport edge to edge. Crop the rendered world around the car and point toward an offscreen parking bay. Size a full pull in CSS pixels from the viewport width, capped by the available height. Leave that drag distance plus finger clearance on all four sides of the car when automatically framing a shot. Keep the HUD, menu and post-pickup dialog over the court.
 
-Open each round with a skippable camera pan from the parking bay to the car. A pull widens the view with its strength, keeping the yard and its surrounding desert in view. Reduced-motion mode skips the opening pan.
+Open each round with a skippable camera pan from the parking bay to the car. A pull widens the view with its strength. Keep the launch framing through the roll and impact, then return to the resting car after a short pause. Reduced-motion mode skips the opening pan.
 
 Two fingers pan and pinch the map around their midpoint. On desktop, scroll the wheel to zoom around the pointer or pan with a secondary drag or Shift and the primary button. Hold the inspected view until the next pull, then ease both position and zoom back into the shot.
 

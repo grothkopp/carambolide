@@ -202,7 +202,7 @@ class Yard extends Phaser.Scene {
     if (this.speed <= 0) return;
     let remaining = delta / 1000;
     while (this.speed > 0 && remaining > 0) remaining = this.roll(remaining);
-    this.view.power = this.speed / MAX_SPEED;
+    if (this.speed === 0) this.view.shotStopped();
     this.audio.drive(this.speed / MAX_SPEED);
   }
 

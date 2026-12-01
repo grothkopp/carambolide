@@ -1,6 +1,23 @@
-import { APRON } from "./bildraum";
-import { expect, test } from "@playwright/test";
+import { APRON, WIDTH } from "./bildraum";
+import { expect, test, type Page } from "@playwright/test";
 import { pointerFor, pose } from "./spieltest";
+
+// Compare the same rendered patch of ground as the camera travels past it.
+function roadPatch(page: Page, y: number) {
+  return page.evaluate(
+    ({ y, width }) => {
+      const source = (window.game.textures.get("comic-szene") as import("phaser").Textures.CanvasTexture)
+        .canvas;
+      const scale = source.width / width;
+      const cut = document.createElement("canvas");
+      cut.width = 52 * scale;
+      cut.height = 36 * scale;
+      cut.getContext("2d")!.drawImage(source, -123 * scale, -Math.round(y * scale));
+      return cut.toDataURL();
+    },
+    { y: y + APRON - 26, width: WIDTH },
+  );
+}
 
 for (const [route, offset, rise] of [
   ["durch den Schrotthaufen", 0, 0],
@@ -25,13 +42,8 @@ for (const [route, offset, rise] of [
       await page.waitForFunction(stopped);
     }
     const start = await pose(page);
-    const clip = {
-      x: Math.ceil(box.x + 123 * scale),
-      y: Math.ceil(box.y + (start.y + APRON - 26) * scale),
-      width: Math.floor(52 * scale),
-      height: Math.floor(36 * scale),
-    };
-    const sand = await page.screenshot({ clip });
+    const patch = () => roadPatch(page, start.y);
+    const sand = await patch();
     await page.evaluate(() => {
       const scene = window.game.scene.getScenes(true)[0];
       // Freeze after the car clears the sampled sand, before it touches the wall.
@@ -47,12 +59,13 @@ for (const [route, offset, rise] of [
     await point("move", x - 96 * scale, y + rise * scale);
     await point("end");
     await page.waitForFunction(() => window.game.scene.getScenes(false)[0].scene.isPaused());
-    const rolling = await page.screenshot({ clip, path: info.outputPath("fahrt.png") });
-    expect(rolling.equals(sand)).toBe(false);
+    const rolling = await patch();
+    await page.screenshot({ path: info.outputPath("fahrt.png") });
+    expect(rolling).not.toBe(sand);
     await page.evaluate(() => window.game.scene.getScenes(false)[0].scene.resume());
     await page.waitForFunction(stopped);
     expect((await pose(page)).x).toBeCloseTo(306);
-    const parked = await page.screenshot({ clip, path: info.outputPath("wand.png") });
-    expect(parked.equals(rolling)).toBe(true);
+    await page.screenshot({ path: info.outputPath("wand.png") });
+    expect(await patch()).toBe(rolling);
   });
 }

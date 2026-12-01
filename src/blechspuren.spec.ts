@@ -95,9 +95,11 @@ for (const renderer of ["comic-webgl", "canvas"]) {
 test("Die gleiche Parklinie bringt mit heiler und verbeulter Stoßstange die gleiche Wertung", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 960, height: 600 });
   await page.goto("/examples/restwert/?bahn=prallhof");
   await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "comic-webgl");
   const flick = await shot(page);
+  // This golden line uses the full 90-unit pull available on a 16:10 court.
   const pull = 3 + 87 * Math.sqrt(308 / 360);
   const dx = pull / Math.hypot(1, 0.46);
   for (const [power, stage] of [

@@ -1,3 +1,4 @@
+import { fullPullPixels } from "./zugpfeil";
 import type Phaser from "phaser";
 import { APRON, BOTTOM, DETAIL, RAND, UMLAND, WIDTH, fieldHeight } from "./bildraum";
 
@@ -25,6 +26,9 @@ export class Hofkamera {
   power = 0;
   lookAhead = 0;
   private spread = 0;
+  private releaseAt = Infinity;
+  private leadX = 0;
+  private leadY = 0;
   private look?: Frame;
   private returning = false;
   private readonly marker = document.querySelector<HTMLElement>("#parkzeiger")!;
@@ -57,16 +61,22 @@ export class Hofkamera {
   survey() {
     this.look = undefined;
     this.since = performance.now();
-    this.power = this.spread = 0;
+    this.releaseAt = Infinity;
+    this.leadX = this.leadY = this.power = this.spread = 0;
     this.update();
   }
 
   aim(power: number) {
+    this.releaseAt = Infinity;
     this.power = power;
     if (power <= 0) return;
     if (this.progress() < 1) this.look = { x: this.x, y: this.y, width: this.width };
     this.since = -Infinity;
     this.returning = true;
+  }
+
+  shotStopped() {
+    this.releaseAt = performance.now() + 220;
   }
 
   anchor(point: Point): Frame {
@@ -122,6 +132,14 @@ export class Hofkamera {
     return t * t * (3 - 2 * t);
   }
 
+  private shotFrame(delta: number) {
+    if (performance.now() >= this.releaseAt) this.power = 0;
+    const target = this.power * this.power * (3 - 2 * this.power);
+    const blend = this.reduced.matches ? 1 : 1 - Math.exp(-delta / (target < this.spread ? 225 : 95));
+    this.spread += (target - this.spread) * blend;
+    if (Math.abs(target - this.spread) < 0.001) this.spread = target;
+  }
+
   private update(_time = 0, delta = 16) {
     if (!this.screenW || !this.screenH) return;
     const world = fieldHeight(this.scene) + APRON + BOTTOM;
@@ -129,21 +147,26 @@ export class Hofkamera {
     const baseW = this.screenW / fit,
       baseH = this.screenH / fit;
     const t = this.progress();
-    // Short putts keep their close view. The open view fits the entire width or the available desert.
-    const desired = this.power * this.power * (3 - 2 * this.power);
-    const blend = this.reduced.matches ? 1 : 1 - Math.exp(-delta / 85);
-    this.spread += (desired - this.spread) * blend;
-    if (Math.abs(desired - this.spread) < 0.001) this.spread = desired;
-    const openWidth = Math.min(WIDTH, ((world + 2 * UMLAND) * this.screenW) / this.screenH);
-    const normalWidth = baseW + (openWidth - baseW < 4 ? 0 : (openWidth - baseW) * this.spread);
+    const cx = clamp(this.park.x + (this.car.x - this.park.x) * t, 0, WIDTH);
+    const cy = this.park.y + (this.car.y - this.park.y) * t + APRON;
+    this.shotFrame(delta);
+    const marginPx = fullPullPixels(this.screenW, this.screenH) + Math.min(10, this.screenH * 0.025);
+    const fraction = marginPx / this.screenW;
+    // Leave the entire pull on screen, even where the painted outskirts end.
+    const safeWidth = Math.min(cx + RAND, WIDTH + RAND - cx) / fraction;
+    const openWidth = this.limitWidth(WIDTH + 24);
+    const normalWidth = Math.min(safeWidth, baseW + (openWidth - baseW) * this.spread);
     this.width = this.viewWidth(normalWidth, delta);
     this.height = (this.width * this.screenH) / this.screenW;
     const zoom = baseW / this.width;
-    const lead = (this.width - baseW) * 0.32;
-    const cx =
-      this.park.x + (this.car.x + this.lookAhead - this.park.x) * t + Math.cos(this.car.rotation) * lead;
-    const cy = this.park.y + (this.car.y - this.park.y) * t + Math.sin(this.car.rotation) * lead + APRON;
-    this.focus(crop(cx, WIDTH, this.width), crop(cy, world, this.height) - APRON, normalWidth, delta);
+    const margin = this.width * fraction;
+    const lead = Math.min(360 * this.power * this.power * 0.44, this.width * 0.3);
+    const blend = this.returnBlend(delta);
+    this.leadX += (Math.cos(this.car.rotation) * lead + this.lookAhead - this.leadX) * blend;
+    this.leadY += (Math.sin(this.car.rotation) * lead - this.leadY) * blend;
+    const frameX = clamp(crop(cx + this.leadX, WIDTH, this.width), cx - this.width + margin, cx - margin);
+    const frameY = clamp(crop(cy + this.leadY, world, this.height), cy - this.height + margin, cy - margin);
+    this.focus(frameX, frameY - APRON, normalWidth, delta);
     this.x = clamp(this.x, -RAND, WIDTH + RAND - this.width);
     this.y = clamp(this.y, -APRON - UMLAND, world - APRON + UMLAND - this.height);
     const left = crop(cx, WIDTH, baseW),

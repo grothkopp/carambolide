@@ -1,6 +1,5 @@
 import { APRON } from "./bildraum";
 import type { Page } from "@playwright/test";
-import { shoot } from "../../tests/game";
 
 type Pose = { x: number; y: number; angle: number; aiming: boolean };
 
@@ -44,20 +43,16 @@ export async function pointerFor(page: Page, touch: boolean, x: number, y: numbe
 }
 
 export async function sampleRoad(page: Page, y: number, x = 160) {
-  await shoot(page);
   return page.evaluate(
-    ({ x, y }) => {
-      const shot = window.shot,
-        canvas = window.game.canvas,
-        density = shot.width / canvas.clientWidth,
-        scale = Math.max(shot.width / 320, shot.height / ((320 * canvas.height) / canvas.width)),
-        [left, top] = getComputedStyle(canvas).objectPosition.split(" ").map(parseFloat);
-
-      return Array.from({ length: 17 }, (_, i) => {
-        const col = Math.floor((x + 0.5) * scale + left * density),
-          row = Math.floor((y + i - 8 + 0.5) * scale + top * density);
-        return shot.data[(row * shot.width + col) * 4];
-      });
+    async ({ x, y }) => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const layer = window.game.textures.get("comic-szene") as import("phaser").Textures.CanvasTexture;
+      const scale = layer.canvas.width / 320;
+      const col = Math.floor((x + 0.5) * scale);
+      return Array.from(
+        { length: 17 },
+        (_, i) => layer.context.getImageData(col, Math.floor((y + i - 8 + 0.5) * scale), 1, 1).data[0],
+      );
     },
     { x, y: y + APRON },
   );

@@ -4,9 +4,18 @@ import type Phaser from "phaser";
 
 const MAX_PULL = 90,
   DEAD_ZONE = 3;
+export function fullPullPixels(width: number, height: number) {
+  return Math.min((width * MAX_PULL) / WIDTH, height * 0.46);
+}
+
 export function pullAim(canvas: HTMLCanvasElement, dx: number, dy: number) {
-  const scale = WIDTH / canvas.getBoundingClientRect().width;
-  const length = Math.min(Math.hypot(dx, dy) * scale, MAX_PULL);
+  const scale = WIDTH / canvas.clientWidth;
+  const full = fullPullPixels(canvas.clientWidth, canvas.clientHeight) * scale;
+  const pull = Math.min(Math.hypot(dx, dy) * scale, full);
+  // Only compress the strongest part of a pull when the short screen side runs out.
+  const knee = Math.min(60, full * 0.8);
+  const extra = Math.max(0, (pull - knee) / (full - knee));
+  const length = pull + (MAX_PULL - full) * extra * extra;
   return { angle: Math.atan2(dy, dx), power: Math.max(0, (length - DEAD_ZONE) / (MAX_PULL - DEAD_ZONE)) };
 }
 
