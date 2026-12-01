@@ -6,7 +6,7 @@ Stefan baut allein und arbeitet täglich mit Coding-Agenten. Gespielt wird im Br
 
 ## Vier Welten im Kaputt Country Club
 
-Der Club bekommt vier eigene Weltkarten mit jeweils fünf Bahnen. Die zwanzig Haltepunkte, Bahnnamen und Routenideen stehen im [Weltatlas](welten.json). Auf der Bahntafel öffnet **Welten** die Karten. Acht Bahnen sind spielbar. Die Wüste hat fünf Höfe, Dschungel, Eis und Stadt jeweils eine Einstiegsbahn. Die übrigen zwölf Halte zeigen ihren Entwurf.
+Unter **Welten** öffnet die Bahntafel vier Karten mit je fünf Halten. Sechzehn Bahnen sind spielbar. Wüste, Dschungel und Packeis haben jeweils fünf Kurse, in der Stadt ist der Hinterhof geöffnet. Die vier übrigen Stadthalte zeigen ihre Entwürfe für Quest 22. Der [Weltatlas](welten.json) enthält alle Namen und Routen.
 
 | Welt                           | Kleine Reaktion                                                                                 | Großer Eingriff und Ausweichroute                                                                                                                                          |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -17,11 +17,11 @@ Der Club bekommt vier eigene Weltkarten mit jeweils fünf Bahnen. Die zwanzig Ha
 
 Die Tiere reagieren auf Annäherung und verschwinden vom Fahrweg. Bei einer Kettenreaktion bewegen sich zuerst der getroffene Gegenstand und dann das große Bauteil. Der neue Fahrweg bleibt bis zum Neustart offen.
 
-## Ziel der nächsten spielbaren Fassung
+## Die Dreier-Clubrunde in der Wüste
 
 Vom „Kaputt Country Club“ aus lässt sich eine Runde auf drei handgebauten Wüstenbahnen spielen. Jede Bahn führt zu einer anderen Entscheidung. Auf dem **Übungshof** wählt man zwischen direktem Parken und einem Umweg über ein Abräumziel. Im **Prallhof** führt ein sicherer Weg um ein festes Wrack herum, eine kürzere Linie über die Leitplanke. Am **Verladeplatz** kann ein kleiner Treffer eine große Rampe freigeben. Die Abholung beendet jede Bahn, unabhängig von der Zahl der Schnipper.
 
-Die drei Bahnen und die folgende Wertung sind der vorgeschlagene Zuschnitt. Je Bahn gibt es einen Stern für die Abholung, einen für das Erreichen einer bahneigenen Richtzahl und einen für einen freiwilligen Auftrag. Ein erfüllter Auftrag zählt bei der Abholung. Bereits verdiente Sterne dürfen aus verschiedenen Runden stammen. So bleibt ein Umweg reizvoll, auch wenn man die direkte Linie schon beherrscht. Die Richtzahlen werden auf den fertigen Bahnen erspielt. Alle drei Bahnen sollen ohne Sterneschranke zugänglich sein.
+Je Bahn gibt es einen Stern für die Abholung, einen für das Erreichen einer bahneigenen Richtzahl und einen für einen freiwilligen Auftrag. Ein erfüllter Auftrag zählt bei der Abholung. Bereits verdiente Sterne dürfen aus verschiedenen Runden stammen. So bleibt ein Umweg reizvoll, auch wenn man die direkte Linie schon beherrscht. Die Richtzahlen werden auf den fertigen Bahnen erspielt. Die drei Clubbahnen sind frei zugänglich.
 
 Die Bahnen verwenden den Wüstencomic aus der Bergehof-Studie. Die orthografische Kamera blickt schräg auf echte 3D-Modelle. Die Fahrphysik arbeitet auf der Bodenebene. Beim Zielen weist die sichtbare Wagenfront entlang der geplanten Spur.
 
