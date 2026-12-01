@@ -65,7 +65,6 @@ class Yard extends Phaser.Scene {
     this.setBackdrop = yardBackdrop(this);
     this.tracks = new SandTracks(this);
     this.zone = new PickupZone(this);
-    this.zone.paint.setVisible(false);
     const clang = () => this.audio.hit("blech", 0.78);
     this.target = new ScrapHeap(
       this,
@@ -129,6 +128,7 @@ class Yard extends Phaser.Scene {
     this.target.place(course.target, baseline);
     this.car.setPosition(course.start[0], baseline + course.start[1]);
     this.note.textContent = this.jump.place(this.car, course, this.objects, height);
+    this.events.emit("bahnstart", course);
   }
 
   private begin = (e: PointerEvent) => {

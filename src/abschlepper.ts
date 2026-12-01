@@ -68,7 +68,7 @@ export class PickupZone {
   readonly cable: Phaser.GameObjects.Rectangle;
 
   constructor(scene: Phaser.Scene) {
-    this.paint = scene.add.graphics().setDepth(-0.5);
+    this.paint = scene.add.graphics().setDepth(-0.5).setVisible(false);
     // Flat yellow stencil: the sand shows through between the four corner strokes and the P.
 
     this.paint.fillStyle(0xffde55);

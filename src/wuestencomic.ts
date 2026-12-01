@@ -1,3 +1,4 @@
+import { Tierleben } from "./tierleben";
 import { rampImage } from "./rampenbild";
 import type { Buskeil } from "./buskeil";
 import { type Blechspuren, groundAngle } from "./blechspuren";
@@ -18,9 +19,9 @@ const scrapModels: Record<string, string> = {
   "schrott-auftragsschild": "sign",
 };
 
-function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone) {
+function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone, wildlife: Model) {
   const car = wear.car;
-  const models: Model[] = [];
+  const models: Model[] = [wildlife];
   for (const heap of heaps) {
     heap.dust.forEachAlive((p) => {
       models.push({
@@ -126,6 +127,13 @@ function worldView(
   };
 }
 
+function sceneMeshes(scene: Phaser.Scene) {
+  const keys = ["comic-modelle", "biom-modelle", "comic-blech", "wildtiere"];
+  const libraries = keys.map((key) => scene.cache.binary.get(key) as ArrayBuffer | undefined);
+  const ready = libraries.filter((lib): lib is ArrayBuffer => lib !== undefined && lib !== null);
+  return ready.length === keys.length ? ready : undefined;
+}
+
 export function mountComic(
   wear: Blechspuren,
   heaps: ScrapHeap[],
@@ -135,18 +143,20 @@ export function mountComic(
 ) {
   const car = wear.car,
     scene = car.scene;
+  const wildlife = new Tierleben(car);
+  wildlife.place(yard.course());
   const fallbackLatch = rampImage(scene, yard.latch);
-  const renderer = new ComicRenderer(),
-    data = scene.cache.binary.get("comic-modelle") as ArrayBuffer,
-    biomes = scene.cache.binary.get("biom-modelle") as ArrayBuffer,
-    metal = scene.cache.binary.get("comic-blech") as ArrayBuffer;
+  const renderer = new ComicRenderer();
+  const libraries = sceneMeshes(scene);
   scene.game.canvas.dataset.renderer = "canvas";
-  if (!renderer.gl || !data || !biomes || !metal) return;
-  const world = worldView(scene, renderer, () => movingModels(wear, heaps, zone), tracks, yard);
+  if (!renderer.gl || !libraries) return;
+  const actors = () => movingModels(wear, heaps, zone, wildlife.model);
+  const world = worldView(scene, renderer, actors, tracks, yard);
   const originals = [
     scene.children.getByName("sand") as Phaser.GameObjects.Image,
 
     fallbackLatch,
+    wildlife.fallback,
     car,
     zone.truck,
     wear.bar,
@@ -168,7 +178,7 @@ export function mountComic(
     enabled(false);
   }
   function restore() {
-    renderer.load(data, biomes, metal);
+    renderer.load(...libraries!);
     world.invalidate();
     enabled(true);
     scene.events.on("prerender", world.draw);
