@@ -75,8 +75,16 @@ function paint(scene: Phaser.Scene, key: string, rows: string[]) {
   texture.refresh();
 }
 
+// Project the swept car rectangle onto its longitudinal and transverse axes.
+function touches(along: number, across: number, distance: number, radius: number) {
+  const endGap = Math.max(0, -12 - along, along - distance - 12);
+  const sideGap = Math.max(0, Math.abs(across) - 6);
+  return endGap * endGap + sideGap * sideGap <= radius * radius;
+}
+
 export class ScrapHeap {
   private broken = false;
+  private readonly touched = new Set<Phaser.GameObjects.Image>();
   private readonly heap: Phaser.GameObjects.Container;
   private readonly bits: Phaser.GameObjects.Image[];
   private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -106,19 +114,53 @@ export class ScrapHeap {
     this.heap.y = height * 0.6;
   }
 
+  beginPass() {
+    this.touched.clear();
+  }
+
   cross(x: number, y: number, dx: number, dy: number, distance: number) {
-    if (this.broken || distance <= 0) return;
+    if (distance <= 0) return;
     const rx = this.heap.x - x,
       ry = this.heap.y - y;
-    // Sweep the car's footprint over this straight leg; a long frame may cross the whole heap.
-    const along = rx * dx + ry * dy,
-      across = Math.abs(rx * dy - ry * dx);
-    const gapX = Math.max(0, -12 - along, along - distance - 12);
-    const gapY = Math.max(0, across - 6);
-    if (gapX * gapX + gapY * gapY > 7 * 7) return;
+    if (this.broken) {
+      for (const bit of this.bits) {
+        if (this.touched.has(bit)) continue;
+        const bx = rx + bit.x,
+          by = ry + bit.y;
+        const across = by * dx - bx * dy;
+        if (touches(bx * dx + by * dy, across, distance, bit.width * 0.4)) {
+          this.touched.add(bit);
+          this.nudge(bit, dx, dy, across);
+        }
+      }
+    } else if (touches(rx * dx + ry * dy, ry * dx - rx * dy, distance, 7)) {
+      this.scatter(dx, dy);
+    }
+  }
+
+  private nudge(bit: Phaser.GameObjects.Image, dx: number, dy: number, across: number) {
+    const offset = Math.max(-1, Math.min(1, across / 8));
+    const forward = 9 - 7 * Math.abs(offset),
+      side = 6 * offset;
+    const { tweens, scale } = this.heap.scene;
+    const x = this.heap.x + bit.x + dx * forward - dy * side;
+    const y = this.heap.y + bit.y + dy * forward + dx * side;
+    tweens.killTweensOf(bit);
+    tweens.add({
+      targets: bit,
+      x: Math.max(5, Math.min(scale.width - 5, x)) - this.heap.x,
+      y: Math.max(15, Math.min(scale.height - 5, y)) - this.heap.y,
+      angle: bit.angle + (Math.sign(offset) || 1) * (18 + 15 * Math.abs(offset)),
+      duration: 190,
+      ease: "Cubic.Out",
+    });
+  }
+
+  private scatter(dx: number, dy: number) {
     this.broken = true;
     this.dust.emitParticleAt(this.heap.x, this.heap.y, 12);
     this.bits.forEach((bit, i) => {
+      this.touched.add(bit);
       const forward = 13 + 4 * i,
         side = (i % 2 === 0 ? -1 : 1) * (8 + 2 * i);
       this.heap.scene.tweens.add({

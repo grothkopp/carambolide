@@ -30,7 +30,7 @@ function pieces(page: Page): Promise<number[][]> {
   );
 }
 
-test("Blech fliegt beim ersten Treffer auseinander, bleibt liegen und verändert den Schnipper nicht", async ({
+test("Blech zerfällt, reagiert auf Streif- und Volltreffer und lässt den Wagen frei rollen", async ({
   page,
 }, info) => {
   await openYard(page);
@@ -51,7 +51,20 @@ test("Blech fliegt beim ersten Treffer auseinander, bleibt liegen und verändert
   ).toBeGreaterThanOrEqual(3);
   await page.screenshot({ path: info.outputPath("schrott-nachher.png") });
   await flick(page, -36, 0);
-  expect(await pieces(page)).toEqual(scattered);
+  const grazed = await pieces(page);
+  const [door] = grazed;
+  expect(door[1]).toBeLessThan(scattered[0][1] - 2);
+  expect(Math.abs(door[0] - scattered[0][0])).toBeLessThan(scattered[0][1] - door[1]);
+  expect(grazed.slice(1)).toEqual(scattered.slice(1));
+  await flick(page, 0, -16);
+  await flick(page, 36, 0);
+  const [pushed] = await pieces(page);
+  const forward = pushed[0] - door[0];
+  expect(forward).toBeGreaterThan(4);
+  expect(forward).toBeLessThan(13);
+  expect(Math.abs(pushed[1] - door[1])).toBeLessThan(forward / 2);
+  expect(pushed[2]).not.toBe(door[2]);
+  await page.screenshot({ path: info.outputPath("schrott-angestossen.png") });
   await openYard(page);
   await flick(page, 0, -23);
   const clearStart = await position(page);

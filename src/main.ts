@@ -111,6 +111,7 @@ class Yard extends Phaser.Scene {
       this.lieY = this.car.y;
       this.counter.textContent = String(++this.strokes);
       this.note.textContent = "";
+      this.scrap.beginPass();
       this.tracks.beginShot(this.car);
     }
     this.pointer = null;
@@ -168,6 +169,7 @@ class Yard extends Phaser.Scene {
     const impactSpeed = Math.sqrt(Math.max(0, this.speed * this.speed - 2 * DRAG * step));
     const timeToRail = (2 * step) / (this.speed + impactSpeed);
     this.speed = impactSpeed * REBOUND;
+    this.scrap.beginPass();
     this.tracks.rebound(this.car, Math.atan2(-dy, dx));
     return remaining - timeToRail;
   }
