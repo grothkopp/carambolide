@@ -47,8 +47,9 @@ export async function sampleRoad(page: Page, y: number, x = 160) {
     async ({ x, y }) => {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const layer = window.game.textures.get("comic-szene") as import("phaser").Textures.CanvasTexture;
-      const scale = layer.canvas.width / 320;
-      const col = Math.floor((x + 0.5) * scale);
+      const scale = window.game.canvas.width / 320;
+      const inset = (layer.canvas.width - window.game.canvas.width) / 2;
+      const col = inset + Math.floor((x + 0.5) * scale);
       return Array.from(
         { length: 17 },
         (_, i) => layer.context.getImageData(col, Math.floor((y + i - 8 + 0.5) * scale), 1, 1).data[0],

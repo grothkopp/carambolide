@@ -64,6 +64,13 @@ function phase(time: number, from: number, to: number) {
 
 export class PickupZone {
   private pickup?: Phaser.Tweens.Tween;
+  // Once loaded, let the rig leave the camera behind at the loading position.
+  private dockX = Infinity;
+
+  cameraX(carX: number) {
+    return Math.min(carX, this.dockX);
+  }
+
   readonly paint: Phaser.GameObjects.Graphics;
   readonly truck: Phaser.GameObjects.Image;
   readonly cable: Phaser.GameObjects.Rectangle;
@@ -96,6 +103,7 @@ export class PickupZone {
   }
 
   cancelPickup() {
+    this.dockX = Infinity;
     this.pickup?.stop();
     this.pickup = undefined;
     this.truck.setVisible(false);
@@ -106,6 +114,7 @@ export class PickupZone {
     const start = car.x,
       dock = start + 38,
       outside = WIDTH + RAND + this.truck.displayWidth / 2;
+    this.dockX = dock;
     const offsetY = car.y - this.paint.y,
       angle = car.rotation;
     this.truck.setPosition(outside, car.y).setVisible(true);

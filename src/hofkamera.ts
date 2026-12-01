@@ -1,5 +1,6 @@
 import { fullPullPixels } from "./zugpfeil";
 import type Phaser from "phaser";
+import type { PickupZone } from "./abschlepper";
 import { APRON, BOTTOM, DETAIL, RAND, UMLAND, WIDTH, fieldHeight } from "./bildraum";
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -35,11 +36,11 @@ export class Hofkamera {
   private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private readonly scene: Phaser.Scene;
   private readonly car: Phaser.GameObjects.Container;
-  private readonly park: Phaser.GameObjects.Graphics;
-  constructor(scene: Phaser.Scene, car: Phaser.GameObjects.Container, park: Phaser.GameObjects.Graphics) {
+  private readonly zone: PickupZone;
+  constructor(scene: Phaser.Scene, car: Phaser.GameObjects.Container, zone: PickupZone) {
     this.scene = scene;
     this.car = car;
-    this.park = park;
+    this.zone = zone;
     const canvas = scene.game.canvas;
     const measure = () => {
       this.screenW = canvas.clientWidth;
@@ -147,8 +148,9 @@ export class Hofkamera {
     const baseW = this.screenW / fit,
       baseH = this.screenH / fit;
     const t = this.progress();
-    const cx = clamp(this.park.x + (this.car.x - this.park.x) * t, 0, WIDTH);
-    const cy = this.park.y + (this.car.y - this.park.y) * t + APRON;
+    const park = this.zone.paint;
+    const cx = clamp(park.x + (this.zone.cameraX(this.car.x) - park.x) * t, 0, WIDTH);
+    const cy = park.y + (this.car.y - park.y) * t + APRON;
     this.shotFrame(delta);
     const marginPx = fullPullPixels(this.screenW, this.screenH) + Math.min(10, this.screenH * 0.025);
     const fraction = marginPx / this.screenW;
@@ -172,7 +174,7 @@ export class Hofkamera {
     const left = crop(cx, WIDTH, baseW),
       top = crop(cy, world, baseH);
     this.project(zoom, left, top, fit);
-    this.showMarker((this.park.x - this.x) * fit * zoom, (this.park.y - this.y) * fit * zoom);
+    this.showMarker((park.x - this.x) * fit * zoom, (park.y - this.y) * fit * zoom);
   }
 
   private project(zoom: number, left: number, top: number, fit: number) {

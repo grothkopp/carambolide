@@ -122,7 +122,8 @@ for (const renderer of ["comic-webgl", "canvas"]) {
         const pixels = await page.evaluate(`(() => {
         const s=window.game.scene.getScenes(true)[0], layer=s.textures.get("comic-szene");
         const scale=s.game.canvas.width/320;
-        const row=layer.context.getImageData(324*scale, Math.round((s.car.y-13)*scale), 22*scale, 25*scale);
+        const inset=(layer.canvas.width-s.game.canvas.width)/2;
+        const row=layer.context.getImageData(inset+324*scale, Math.round((s.car.y-13)*scale), 22*scale, 25*scale);
         return row.data.filter((v,i)=>i%4===3 && v>150).length;
       })()`);
         expect(pixels).toBeGreaterThan(40);
@@ -137,3 +138,27 @@ for (const renderer of ["comic-webgl", "canvas"]) {
     },
   );
 }
+
+test("Beim Abfahren bewegt sich der Wagen auf der Ladefläche auch im Bildschirmbild", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/examples/restwert/?bahn=hof");
+  await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "comic-webgl");
+  const distance = await page.evaluate<number>(`(async () => {
+    const s=window.game.scene.getScenes(true)[0], {car, zone}=s;
+    car.setPosition(zone.paint.x,zone.paint.y);
+    s.settle();
+    let loaded, screenX;
+    return new Promise(resolve => {
+      const sample=() => {
+        if (!zone.pickup || zone.pickup.progress < .7) return;
+        const x=(car.x-s.view.x)*s.game.canvas.clientWidth/s.view.width;
+        if (loaded===undefined) {loaded=car.x; screenX=x;}
+        if (car.x-loaded < 12) return;
+        s.events.off("postupdate",sample);
+        resolve(x-screenX);
+      };
+      s.events.on("postupdate",sample);
+    });
+  })()`);
+  expect(distance).toBeGreaterThan(12);
+});

@@ -87,7 +87,7 @@ class Yard extends Phaser.Scene {
     this.wear = new Blechspuren(this.car);
     this.arrow = this.add.graphics().setDepth(4).setName("zugpfeil").setVisible(false);
     this.placeCourse();
-    this.view = new Hofkamera(this, this.car, this.zone.paint);
+    this.view = new Hofkamera(this, this.car, this.zone);
     this.selection.show();
     mountComic(this.wear, this.heaps, this.zone, this.tracks, {
       course: () => this.selection.course,

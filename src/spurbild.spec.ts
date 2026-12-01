@@ -8,11 +8,12 @@ function roadPatch(page: Page, y: number) {
     ({ y, width }) => {
       const source = (window.game.textures.get("comic-szene") as import("phaser").Textures.CanvasTexture)
         .canvas;
-      const scale = source.width / width;
+      const scale = window.game.canvas.width / width;
+      const inset = (source.width - window.game.canvas.width) / 2;
       const cut = document.createElement("canvas");
       cut.width = 52 * scale;
       cut.height = 36 * scale;
-      cut.getContext("2d")!.drawImage(source, -123 * scale, -Math.round(y * scale));
+      cut.getContext("2d")!.drawImage(source, -inset - 123 * scale, -Math.round(y * scale));
       return cut.toDataURL();
     },
     { y: y + APRON - 26, width: WIDTH },

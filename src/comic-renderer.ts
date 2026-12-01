@@ -60,6 +60,7 @@ export class ComicRenderer {
     this.uniforms = Object.fromEntries(
       [
         "viewport",
+        "insetX",
         "origin",
         "size",
         "heading",
@@ -122,6 +123,19 @@ export class ComicRenderer {
     }
   }
 
+  private drawGround(ground: Model, width: number, insetX: number) {
+    const gl = this.gl!;
+    // Keep the baked panorama visible underneath models crossing either side of the court.
+    if (insetX > 0) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(insetX * DETAIL, 0, width * DETAIL, this.canvas.height);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    this.draw([ground], 4);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
   render(
     layer: CanvasRenderingContext2D,
     height: number,
@@ -144,6 +158,8 @@ export class ComicRenderer {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tracks.texture.canvas);
       this.revision = tracks.revision;
     }
+    const insetX = (width - groundWidth) / 2;
+    gl.uniform1f(this.uniforms.insetX, insetX);
     gl.uniform2f(this.uniforms.viewport, width, h);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -162,17 +178,7 @@ export class ComicRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.shadow.map);
     gl.clearColor(0, 0, 0, ground && groundWidth === width ? 1 : 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    if (ground) {
-      // The panorama already supplies the ground beyond the yard. Only moving geometry belongs over it.
-      if (groundWidth < width) {
-        gl.enable(gl.SCISSOR_TEST);
-        gl.scissor(0, 0, groundWidth * DETAIL, this.canvas.height);
-        gl.clearColor(0, 0, 0, 1);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-      }
-      this.draw([ground], 4);
-      gl.disable(gl.SCISSOR_TEST);
-    }
+    if (ground) this.drawGround(ground, groundWidth, insetX);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1, 1);
     this.draw(models, 0);

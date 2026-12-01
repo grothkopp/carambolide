@@ -75,19 +75,17 @@ function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone, w
 }
 
 function makeLayer(scene: Phaser.Scene, key: string, depth: number) {
-  const texture = scene.textures.createCanvas(key, WIDTH * DETAIL, canvasHeight(fieldHeight(scene)))!;
+  const width = (WIDTH + 2 * RAND) * DETAIL;
+  const texture = scene.textures.createCanvas(key, width, canvasHeight(fieldHeight(scene)))!;
   const image = scene.add
-    .image(0, -APRON, key)
+    .image(-RAND, -APRON, key)
     .setOrigin(0)
     .setDepth(depth)
     .setScale(1 / DETAIL);
-  function resize(height: number, pickup: boolean) {
-    const w = (WIDTH + (pickup ? RAND : 0)) * DETAIL;
-    const h = canvasHeight(height);
-    if (texture.canvas.width === w && texture.canvas.height === h) return;
-    texture.setSize(w, h);
+  function resize(height: number) {
+    texture.setSize(width, canvasHeight(height));
     image.setTexture(texture.key).setOrigin(0);
-    // Each frame replaces the last truck silhouette on the transparent outskirts.
+    // Replace the previous frame, including vehicle pixels on the transparent outskirts.
     texture.context.globalCompositeOperation = "copy";
   }
   return { texture, image, resize };
@@ -119,16 +117,13 @@ function worldView(
     const course = yard.course();
     const { bus, deck } = yard.latch;
     if (h !== oldHeight || course !== oldCourse) {
+      world.resize(h);
       oldCourse = course;
       fixed = scenery(h, fixtures(h, course), course).filter((o) => !bus || o.mesh !== "bus");
       oldHeight = h;
       previous = "";
     }
     const actors = collect();
-    world.resize(
-      h,
-      actors.some((model) => model.mesh === "tow"),
-    );
     if (yard.ferry.model.size) actors.push(yard.ferry.model);
     if (yard.ship.bow) actors.push(yard.ship.bow, yard.ship.line);
     if (bus && deck) actors.push(bus, deck);
