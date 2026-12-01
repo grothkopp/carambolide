@@ -1,4 +1,4 @@
-import { Bahnwahl, loadCourts } from "./bahnwahl";
+import { Bahnwahl, loadCourts, yardBackdrop } from "./bahnwahl";
 import { Hofkamera } from "./hofkamera";
 import { travel } from "./fahrweg";
 import { fixtures, type Fixture } from "./hofplan";
@@ -12,6 +12,7 @@ import { makeArt } from "./art";
 import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
 import { drawPowerArrow } from "./zugpfeil";
+import { bindPan } from "./kartenblick";
 import { bindMenu } from "./menue";
 import { ScrapHeap } from "./schrott";
 
@@ -42,7 +43,7 @@ class Yard extends Phaser.Scene {
   private readonly replay = document.querySelector<HTMLButtonElement>("#replay")!;
   private lieX = 0;
   private lieY = 0;
-  private yardArt!: Phaser.GameObjects.Image;
+  private setBackdrop!: ReturnType<typeof yardBackdrop>;
   private readonly counter = document.querySelector<HTMLElement>("#strokes")!;
   private readonly note = document.querySelector<HTMLElement>("#shot-note")!;
   private pointer: number | null = null;
@@ -63,12 +64,7 @@ class Yard extends Phaser.Scene {
     this.cameras.main.setOrigin(0, 0).setZoom(DETAIL).setScroll(0, -APRON);
     this.audio = new YardAudio(this);
     makeArt(this);
-    this.yardArt = this.add
-      .image(0, -APRON, "hof" + fieldHeight(this))
-      .setOrigin(0)
-      .setScale(0.5)
-      .setDepth(-1)
-      .setName("sand");
+    this.setBackdrop = yardBackdrop(this);
     this.tracks = new SandTracks(this);
     this.zone = new PickupZone(this);
     this.zone.paint.setVisible(false);
@@ -89,6 +85,7 @@ class Yard extends Phaser.Scene {
     this.selection.show();
     mountComic(this.car, this.heaps, this.zone, this.tracks, () => this.selection.course);
     const canvas = this.game.canvas;
+    const unbindPan = bindPan(canvas, (dx, dy) => this.view.pan(dx, dy), this.abort);
     const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
     const unbindCourses = this.selection.bind(this.restart);
     document.querySelector<HTMLElement>("#ladebild")!.hidden = true;
@@ -101,6 +98,7 @@ class Yard extends Phaser.Scene {
     window.addEventListener("blur", this.abort);
     portrait.addEventListener("change", this.resizeField);
     this.events.once("shutdown", () => {
+      unbindPan();
       unbindMenu();
       unbindCourses();
       this.replay.removeEventListener("click", this.restart);
@@ -126,7 +124,7 @@ class Yard extends Phaser.Scene {
       baseline = height * 0.6,
       course = this.selection.course;
     this.objects = fixtures(height, course);
-    this.yardArt.setTexture(this.selection.courseId + height);
+    this.setBackdrop(this.selection.courseId, height);
     this.zone.place(course.park, baseline);
     this.heaps[0].place(course.scrap, baseline);
     this.target.place(course.target, baseline);
@@ -149,6 +147,7 @@ class Yard extends Phaser.Scene {
     const dy = ((this.startY - e.clientY) * WIDTH) / bounds.width;
     const length = Math.min(Math.hypot(dx, dy), MAX_PULL);
     const power = Math.max(0, (length - DEAD_ZONE) / (MAX_PULL - DEAD_ZONE));
+    this.view.aim(power);
     this.arrow.setVisible(power > 0);
     if (power === 0) {
       this.car.rotation = this.oldHeading;
@@ -156,7 +155,6 @@ class Yard extends Phaser.Scene {
     }
     const angle = Math.atan2(dy, dx);
     this.car.rotation = angle;
-    drawPowerArrow(this.arrow, this.car, power, this.view);
     return power;
   }
 
@@ -188,15 +186,18 @@ class Yard extends Phaser.Scene {
 
   private abort = () => {
     if (this.pointer === null) return;
+    this.view.aim(0);
     this.car.rotation = this.oldHeading;
     this.pointer = null;
     this.arrow.setVisible(false);
   };
 
   update(_time: number, delta: number) {
+    if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
     if (this.speed <= 0) return;
     let remaining = delta / 1000;
     while (this.speed > 0 && remaining > 0) remaining = this.roll(remaining);
+    this.view.power = this.speed / MAX_SPEED;
     this.audio.drive(this.speed / MAX_SPEED);
   }
 
@@ -224,6 +225,7 @@ class Yard extends Phaser.Scene {
     this.selection.closeResult();
     this.placeCourse();
     this.car.setRotation(0).setDepth(0);
+    this.view.survey();
     this.tracks.clear();
     this.job.textContent = this.jobHint;
     for (const heap of this.heaps) heap.reset();

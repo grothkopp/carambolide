@@ -1,9 +1,9 @@
 import type Phaser from "phaser";
-import { APRON, BOTTOM, WIDTH, fieldHeight } from "./bildraum";
+import { APRON, BOTTOM, DETAIL, RAND, UMLAND, WIDTH, fieldHeight } from "./bildraum";
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 function crop(center: number, world: number, visible: number) {
-  const room = Math.max(0, world - visible);
+  const room = world - visible;
   return room < 4 ? room / 2 : clamp(center - visible / 2, 0, room);
 }
 
@@ -12,62 +12,142 @@ export class Hofkamera {
   y = -APRON;
   width = WIDTH;
   height = 0;
+  private screenW = 0;
+  private screenH = 0;
+  private since = 0;
+  private leftPx = NaN;
+  private topPx = NaN;
+  private markerX = NaN;
+  private markerY = NaN;
+  power = 0;
+  private spread = 0;
+  private look?: { x: number; y: number };
+  private returning = false;
+  private readonly marker = document.querySelector<HTMLElement>("#parkzeiger")!;
+  private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  private readonly scene: Phaser.Scene;
+  private readonly car: Phaser.GameObjects.Container;
+  private readonly park: Phaser.GameObjects.Graphics;
   constructor(scene: Phaser.Scene, car: Phaser.GameObjects.Container, park: Phaser.GameObjects.Graphics) {
-    const canvas = scene.game.canvas,
-      marker = document.querySelector<HTMLElement>("#parkzeiger")!;
-    let width = 0,
-      height = 0,
-      oldX = NaN,
-      oldY = NaN,
-      oldWorld = 0,
-      oldParkX = 0,
-      oldParkY = 0;
-    function measure() {
-      width = canvas.clientWidth;
-      height = canvas.clientHeight;
-      oldX = NaN;
-    }
+    this.scene = scene;
+    this.car = car;
+    this.park = park;
+    const canvas = scene.game.canvas;
+    const measure = () => {
+      this.screenW = canvas.clientWidth;
+      this.screenH = canvas.clientHeight;
+      this.markerX = NaN;
+      this.update();
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(canvas);
+    this.survey();
     measure();
-    const update = () => {
-      const world = fieldHeight(scene) + APRON + BOTTOM;
-      if (!width || !height) return;
-      if (
-        car.x === oldX &&
-        car.y === oldY &&
-        world === oldWorld &&
-        park.x === oldParkX &&
-        park.y === oldParkY
-      )
-        return;
-      oldX = car.x;
-      oldY = car.y;
-      oldWorld = world;
-      oldParkX = park.x;
-      oldParkY = park.y;
-      const scale = Math.max(width / WIDTH, height / world);
-      this.width = width / scale;
-      this.height = height / scale;
-      this.x = crop(car.x, WIDTH, this.width);
-      this.y = crop(car.y + APRON, world, this.height) - APRON;
-      const px = (park.x - this.x) * scale,
-        py = (park.y - this.y) * scale;
-      const position = `${(-this.x * scale).toFixed(2)}px ${(-(this.y + APRON) * scale).toFixed(2)}px`;
-      canvas.style.objectPosition = position;
-      marker.hidden = px >= 12 && px <= width - 12 && py >= 12 && py <= height - 12;
-      if (marker.hidden) return;
-      const mx = clamp(px, 25, width - 25),
-        my = clamp(py, 74, height - 72);
-      marker.style.left = mx + "px";
-      marker.style.top = my + "px";
-      marker.style.setProperty("--richtung", Math.atan2(py - my, px - mx) + "rad");
-    };
-    update();
-    scene.events.on("postupdate", update);
+    scene.events.on("postupdate", this.update, this);
     scene.events.once("shutdown", () => {
       observer.disconnect();
-      scene.events.off("postupdate", update);
+      scene.events.off("postupdate", this.update, this);
     });
+  }
+
+  survey() {
+    this.look = undefined;
+    this.since = performance.now();
+    this.power = this.spread = 0;
+    this.update();
+  }
+
+  aim(power: number) {
+    this.power = power;
+    if (power <= 0) return;
+    if (this.progress() < 1) this.look = { x: this.x, y: this.y };
+    this.since = -Infinity;
+    this.returning = true;
+  }
+
+  pan(dx: number, dy: number) {
+    if (!this.screenW) return;
+    this.since = -Infinity;
+    this.returning = false;
+    const units = this.width / this.screenW;
+    const world = fieldHeight(this.scene) + APRON + BOTTOM;
+    const x = clamp(this.x - dx * units, -RAND, WIDTH + RAND - this.width);
+    const y = clamp(this.y - dy * units, -APRON - UMLAND, world - APRON + UMLAND - this.height);
+    this.look = { x, y };
+    this.update(0, 0);
+  }
+
+  private focus(x: number, y: number, delta: number) {
+    const look = this.look;
+    if (look && this.returning) {
+      const blend = this.reduced.matches ? 1 : 1 - Math.exp(-delta / 125);
+      look.x += (x - look.x) * blend;
+      look.y += (y - look.y) * blend;
+      if (Math.hypot(x - look.x, y - look.y) < 0.1) this.look = undefined;
+    }
+    this.x = this.look?.x ?? x;
+    this.y = this.look?.y ?? y;
+  }
+
+  private progress() {
+    if (this.reduced.matches) return 1;
+    const t = clamp((performance.now() - this.since - 420) / 2300, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  private update(_time = 0, delta = 16) {
+    if (!this.screenW || !this.screenH) return;
+    const world = fieldHeight(this.scene) + APRON + BOTTOM;
+    const fit = Math.max(this.screenW / WIDTH, this.screenH / world);
+    const baseW = this.screenW / fit,
+      baseH = this.screenH / fit;
+    const t = this.progress();
+    // Short putts keep their close view. The open view fits the entire width or the available desert.
+    const desired = this.power * this.power * (3 - 2 * this.power);
+    const blend = this.reduced.matches ? 1 : 1 - Math.exp(-delta / 85);
+    this.spread += (desired - this.spread) * blend;
+    if (Math.abs(desired - this.spread) < 0.001) this.spread = desired;
+    const openWidth = Math.min(WIDTH, ((world + 2 * UMLAND) * this.screenW) / this.screenH);
+    this.width = baseW + (openWidth - baseW < 4 ? 0 : (openWidth - baseW) * this.spread);
+    this.height = (this.width * this.screenH) / this.screenW;
+    const zoom = baseW / this.width;
+    const lead = (this.width - baseW) * 0.32;
+    const cx = this.park.x + (this.car.x - this.park.x) * t + Math.cos(this.car.rotation) * lead;
+    const cy = this.park.y + (this.car.y - this.park.y) * t + Math.sin(this.car.rotation) * lead + APRON;
+    this.focus(crop(cx, WIDTH, this.width), crop(cy, world, this.height) - APRON, delta);
+    this.x = clamp(this.x, -RAND, WIDTH + RAND - this.width);
+    this.y = clamp(this.y, -APRON - UMLAND, world - APRON + UMLAND - this.height);
+    const left = crop(cx, WIDTH, baseW),
+      top = crop(cy, world, baseH);
+    this.project(zoom, left, top, fit);
+    this.showMarker((this.park.x - this.x) * fit * zoom, (this.park.y - this.y) * fit * zoom);
+  }
+
+  private project(zoom: number, left: number, top: number, fit: number) {
+    const camera = this.scene.cameras.main;
+    if (camera.zoom !== DETAIL * zoom) camera.setZoom(DETAIL * zoom);
+    const sx = this.x - left / zoom,
+      sy = this.y - top / zoom;
+    if (sx !== camera.scrollX || sy !== camera.scrollY) camera.setScroll(sx, sy);
+    if (left * fit !== this.leftPx || top * fit !== this.topPx) {
+      this.leftPx = left * fit;
+      this.topPx = top * fit;
+      this.scene.game.canvas.style.objectPosition = `${(-this.leftPx).toFixed(2)}px ${(-this.topPx).toFixed(2)}px`;
+    }
+  }
+
+  private showMarker(px: number, py: number) {
+    if (px === this.markerX && py === this.markerY) return;
+    this.markerX = px;
+    this.markerY = py;
+    const marker = this.marker;
+    const outside = px < 12 || px > this.screenW - 12 || py < 12 || py > this.screenH - 12;
+    if (marker.hidden === outside) marker.hidden = !outside;
+    if (!outside) return;
+    const mx = clamp(px, 25, this.screenW - 25),
+      my = clamp(py, 74, this.screenH - 72);
+    marker.style.left = mx + "px";
+    marker.style.top = my + "px";
+    marker.style.setProperty("--richtung", Math.atan2(py - my, px - mx) + "rad");
   }
 }

@@ -1,0 +1,107 @@
+import { expect, test, type Page } from "@playwright/test";
+import { pointerFor, pose } from "./spieltest";
+
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+const view = (page: Page) =>
+  page.evaluate(`(() => {
+    const {view} = window.game.scene.getScenes(true)[0];
+    return { x: view.x, y: view.y, width: view.width, height: view.height };
+  })()`) as Promise<{ x: number; y: number; width: number; height: number }>;
+
+test("Vom Parkplatz zum Start, vom kurzen Putt zur ganzen Bahn", async ({ page }, info) => {
+  await page.goto("/examples/restwert/?bahn=prallhof");
+  const marker = page.locator("#parkzeiger");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
+  const goal = await view(page);
+  expect(goal.x + goal.width).toBeGreaterThan(266);
+  expect(goal.x).toBeGreaterThan(52);
+  await expect(marker).toBeHidden();
+  await page.screenshot({ path: info.outputPath("parkbucht.png") });
+  await expect.poll(async () => (await view(page)).x).toBeLessThan(3);
+  const close = await view(page);
+  await expect(marker).toBeVisible();
+  const car = await pose(page);
+  const point = await pointerFor(page, true, 250, 430);
+  await point("start");
+  await point("move", 238, 430);
+  await expect.poll(async () => (await view(page)).width).toBeGreaterThan(close.width);
+  expect((await view(page)).width).toBeLessThan(close.width * 1.05);
+  await page.screenshot({ path: info.outputPath("putt.png") });
+  await point("move", 186, 430);
+  await expect.poll(async () => (await view(page)).width).toBeGreaterThan(205);
+  expect((await view(page)).width).toBeLessThan(305);
+  await point("move", 135, 430);
+  await expect.poll(async () => (await view(page)).width).toBeGreaterThan(319);
+  await expect(marker).toBeHidden();
+  await page.screenshot({ path: info.outputPath("vollauszug.png") });
+  expect((await pose(page)).x).toBe(car.x);
+  await point("cancel");
+  await expect.poll(async () => (await view(page)).width).toBeCloseTo(close.width, 1);
+  await expect(page.locator("#strokes")).toHaveText("0");
+  await page.getByRole("button", { name: "Spielmenü" }).click();
+  await page.getByRole("button", { name: "Runde neu starten" }).click();
+  await expect(marker).toBeHidden();
+  await point("start");
+  await point("move", 184, 430);
+  await point("end");
+  await expect(page.locator("#strokes")).toHaveText("1");
+  await expect.poll(async () => (await pose(page)).x).toBeGreaterThan(car.x + 10);
+});
+
+test("Zwei Finger verschieben die Karte und der nächste Schnipper holt den Wagen weich zurück", async ({
+  page,
+}) => {
+  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.x < 3");
+  const home = await view(page);
+  const cdp = await page.context().newCDPSession(page);
+  const points = [
+    { x: 294, y: 450, id: 1 },
+    { x: 322, y: 490, id: 2 },
+  ];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: points.slice(0, 1) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: points });
+  for (const p of points) {
+    p.x -= 218;
+    p.y -= 70;
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: points });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  const far = await view(page);
+  expect(far.x).toBeGreaterThan(home.x + 55);
+  expect(far.y).toBeGreaterThan(home.y + 15);
+  await expect(page.locator("#strokes")).toHaveText("0");
+  const flick = await pointerFor(page, true, 211, 340);
+  await flick("start");
+  await flick("move", 199, 340);
+  expect((await view(page)).x).toBeGreaterThan(home.x + 6);
+  await expect.poll(async () => (await view(page)).x).toBeLessThan(home.x + 1);
+  await flick("end");
+  await expect(page.locator("#strokes")).toHaveText("1");
+});
+
+test("Auf dem Desktop erkunden Rechtsziehen, Umschalt-Linksziehen und Trackpad denselben Hof", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 600 });
+  await page.goto("/examples/restwert/?bahn=hof");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
+  const home = await view(page);
+  await page.mouse.move(450, 290);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(550, 210);
+  await page.mouse.up({ button: "right" });
+  const far = await view(page);
+  expect(far.x).toBeLessThan(home.x - 20);
+  expect(far.y).toBeGreaterThan(home.y + 15);
+  await page.keyboard.down("Shift");
+  await page.mouse.down();
+  await page.mouse.move(490, 210);
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  expect((await view(page)).x).toBeGreaterThan(far.x + 15);
+  await page.mouse.wheel(0, -180);
+  await expect.poll(async () => (await view(page)).y).toBeLessThan(home.y - 20);
+  await expect(page.locator("#strokes")).toHaveText("0");
+});

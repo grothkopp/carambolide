@@ -1,5 +1,7 @@
 import type Phaser from "phaser";
 
+export const RAND = 64;
+export const UMLAND = 320;
 export const WIDTH = 320;
 export const APRON = 9;
 export const BOTTOM = 9;

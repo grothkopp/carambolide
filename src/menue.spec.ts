@@ -22,7 +22,7 @@ test("Spielmenü startet während der Fahrt und der Abholung neu", async ({ page
 
   const box = (await page.locator("canvas").boundingBox())!;
   const x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
+    y = box.y + box.height * 0.75;
   const point = await pointerFor(page, true, x, y);
   async function flick(dx: number, dy: number) {
     await point("start");

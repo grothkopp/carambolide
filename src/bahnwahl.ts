@@ -1,3 +1,4 @@
+import { APRON, RAND, UMLAND, fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
 import bankWide from "./assets/prall-180.webp";
 import bankTall from "./assets/prall-240.webp";
@@ -7,10 +8,27 @@ import courses from "./bahnen.json";
 import { ClubBoard } from "./clubhaus";
 import { ClubScores, type CourseId } from "./bestmarke";
 export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
+  const outskirts = import.meta.glob<string>("./assets/umland-*.webp", { eager: true, import: "default" });
+  for (const [path, url] of Object.entries(outskirts)) loader.image(path.slice("./assets/".length, -5), url);
   loader.image("hof180", yardWide);
   loader.image("hof240", yardTall);
   loader.image("prallhof180", bankWide);
   loader.image("prallhof240", bankTall);
+}
+
+export function yardBackdrop(scene: Phaser.Scene) {
+  const ground = (x: number, y: number, key: string, depth: number) =>
+    scene.add
+      .image(x, y, key + fieldHeight(scene))
+      .setOrigin(0)
+      .setScale(0.5)
+      .setDepth(depth);
+  const outside = ground(-RAND, -APRON - UMLAND, "umland-hof", -2);
+  const yard = ground(0, -APRON, "hof", -1).setName("sand");
+  return (id: CourseId, height: number) => {
+    outside.setTexture("umland-" + id + height);
+    yard.setTexture(id + height);
+  };
 }
 
 export class Bahnwahl {

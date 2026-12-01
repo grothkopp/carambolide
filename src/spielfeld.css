@@ -178,6 +178,16 @@ summary span {
   padding: 7px 12px;
   font-size: 12px;
 }
+@media (pointer: coarse) {
+  .menu-actions small.hilfe-maus {
+    display: none;
+  }
+}
+@media (pointer: fine) {
+  .menu-actions small.hilfe-touch {
+    display: none;
+  }
+}
 .funk {
   position: absolute;
   left: var(--links);

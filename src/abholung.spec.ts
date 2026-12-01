@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { collectErrors, pointerFor, pose, sampleRoad } from "./spieltest";
 
+test.use({ reducedMotion: "reduce" });
+
 const truck = "window.game.scene.getScenes(true)[0].children.getByName('abschlepper')";
 
 async function watchPickup(page: Page, screenshot: string) {

@@ -1,4 +1,4 @@
-import { APRON, BOTTOM, DETAIL, WIDTH } from "./bildraum";
+import { APRON, BOTTOM, DETAIL } from "./bildraum";
 
 import { vertex, fragment, texture, shadowTarget } from "./hoflicht";
 import { TRACK_HEIGHT, type SandTracks } from "./fahrspuren";
@@ -116,10 +116,11 @@ export class ComicRenderer {
     ground: Model,
     tracks: SandTracks,
   ) {
+    const width = layer.canvas.width / DETAIL;
     const gl = this.gl!,
       h = height + APRON + BOTTOM;
-    if (this.canvas.width !== WIDTH * DETAIL || this.canvas.height !== h * DETAIL) {
-      this.canvas.width = WIDTH * DETAIL;
+    if (this.canvas.width !== width * DETAIL || this.canvas.height !== h * DETAIL) {
+      this.canvas.width = width * DETAIL;
       this.canvas.height = h * DETAIL;
     }
     gl.activeTexture(gl.TEXTURE1);
@@ -129,7 +130,7 @@ export class ComicRenderer {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tracks.texture.canvas);
       this.revision = tracks.revision;
     }
-    gl.uniform2f(this.uniforms.viewport, WIDTH, h);
+    gl.uniform2f(this.uniforms.viewport, width, h);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
