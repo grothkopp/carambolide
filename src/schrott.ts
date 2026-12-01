@@ -10,6 +10,7 @@ const palette: Record<string, string> = {
   "7": "#94a294",
   "8": "#b9baaa",
   "9": "#dbc59f",
+  X: "#ffdb70",
 };
 
 const parts = [
@@ -60,6 +61,31 @@ const parts = [
   },
 ];
 
+const markedParts = [
+  ...parts,
+  {
+    name: "auftragsschild",
+    x: 0,
+    y: -1,
+    angle: 0,
+    pixels: [
+      "..11111111111..",
+      ".1777777777771.",
+      "177222222222771",
+      "172XX22222XX271",
+      "1722XX222XX2271",
+      "17222XX2XX22271",
+      "172222XXX222271",
+      "17222XX2XX22271",
+      "1722XX222XX2271",
+      "172XX22222XX271",
+      "177222222222771",
+      ".1777777777771.",
+      "..11111111111..",
+    ],
+  },
+];
+
 function paint(scene: Phaser.Scene, key: string, rows: string[]) {
   if (scene.textures.exists(key)) return;
   const texture = scene.textures.createCanvas(key, Math.max(...rows.map((row) => row.length)), rows.length)!;
@@ -89,12 +115,22 @@ export class ScrapHeap {
   private readonly bits: Phaser.GameObjects.Image[];
   private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
 
+  private readonly pieces: typeof parts;
+  private readonly offsetY: number;
   private readonly onScatter: () => void;
 
-  constructor(scene: Phaser.Scene, onScatter: () => void) {
+  get cleared() {
+    return this.broken;
+  }
+
+  constructor(scene: Phaser.Scene, onScatter: () => void, marked = false) {
     this.onScatter = onScatter;
-    this.heap = scene.add.container(201, scene.scale.height * 0.6).setName("blechhaufen");
-    this.bits = parts.map((part) => {
+    this.pieces = marked ? markedParts : parts;
+    this.offsetY = marked ? 38 : 0;
+    this.heap = scene.add
+      .container(marked ? 168 : 201, scene.scale.height * 0.6 + this.offsetY)
+      .setName(marked ? "schrottziel" : "blechhaufen");
+    this.bits = this.pieces.map((part) => {
       const key = "schrott-" + part.name;
       paint(scene, key, part.pixels);
       const bit = scene.add.image(part.x, part.y, key).setAngle(part.angle);
@@ -114,7 +150,7 @@ export class ScrapHeap {
   }
 
   resize(height: number) {
-    this.heap.y = height * 0.6;
+    this.heap.y = height * 0.6 + this.offsetY;
   }
 
   reset() {
@@ -123,8 +159,11 @@ export class ScrapHeap {
     this.dust.killAll();
     this.bits.forEach((bit, i) => {
       this.heap.scene.tweens.killTweensOf(bit);
-      const part = parts[i];
-      bit.setPosition(part.x, part.y).setAngle(part.angle);
+      const part = this.pieces[i];
+      bit
+        .setTexture("schrott-" + part.name)
+        .setPosition(part.x, part.y)
+        .setAngle(part.angle);
     });
   }
 
@@ -176,6 +215,7 @@ export class ScrapHeap {
     this.dust.emitParticleAt(this.heap.x, this.heap.y, 12);
     this.bits.forEach((bit, i) => {
       this.touched.add(bit);
+      if (this.pieces[i].name === "auftragsschild") bit.setTexture("schrott-wellblech");
       const forward = 13 + 4 * i,
         side = (i % 2 === 0 ? -1 : 1) * (8 + 2 * i);
       this.heap.scene.tweens.add({

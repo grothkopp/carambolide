@@ -22,7 +22,10 @@ const fieldHeight = () => (portrait.matches ? 360 : 180);
 class Yard extends Phaser.Scene {
   private audio!: YardAudio;
   private car!: Phaser.GameObjects.Image;
-  private scrap!: ScrapHeap;
+  private heaps!: ScrapHeap[];
+  private target!: ScrapHeap;
+  private readonly job = document.querySelector<HTMLElement>("#auftrag")!;
+  private readonly jobHint = this.job.textContent;
   private tracks!: SandTracks;
   private arrow!: Phaser.GameObjects.Graphics;
   private speed = 0;
@@ -53,7 +56,16 @@ class Yard extends Phaser.Scene {
     this.outLine = this.add.image(0, this.scale.height - OUT_MARGIN, "auslinie").setOrigin(0);
     this.tracks = new SandTracks(this);
     this.zone = new PickupZone(this);
-    this.scrap = new ScrapHeap(this, () => this.audio.hit("blech", 0.78));
+    const clang = () => this.audio.hit("blech", 0.78);
+    this.target = new ScrapHeap(
+      this,
+      () => {
+        clang();
+        this.job.textContent = "X geräumt.";
+      },
+      true,
+    );
+    this.heaps = [new ScrapHeap(this, clang), this.target];
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
     this.arrow = this.add.graphics().setName("zugpfeil").setVisible(false);
     const canvas = this.game.canvas;
@@ -84,7 +96,7 @@ class Yard extends Phaser.Scene {
     if (this.strokes > 0 || this.scale.height === fieldHeight()) return;
     this.scale.setGameSize(WIDTH, fieldHeight());
     this.zone.resize(this.scale.height);
-    this.scrap.resize(this.scale.height);
+    for (const heap of this.heaps) heap.resize(this.scale.height);
     this.outLine.y = this.scale.height - OUT_MARGIN;
     this.car.y = this.scale.height * 0.6;
   };
@@ -131,7 +143,7 @@ class Yard extends Phaser.Scene {
       this.lieY = this.car.y;
       this.counter.textContent = String(++this.strokes);
       this.note.textContent = "";
-      this.scrap.beginPass();
+      for (const heap of this.heaps) heap.beginPass();
       this.tracks.beginShot(this.car);
     }
     this.pointer = null;
@@ -163,6 +175,7 @@ class Yard extends Phaser.Scene {
     const improved = this.record.finish(this.strokes);
     this.zone.collect(this.car, () => {
       this.note.textContent = `${improved ? "Neue Bestmarke!" : "Abgeholt!"} ${this.strokes} Schnipper.`;
+      if (this.target.cleared) this.note.textContent += " ★ Auftragsstern";
       this.replay.hidden = false;
     });
   }
@@ -183,7 +196,8 @@ class Yard extends Phaser.Scene {
       .setRotation(0)
       .setDepth(0);
     this.tracks.clear();
-    this.scrap.reset();
+    this.job.textContent = this.jobHint;
+    for (const heap of this.heaps) heap.reset();
   };
 
   private roll(remaining: number) {
@@ -196,7 +210,7 @@ class Yard extends Phaser.Scene {
     const noseHeight = 12 * Math.abs(dy) + 6 * Math.abs(dx);
     const edge = edgeDistance(dy > 0 ? this.outLine.y - this.car.y : this.car.y - RAIL_FACE - noseHeight, dy);
     const step = Math.min(distance, side, edge);
-    this.scrap.cross(this.car.x, this.car.y, dx, dy, step);
+    for (const heap of this.heaps) heap.cross(this.car.x, this.car.y, dx, dy, step);
     this.car.setPosition(this.car.x + dx * step, this.car.y + dy * step);
     this.tracks.extend(step);
 
@@ -220,7 +234,7 @@ class Yard extends Phaser.Scene {
     const timeToRail = (2 * step) / (this.speed + impactSpeed);
     this.audio.hit("bande", 0.28 + (0.55 * impactSpeed) / MAX_SPEED);
     this.speed = impactSpeed * REBOUND;
-    this.scrap.beginPass();
+    for (const heap of this.heaps) heap.beginPass();
     this.tracks.rebound(this.car, Math.atan2(-dy, dx));
     return remaining - timeToRail;
   }

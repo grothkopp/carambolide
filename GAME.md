@@ -51,7 +51,7 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 
 ### Zwei Routen und ein lesbarer Wüstenhof
 
-- [ ] 9. **Der erste Abräumauftrag.** Neben der direkten Linie steht ein mit einem X markiertes Schrottziel. Ein Treffer lässt es zerfallen. Wer danach parkt, erhält den Auftragsstern. Zur Abnahme einmal direkt parken, einmal das Ziel abräumen und parken. Beim Wiederholen steht das Ziel wieder. Gewöhnlicher Kleinschrott löst keinen Auftrag aus.
+- [x] 9. **Der erste Abräumauftrag.** Neben der direkten Linie steht ein mit einem X markiertes Schrottziel. Ein Treffer lässt es zerfallen. Wer danach parkt, erhält den Auftragsstern. Zur Abnahme einmal direkt parken, einmal das Ziel abräumen und parken. Beim Wiederholen steht das Ziel wieder. Gewöhnlicher Kleinschrott löst keinen Auftrag aus. Habit: Subagents. Ein eigenständiger Spieltest ergänzt die automatisierten Fahrten über beide Wege.
 - [ ] 10. **Der Hof bekommt Tiefe.** Auf dem Übungshof erhalten Wagen, Leitplanke, Schrott und Abschlepper die erste zusammenhängende 2,5D-Pixelgrafik. Zur Abnahme denselben direkten Schuss und denselben Bandenschuss vor und nach der Umstellung spielen. Auf einem kleinen Handy müssen Nase, Bandenkante, Reifenspuren und Parkfläche beim Zielen erkennbar sein. Bei der Abholung muss der Wagen sichtbar auf die Ladefläche gelangen.
 
 ### Aus einer Bahn wird ein Parcours
