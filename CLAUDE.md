@@ -16,4 +16,4 @@ The court fills the browser viewport edge to edge. Crop the rendered world aroun
 
 Open each round with a skippable camera pan from the parking bay to the car. A pull widens the view with its strength, keeping the yard and its surrounding desert in view. Reduced-motion mode skips the opening pan.
 
-Two fingers pan the map. Desktop players can pan with a secondary drag, Shift and the primary button, or a trackpad scroll. Hold the inspected position until the next pull, then ease back to the car.
+Two fingers pan and pinch the map around their midpoint. On desktop, scroll the wheel to zoom around the pointer or pan with a secondary drag or Shift and the primary button. Hold the inspected view until the next pull, then ease both position and zoom back into the shot.

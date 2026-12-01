@@ -81,7 +81,7 @@ test("Zwei Finger verschieben die Karte und der nächste Schnipper holt den Wage
   await expect(page.locator("#strokes")).toHaveText("1");
 });
 
-test("Auf dem Desktop erkunden Rechtsziehen, Umschalt-Linksziehen und Trackpad denselben Hof", async ({
+test("Auf dem Desktop erkunden Rechtsziehen, Umschalt-Linksziehen und Mausrad denselben Hof", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 960, height: 600 });
@@ -101,7 +101,61 @@ test("Auf dem Desktop erkunden Rechtsziehen, Umschalt-Linksziehen und Trackpad d
   await page.mouse.up();
   await page.keyboard.up("Shift");
   expect((await view(page)).x).toBeGreaterThan(far.x + 15);
+  const before = await view(page);
   await page.mouse.wheel(0, -180);
-  await expect.poll(async () => (await view(page)).y).toBeLessThan(home.y - 20);
+  await expect.poll(async () => (await view(page)).width).toBeLessThan(before.width * 0.75);
+  const zoomed = await view(page);
+  expect(zoomed.x + (zoomed.width * 490) / 960).toBeCloseTo(before.x + (before.width * 490) / 960);
+  expect(zoomed.y + (zoomed.height * 210) / 600).toBeCloseTo(before.y + (before.height * 210) / 600);
+  await page.mouse.wheel(0, 180);
+  await expect.poll(async () => (await view(page)).width).toBeCloseTo(before.width);
   await expect(page.locator("#strokes")).toHaveText("0");
+});
+
+test("Eine Pinch-Geste zoomt und schiebt denselben Kartenpunkt ohne Schnipper", async ({ page }, info) => {
+  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.x < 3");
+  const cdp = await page.context().newCDPSession(page);
+  const pair = (x: number, y: number, span: number) => [
+    { x: x - span / 2, y, id: 1 },
+    { x: x + span / 2, y, id: 2 },
+  ];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pair(160, 410, 80) });
+  const home = await view(page);
+  const anchor = { x: home.x + (home.width * 160) / 390, y: home.y + (home.height * 410) / 844 };
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pair(190, 425, 160) });
+  let current = await view(page);
+  expect(current.width).toBeCloseTo(home.width / 2);
+  expect(current.x + (current.width * 190) / 390).toBeCloseTo(anchor.x);
+  expect(current.y + (current.height * 425) / 844).toBeCloseTo(anchor.y);
+  await page.screenshot({ path: info.outputPath("nahansicht.png") });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pair(165, 400, 40) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  current = await view(page);
+  expect(current.width).toBeCloseTo(home.width * 2);
+  expect(current.x + (current.width * 165) / 390).toBeCloseTo(anchor.x);
+  await page.screenshot({ path: info.outputPath("uebersicht.png") });
+  expect(await page.evaluate(() => visualViewport?.scale)).toBe(1);
+  await expect(page.locator("#strokes")).toHaveText("0");
+  const flick = await pointerFor(page, true, 211, 340);
+  await flick("start");
+  await flick("move", 205, 340);
+  await expect.poll(async () => (await view(page)).width).toBeLessThan(home.width * 1.03);
+  await flick("end");
+  await expect(page.locator("#strokes")).toHaveText("1");
+});
+
+test("Ziehen über die Bahntafel markiert keinen Text und die Bahn bleibt anwählbar", async ({ page }) => {
+  await page.goto("/examples/restwert/");
+  const title = page.locator("#clubtitel");
+  await expect(title).toBeVisible();
+  const box = (await title.boundingBox())!;
+  await page.mouse.move(box.x + 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe("");
+  await page.locator("#abschlag").tap();
+  await expect(page.locator("#clubhaus")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Spielmenü" })).toBeVisible();
 });

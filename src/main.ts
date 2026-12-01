@@ -85,7 +85,7 @@ class Yard extends Phaser.Scene {
     this.selection.show();
     mountComic(this.car, this.heaps, this.zone, this.tracks, () => this.selection.course);
     const canvas = this.game.canvas;
-    const unbindPan = bindPan(canvas, (dx, dy) => this.view.pan(dx, dy), this.abort);
+    const unbindPan = bindPan(canvas, this.view, this.abort);
     const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
     const unbindCourses = this.selection.bind(this.restart);
     document.querySelector<HTMLElement>("#ladebild")!.hidden = true;

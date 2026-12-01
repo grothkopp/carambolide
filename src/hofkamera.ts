@@ -7,6 +7,9 @@ function crop(center: number, world: number, visible: number) {
   return room < 4 ? room / 2 : clamp(center - visible / 2, 0, room);
 }
 
+type Point = { x: number; y: number };
+type Frame = Point & { width: number };
+
 export class Hofkamera {
   x = 0;
   y = -APRON;
@@ -21,7 +24,7 @@ export class Hofkamera {
   private markerY = NaN;
   power = 0;
   private spread = 0;
-  private look?: { x: number; y: number };
+  private look?: Frame;
   private returning = false;
   private readonly marker = document.querySelector<HTMLElement>("#parkzeiger")!;
   private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -60,30 +63,53 @@ export class Hofkamera {
   aim(power: number) {
     this.power = power;
     if (power <= 0) return;
-    if (this.progress() < 1) this.look = { x: this.x, y: this.y };
+    if (this.progress() < 1) this.look = { x: this.x, y: this.y, width: this.width };
     this.since = -Infinity;
     this.returning = true;
   }
 
-  pan(dx: number, dy: number) {
-    if (!this.screenW) return;
+  anchor(point: Point): Frame {
+    const units = this.width / this.screenW;
+    return { x: this.x + point.x * units, y: this.y + point.y * units, width: this.width };
+  }
+
+  inspect(anchor: Frame, point: Point, magnification: number) {
     this.since = -Infinity;
     this.returning = false;
-    const units = this.width / this.screenW;
-    const world = fieldHeight(this.scene) + APRON + BOTTOM;
-    const x = clamp(this.x - dx * units, -RAND, WIDTH + RAND - this.width);
-    const y = clamp(this.y - dy * units, -APRON - UMLAND, world - APRON + UMLAND - this.height);
-    this.look = { x, y };
+    const width = this.limitWidth(anchor.width / magnification);
+    const units = width / this.screenW;
+    this.look = { x: anchor.x - point.x * units, y: anchor.y - point.y * units, width };
     this.update(0, 0);
   }
 
-  private focus(x: number, y: number, delta: number) {
+  private limitWidth(width: number) {
+    const worldHeight = fieldHeight(this.scene) + APRON + BOTTOM;
+    const aspect = this.screenW / this.screenH;
+    const baseWidth = Math.min(WIDTH, worldHeight * aspect);
+    return clamp(width, baseWidth / 2.5, Math.min(WIDTH + 2 * RAND, (worldHeight + 2 * UMLAND) * aspect));
+  }
+
+  private viewWidth(normal: number, delta: number) {
+    if (!this.look) return normal;
+    const look = this.look;
+    if (this.returning) {
+      look.width += (normal - look.width) * this.returnBlend(delta);
+      if (Math.abs(normal - look.width) < 0.05) look.width = normal;
+    }
+    return this.limitWidth(look.width);
+  }
+
+  private returnBlend(delta: number) {
+    return this.reduced.matches ? 1 : 1 - Math.exp(-delta / 125);
+  }
+
+  private focus(x: number, y: number, normalWidth: number, delta: number) {
     const look = this.look;
     if (look && this.returning) {
-      const blend = this.reduced.matches ? 1 : 1 - Math.exp(-delta / 125);
+      const blend = this.returnBlend(delta);
       look.x += (x - look.x) * blend;
       look.y += (y - look.y) * blend;
-      if (Math.hypot(x - look.x, y - look.y) < 0.1) this.look = undefined;
+      if (look.width === normalWidth && Math.hypot(x - look.x, y - look.y) < 0.1) this.look = undefined;
     }
     this.x = this.look?.x ?? x;
     this.y = this.look?.y ?? y;
@@ -108,13 +134,14 @@ export class Hofkamera {
     this.spread += (desired - this.spread) * blend;
     if (Math.abs(desired - this.spread) < 0.001) this.spread = desired;
     const openWidth = Math.min(WIDTH, ((world + 2 * UMLAND) * this.screenW) / this.screenH);
-    this.width = baseW + (openWidth - baseW < 4 ? 0 : (openWidth - baseW) * this.spread);
+    const normalWidth = baseW + (openWidth - baseW < 4 ? 0 : (openWidth - baseW) * this.spread);
+    this.width = this.viewWidth(normalWidth, delta);
     this.height = (this.width * this.screenH) / this.screenW;
     const zoom = baseW / this.width;
     const lead = (this.width - baseW) * 0.32;
     const cx = this.park.x + (this.car.x - this.park.x) * t + Math.cos(this.car.rotation) * lead;
     const cy = this.park.y + (this.car.y - this.park.y) * t + Math.sin(this.car.rotation) * lead + APRON;
-    this.focus(crop(cx, WIDTH, this.width), crop(cy, world, this.height) - APRON, delta);
+    this.focus(crop(cx, WIDTH, this.width), crop(cy, world, this.height) - APRON, normalWidth, delta);
     this.x = clamp(this.x, -RAND, WIDTH + RAND - this.width);
     this.y = clamp(this.y, -APRON - UMLAND, world - APRON + UMLAND - this.height);
     const left = crop(cx, WIDTH, baseW),

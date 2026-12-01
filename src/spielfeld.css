@@ -1,5 +1,8 @@
 * {
   box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 :root {
   --tinte: #292331;
@@ -18,6 +21,7 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: pan-y;
 }
 body {
   background: var(--tinte);
@@ -38,6 +42,12 @@ main {
   display: block;
   width: 100%;
   height: 100%;
+}
+#clubhaus,
+#ergebnis,
+.menu-actions {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 #yard canvas {
   touch-action: none;
