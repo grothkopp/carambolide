@@ -42,7 +42,7 @@ test("Blech zerfällt, reagiert auf Streif- und Volltreffer und lässt den Wagen
   const intact = await pieces(page);
   await page.screenshot({ path: info.outputPath("schrott-vorher.png") });
   const start = await position(page);
-  await flick(page, 36, 0);
+  await flick(page, 58, 0);
   const through = await position(page);
   expect(through.x - start.x).toBeGreaterThan(110);
   const scattered = await pieces(page);
@@ -50,14 +50,14 @@ test("Blech zerfällt, reagiert auf Streif- und Volltreffer und lässt den Wagen
     scattered.filter((p, i) => Math.hypot(p[0] - intact[i][0], p[1] - intact[i][1]) > 5).length,
   ).toBeGreaterThanOrEqual(3);
   await page.screenshot({ path: info.outputPath("schrott-nachher.png") });
-  await flick(page, -36, 0);
+  await flick(page, -58, 0);
   const grazed = await pieces(page);
   const [door] = grazed;
   expect(door[1]).toBeLessThan(scattered[0][1] - 2);
   expect(Math.abs(door[0] - scattered[0][0])).toBeLessThan(scattered[0][1] - door[1]);
   expect(grazed.slice(1)).toEqual(scattered.slice(1));
-  await flick(page, 0, -16);
-  await flick(page, 36, 0);
+  await flick(page, 0, -18.5);
+  await flick(page, 58, 0);
   const [pushed] = await pieces(page);
   const forward = pushed[0] - door[0];
   expect(forward).toBeGreaterThan(4);
@@ -66,10 +66,10 @@ test("Blech zerfällt, reagiert auf Streif- und Volltreffer und lässt den Wagen
   expect(pushed[2]).not.toBe(door[2]);
   await page.screenshot({ path: info.outputPath("schrott-angestossen.png") });
   await openYard(page);
-  await flick(page, 0, -23);
+  await flick(page, 0, -25);
   const clearStart = await position(page);
   expect(clearStart.y).toBeLessThan(start.y - 15);
-  await flick(page, 36, 0);
+  await flick(page, 58, 0);
   const clear = await position(page);
   expect(clear.x - clearStart.x).toBeCloseTo(through.x - start.x, 3);
   expect(clear.y - clearStart.y).toBeCloseTo(through.y - start.y, 3);

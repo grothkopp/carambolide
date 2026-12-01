@@ -5,7 +5,8 @@ import { SandTracks } from "./fahrspuren";
 import { ScrapHeap } from "./schrott";
 
 const WIDTH = 320;
-const MAX_PULL = 48;
+const MAX_PULL = 90;
+const MAX_SPEED = 360;
 const DEAD_ZONE = 3;
 const DRAG = 180;
 const REBOUND = 0.78;
@@ -18,9 +19,7 @@ class Yard extends Phaser.Scene {
   private car!: Phaser.GameObjects.Image;
   private scrap!: ScrapHeap;
   private tracks!: SandTracks;
-  private arrow!: Phaser.GameObjects.Container;
-  private shaft!: Phaser.GameObjects.Rectangle;
-  private tip!: Phaser.GameObjects.Triangle;
+  private arrow!: Phaser.GameObjects.Graphics;
   private speed = 0;
   private strokes = 0;
   private zone!: PickupZone;
@@ -44,9 +43,7 @@ class Yard extends Phaser.Scene {
     this.zone = new PickupZone(this);
     this.scrap = new ScrapHeap(this);
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
-    this.shaft = this.add.rectangle(0, 0, 1, 2, 0xfbdf77).setOrigin(0, 0.5);
-    this.tip = this.add.triangle(0, 0, 0, 0, 5, 3, 0, 6, 0xffedab).setOrigin(0, 0.5);
-    this.arrow = this.add.container(0, 0, [this.shaft, this.tip]).setName("zugpfeil").setVisible(false);
+    this.arrow = this.add.graphics().setName("zugpfeil").setVisible(false);
     const canvas = this.game.canvas;
     this.replay.addEventListener("click", this.restart);
     canvas.addEventListener("pointerdown", this.begin);
@@ -93,17 +90,17 @@ class Yard extends Phaser.Scene {
     const dx = ((this.startX - e.clientX) * WIDTH) / bounds.width;
     const dy = ((this.startY - e.clientY) * this.scale.height) / bounds.height;
     const length = Math.min(Math.hypot(dx, dy), MAX_PULL);
-    this.arrow.setVisible(length >= DEAD_ZONE);
-    if (length < DEAD_ZONE) {
+    const power = Math.max(0, (length - DEAD_ZONE) / (MAX_PULL - DEAD_ZONE));
+    this.arrow.setVisible(power > 0);
+    if (power === 0) {
       this.car.rotation = this.oldHeading;
       return 0;
     }
     const angle = Math.atan2(dy, dx);
     this.car.rotation = angle;
     this.arrow.setPosition(this.car.x, this.car.y).setRotation(angle);
-    this.shaft.setPosition(15, 0).setDisplaySize(3 + length * 0.52, 2);
-    this.tip.setPosition(15 + this.shaft.displayWidth, 0);
-    return length;
+    drawPowerArrow(this.arrow, power);
+    return power;
   }
 
   private move = (e: PointerEvent) => {
@@ -112,8 +109,8 @@ class Yard extends Phaser.Scene {
 
   private end = (e: PointerEvent) => {
     if (this.pointer !== e.pointerId) return;
-    const pull = this.aim(e);
-    this.speed = pull * 4 + Math.max(0, pull - MAX_PULL / 2) * 7;
+    // With constant drag the stopping distance grows with the square of launch speed.
+    this.speed = MAX_SPEED * this.aim(e);
     if (this.speed > 0) {
       this.lieX = this.car.x;
       this.lieY = this.car.y;
@@ -205,6 +202,20 @@ class Yard extends Phaser.Scene {
     this.scrap.beginPass();
     this.tracks.rebound(this.car, Math.atan2(-dy, dx));
     return remaining - timeToRail;
+  }
+}
+
+function drawPowerArrow(arrow: Phaser.GameObjects.Graphics, power: number) {
+  const end = 19 + 40 * power;
+  const color = power >= 0.75 ? 0xff934e : power >= 0.4 ? 0xffdb70 : 0x9de3d5;
+  arrow.clear().fillStyle(0x443832);
+  arrow.fillRect(14, -2, end - 14, 5);
+  arrow.fillTriangle(end - 1, -5, end + 6, 0, end - 1, 5);
+  arrow.fillStyle(color).fillRect(15, -1, end - 15, 3);
+  arrow.fillTriangle(end, -3, end + 4, 0, end, 3);
+  arrow.fillStyle(0x443832);
+  for (let mark = 0.25; mark <= power; mark += 0.25) {
+    arrow.fillRect(18 + mark * 40, -2, 1, 5);
   }
 }
 

@@ -50,14 +50,14 @@ for (const [width, height, touch] of [
         await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
       };
       const replay = page.getByRole("button", { name: "Noch eine Runde" });
-      await launch(36, 0);
+      await launch(58, 0);
       expect(await heap()).not.toEqual(intact);
-      await launch(0, -30);
+      await launch(0, -42);
       expect((await pose(page)).y).toBeLessThan(start.y - 56);
       await expect(replay).toBeHidden();
       expect(await page.evaluate(truck + ".visible")).toBe(false);
       await page.screenshot({ path: info.outputPath("parkfeld.png") });
-      await launch(0, 26);
+      await launch(0, 32);
       await watchPickup(page, info.outputPath("aufgeladen.png"));
       await expect(page.getByRole("status")).toContainText("3 Schnipper");
       await expect(replay).toBeInViewport({ ratio: 1 });
@@ -76,7 +76,7 @@ for (const [width, height, touch] of [
       expect(await heap()).toEqual(intact);
       expect(await sampleRoad(page, start.y)).toEqual(cleanSand);
       await expect(replay).toBeHidden();
-      await launch(36, 0);
+      await launch(58, 0);
       expect(await heap()).not.toEqual(intact);
       await expect(page.locator("#strokes")).toHaveText("1");
       expect(errors).toEqual([]);

@@ -71,7 +71,7 @@ test("Voller Auszug hinterlässt zwei Reifenspuren, die über vier Schnipper ver
   const start = await pose(page);
   const sand = await sampleRoad(page, start.y);
   await point("start");
-  await point("move", x - 56 * scale, y);
+  await point("move", x - 96 * scale, y);
   await point("end");
   await expect.poll(async () => (await pose(page)).x).toBeGreaterThan(300);
   const marks = await sampleRoad(page, start.y);
@@ -120,17 +120,17 @@ test("Bande, Aus und erneuter Versuch zählen je einen gültigen Schnipper", asy
     await point("end");
   };
   const initial = await pose(page);
-  await launch(24, -32);
+  await launch(41.25, -55);
   await expect(score).toHaveText("1");
   await expect.poll(async () => (await pose(page)).angle).toBeCloseTo(Math.atan2(32, 24), 1);
-  // Free roll is 205.5 units. After hitting the rail, energy loss shortens the return leg.
+  // Free roll is about 206 units. After hitting the rail, energy loss shortens the return leg.
   await expect.poll(async () => (await pose(page)).y).toBeGreaterThan(35);
   await page.waitForTimeout(1400);
   const bank = await pose(page);
   expect(bank.x).toBeGreaterThan(initial.x + 70);
   expect(bank.y).toBeLessThan(80);
   await page.screenshot({ path: info.outputPath("bandenschuss.png") });
-  await launch(0, 51);
+  await launch(0, 92);
   await expect(score).toHaveText("2");
   await expect.poll(async () => (await pose(page)).y).toBeGreaterThan(bank.y + 15);
   await expect(page.locator("#shot-note")).toContainText("Aus");
