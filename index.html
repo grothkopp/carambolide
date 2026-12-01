@@ -22,11 +22,11 @@
         width: min(94vw, 128svh, 960px);
       }
       header {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 0.6em;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
       }
       .scores {
         display: flex;
@@ -54,16 +54,58 @@
         gap: 8px;
         min-height: 44px;
       }
-      #ton {
-        min-width: 62px;
-        min-height: 44px;
-        padding: 0 6px;
-        color: #f2e4c9;
+      details {
+        position: relative;
+      }
+      summary {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
         border: 1px solid #827057;
-        background: transparent;
         border-radius: 3px;
+        color: #f4cd76;
+        cursor: pointer;
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary span {
+        width: 18px;
+        height: 2px;
+        background: currentColor;
+        box-shadow:
+          0 -6px currentColor,
+          0 6px currentColor;
+      }
+      .menu-actions {
+        position: absolute;
+        z-index: 1;
+        top: calc(100% + 4px);
+        right: 0;
+        width: max-content;
+        padding: 4px;
+        border: 1px solid #827057;
+        border-radius: 3px;
+        background: #282520;
+      }
+      .menu-actions button {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 0;
+        text-align: left;
+        color: inherit;
+        background: transparent;
         font: inherit;
         cursor: pointer;
+      }
+      .menu-actions button:is(:hover, :focus-visible),
+      summary:is(:hover, :focus-visible),
+      details[open] summary {
+        background: #493d30;
       }
       #replay {
         border: 0;
@@ -82,7 +124,7 @@
         text-transform: uppercase;
         font-style: italic;
         line-height: 1;
-        margin: 0 0 0.4em;
+        margin: 0;
       }
       #yard {
         width: 100%;
@@ -99,26 +141,13 @@
       }
       @media (orientation: landscape) and (max-height: 430px) {
         main {
-          width: min(94vw, calc((100svh - 120px) * 16 / 9));
+          width: min(94vw, calc((100svh - 140px) * 16 / 9));
         }
         h1 {
           font-size: 20px;
         }
         p {
           font-size: 12px;
-        }
-      }
-      @media (max-width: 400px) and (orientation: portrait) {
-        .result:has(#replay:not([hidden])) {
-          display: grid;
-          grid-template-columns: auto 1fr;
-        }
-        .result:has(#replay:not([hidden])) #shot-note {
-          grid-column: 1 / -1;
-          grid-row: 1;
-        }
-        #replay {
-          justify-self: end;
         }
       }
       @media (orientation: portrait) {
@@ -139,12 +168,18 @@
           <span>Schnipper <strong id="strokes">0</strong></span>
           <span id="best" hidden></span>
         </div>
+        <details id="spielmenue">
+          <summary role="button" aria-label="Spielmenü"><span aria-hidden="true"></span></summary>
+          <div class="menu-actions">
+            <button type="button" id="restart">Runde neu starten</button>
+            <button type="button" id="ton" aria-label="Spielton" aria-pressed="true">Ton an</button>
+          </div>
+        </details>
       </header>
       <div id="yard"></div>
       <footer>
         <p>Zurückziehen und loslassen. Oben Bande · unten Aus. Im gelben Parkfeld anhalten.</p>
         <div class="result">
-          <button type="button" id="ton" aria-label="Spielton" aria-pressed="true">Ton an</button>
           <p id="shot-note" role="status"></p>
           <button type="button" id="replay" hidden>Noch eine Runde</button>
         </div>

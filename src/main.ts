@@ -4,6 +4,7 @@ import { makeArt } from "./art";
 import { SessionBest } from "./bestmarke";
 import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
+import { bindMenu } from "./menue";
 import { ScrapHeap } from "./schrott";
 
 const WIDTH = 320;
@@ -27,6 +28,7 @@ class Yard extends Phaser.Scene {
   private strokes = 0;
   private zone!: PickupZone;
   private finished = false;
+  private readonly menu = document.querySelector<HTMLDetailsElement>("#spielmenue")!;
   private readonly replay = document.querySelector<HTMLButtonElement>("#replay")!;
   private lieX = 0;
   private lieY = 0;
@@ -54,6 +56,7 @@ class Yard extends Phaser.Scene {
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
     this.arrow = this.add.graphics().setName("zugpfeil").setVisible(false);
     const canvas = this.game.canvas;
+    const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
     this.replay.addEventListener("click", this.restart);
     canvas.addEventListener("pointerdown", this.begin);
     canvas.addEventListener("pointermove", this.move);
@@ -63,6 +66,7 @@ class Yard extends Phaser.Scene {
     window.addEventListener("blur", this.abort);
     portrait.addEventListener("change", this.resizeField);
     this.events.once("shutdown", () => {
+      unbindMenu();
       this.replay.removeEventListener("click", this.restart);
       canvas.removeEventListener("pointerdown", this.begin);
       canvas.removeEventListener("pointermove", this.move);
@@ -87,6 +91,7 @@ class Yard extends Phaser.Scene {
   };
 
   private begin = (e: PointerEvent) => {
+    if (this.menu.open) return;
     if (this.finished || e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
     this.pointer = e.pointerId;
     this.startX = e.clientX;
@@ -166,6 +171,10 @@ class Yard extends Phaser.Scene {
   }
 
   private restart = () => {
+    this.abort();
+    this.speed = 0;
+    this.audio.drive(0);
+    this.zone.cancelPickup();
     this.finished = false;
     this.strokes = 0;
     this.counter.textContent = "0";

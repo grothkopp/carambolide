@@ -5,3 +5,5 @@ The pull gesture may start anywhere on the sand. The nose and strength arrow fol
 Loose scrap reacts to each new pass individually. A central hit carries the piece forward, a glancing hit pushes it aside, and both leave the car’s trajectory intact.
 
 Keep the lowest stroke count from completed rounds for this course in the current tab session. Replay and reload keep the record. When session storage is unavailable, replay still keeps it in memory.
+
+The top-right menu holds restart and sound. Restart is available even while rolling or towing. A touch on the sand dismisses the open menu before the next pull.

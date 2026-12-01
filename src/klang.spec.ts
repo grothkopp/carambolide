@@ -43,13 +43,17 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
   const pull = 3 + 87 * Math.sqrt((range + 22) / 360);
   await flick((pull * dx) / range, (pull * dy) / range);
   expect(await started.jsonValue()).toEqual(["kies", "bande", "kies", "blech"]);
+  const menu = page.getByRole("button", { name: "Spielmenü" });
+  await menu.tap();
   const sound = page.getByRole("button", { name: "Spielton" });
   await sound.tap();
   await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await menu.tap();
   await flick(-18, 0);
   expect(await started.jsonValue()).toEqual(["kies", "bande", "kies", "blech"]);
   await page.reload();
   await page.waitForFunction(ready);
+  await menu.tap();
   await expect(sound).toHaveAttribute("aria-pressed", "false");
   await sound.tap();
   await expect(sound).toHaveAttribute("aria-pressed", "true");

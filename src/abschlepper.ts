@@ -55,6 +55,7 @@ function phase(time: number, from: number, to: number) {
 }
 
 export class PickupZone {
+  private pickup?: Phaser.Tweens.Tween;
   private readonly paint: Phaser.GameObjects.Graphics;
   private readonly truck: Phaser.GameObjects.Image;
   private readonly cable: Phaser.GameObjects.Rectangle;
@@ -88,6 +89,13 @@ export class PickupZone {
     return Math.abs(car.x - this.paint.x) <= HALF_WIDTH && Math.abs(car.y - this.paint.y) <= HALF_HEIGHT;
   }
 
+  cancelPickup() {
+    this.pickup?.stop();
+    this.pickup = undefined;
+    this.truck.setVisible(false);
+    this.cable.setVisible(false);
+  }
+
   collect(car: Phaser.GameObjects.Image, done: () => void) {
     const start = car.x,
       dock = start - 38,
@@ -96,7 +104,7 @@ export class PickupZone {
       angle = car.rotation;
     this.truck.setPosition(outside, car.y).setVisible(true);
     car.setDepth(3);
-    car.scene.tweens.addCounter({
+    this.pickup = car.scene.tweens.addCounter({
       from: 0,
       to: 1,
       duration: 2300,
@@ -116,6 +124,7 @@ export class PickupZone {
           .setVisible(t >= 0.36 && car.x > rear);
       },
       onComplete: () => {
+        this.pickup = undefined;
         this.truck.setVisible(false);
         this.cable.setVisible(false);
         done();
