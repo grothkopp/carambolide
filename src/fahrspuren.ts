@@ -3,7 +3,8 @@ import { WIDTH } from "./bildraum";
 
 const REAR = 8,
   SCALE = 2;
-const OPACITY = [1, 0.65, 0.38, 0.18];
+const TREAD = "#211e24";
+const OPACITY = [0.48, 0.31, 0.18, 0.09];
 export const TRACK_HEIGHT = 256;
 
 export class SandTracks {
@@ -76,7 +77,7 @@ export class SandTracks {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.fillStyle = "#332735";
+    ctx.fillStyle = TREAD;
     for (const y of [-6, 4]) ctx.fillRect(from, y, end - from, 2);
     ctx.restore();
     this.revision++;
@@ -86,7 +87,7 @@ export class SandTracks {
     const sweep = Math.atan2(Math.sin(heading - car.rotation), Math.cos(heading - car.rotation));
     const ctx = this.history[0];
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "#332735";
+    ctx.strokeStyle = TREAD;
     for (const wheel of [-5, 5]) {
       const from = car.rotation + Math.atan2(wheel, -REAR);
       ctx.beginPath();

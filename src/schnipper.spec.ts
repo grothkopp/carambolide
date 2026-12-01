@@ -70,11 +70,16 @@ test("Voller Auszug hinterlässt zwei Reifenspuren, die über vier Schnipper ver
   const point = await pointerFor(page, false, x, y);
   const start = await pose(page);
   const sand = await sampleRoad(page, start.y);
+  const asphalt = await sampleRoad(page, start.y, 131);
   await point("start");
   await point("move", x - 96 * scale, y);
   await point("end");
   await expect.poll(async () => (await pose(page)).x).toBeGreaterThan(300);
   const marks = await sampleRoad(page, start.y);
+  const roadMarks = await sampleRoad(page, start.y, 131);
+  // Compare the same rear tyre just before and after the edge of the road.
+  expect(roadMarks[3]).toBeLessThan(asphalt[3] - 5);
+  expect(marks[3] - roadMarks[3]).toBeGreaterThan((sand[3] - asphalt[3]) * 0.3);
   expect(Math.min(...marks.slice(1, 6))).toBeLessThan(Math.min(...sand.slice(1, 6)) - 12);
   expect(Math.min(...marks.slice(11, 16))).toBeLessThan(Math.min(...sand.slice(11, 16)) - 12);
   expect(marks[8]).toBe(sand[8]);
