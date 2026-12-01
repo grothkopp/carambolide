@@ -27,6 +27,10 @@
   z-index: 5;
   overflow: hidden;
 }
+#ladebild picture {
+  position: absolute;
+  inset: 0;
+}
 #ladebild img {
   position: absolute;
   width: 100%;
@@ -266,16 +270,66 @@
   cursor: pointer;
 }
 @media (max-width: 640px) and (orientation: portrait) {
+  #ladebild {
+    background: linear-gradient(#1b9cb4 40%, #302a32 70%);
+  }
+  #ladebild img {
+    object-fit: contain;
+    object-position: center;
+  }
+  .ladestand {
+    margin: 0 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .clubplatte {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: 100%;
+    min-height: max(100dvh, min(155vw, 640px));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 0;
+    border: 0;
+  }
+  .clubkopf {
+    position: relative;
+    z-index: 1;
+    padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+  }
+  .clubkopf h2 {
+    font-size: clamp(23px, 7vw, 34px);
+  }
   .clublayout {
     display: block;
   }
-  .clubplatte {
-    max-width: 470px;
+  .karte {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max(100%, 56.25dvh);
+    aspect-ratio: 9/16;
+  }
+  .landschaft {
+    display: block;
+    aspect-ratio: 9/16;
+  }
+  .halt[data-course="hof"] {
+    left: 43%;
+    top: 51%;
+  }
+  .halt[data-course="prallhof"] {
+    left: 67%;
+    top: 26%;
   }
   #bahninfo {
-    border: 0;
     display: block;
     position: relative;
+    margin: 0 8px max(8px, env(safe-area-inset-bottom));
+    border: 2px solid #665767;
+    border-top: 3px solid #ffca60;
+    background: #302b37;
   }
   .panorama {
     position: absolute;

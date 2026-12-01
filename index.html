@@ -240,7 +240,10 @@
       </footer>
     </main>
     <div id="ladebild" role="status" aria-label="Spiel wird geladen">
-      <img src="./assets/ladebild.webp" fetchpriority="high" alt="" />
+      <picture>
+        <source media="(max-width: 640px) and (orientation: portrait)" srcset="./assets/ladebild-hoch.webp" />
+        <img src="./assets/ladebild.webp" fetchpriority="high" alt="" />
+      </picture>
       <div class="ladestand">
         <b>Kaputt Country Club</b><label>Hof wird geladen <progress max="1" value="0"></progress></label>
       </div>
@@ -253,11 +256,17 @@
         </div>
         <div class="clublayout">
           <div class="karte" role="group" aria-label="Bahn auf der Karte wählen">
-            <img
-              class="landschaft"
-              src="./assets/clubkarte.webp"
-              alt="Eine Wüstenstraße verbindet die Werkstatt unten links mit dem Buswrack oben rechts."
-            />
+            <picture>
+              <source
+                media="(max-width: 640px) and (orientation: portrait)"
+                srcset="./assets/clubkarte-hoch.webp"
+              />
+              <img
+                class="landschaft"
+                src="./assets/clubkarte.webp"
+                alt="Eine Wüstenstraße verbindet die Werkstatt unten links mit dem Buswrack oben rechts."
+              />
+            </picture>
             <button type="button" class="halt" data-course="hof" aria-controls="bahninfo">
               <b aria-hidden="true">1</b><span>Übungshof</span>
             </button>

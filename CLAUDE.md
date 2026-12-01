@@ -9,3 +9,5 @@ The club board opens at the game URL. The query parameter `bahn=hof` or `bahn=pr
 The top-right menu holds restart and sound. Restart is available even while rolling or towing. A touch on the sand dismisses the open menu before the next pull.
 
 Course layouts in `bahnen.json` place starts, parking bays, wrecks, scrap and bank segments relative to the driving baseline at 60% of the field height. Blender reads the same data for the ground markings.
+
+Compose the phone loading illustration and the club map in 9:16 portrait. Map stops follow the landmarks in each orientation.

@@ -66,10 +66,38 @@ test("Das Comic-Ladebild bleibt bis zum Eintreffen der Spielmodelle sichtbar", a
   const loading = page.locator("#ladebild");
   try {
     await expect(loading).toBeVisible();
-    await expect(loading.locator("img")).toHaveJSProperty("naturalWidth", 1152);
+    await expect(loading.locator("img")).toHaveJSProperty("naturalWidth", 810);
+    await expect(loading.locator("img")).toHaveJSProperty("naturalHeight", 1440);
   } finally {
     resume();
   }
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(loading).toBeHidden();
+});
+
+test("Die Hochformatkarte hält beide Halte und den Abschlag auf dem Bildschirm", async ({ page }) => {
+  await page.goto("/examples/restwert/");
+  const board = page.getByRole("dialog");
+  const map = board.locator(".landschaft");
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(map).toHaveJSProperty("naturalWidth", 810);
+    await expect(map).toHaveJSProperty("naturalHeight", 1440);
+    for (const id of ["hof", "prallhof"]) {
+      const stop = board.locator('[data-course="' + id + '"]');
+      await expect(stop).toBeInViewport({ ratio: 1 });
+      await stop.tap();
+      await expect(stop).toHaveAttribute("aria-pressed", "true");
+      await expect(board.locator("#abschlag")).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await page.setViewportSize({ width: 640, height: 360 });
+  await expect(map).toHaveJSProperty("naturalWidth", 1344);
+  await expect(map).toHaveJSProperty("naturalHeight", 896);
+  await board.getByRole("button", { name: "Bahn spielen" }).tap();
+  await expect(page.locator("#bahn")).toHaveText("Prallhof");
 });
