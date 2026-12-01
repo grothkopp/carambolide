@@ -5,12 +5,12 @@ const car = [
   "   tttt         tttt    ",
   " xrrrrrrrrrrrrrraaaax   ",
   "xroooooowwweewaaaalllx  ",
-  "xrooottowwweewaaaalhlx  ",
+  "xrooottowwweewaaaahhhx  ",
   "xrooottoeeeeeweeaalllx  ",
   "xrooooooeeeeewaaappppx  ",
   "xrooottoeeeeewaaappppx  ",
   "xrooottowwweewaaaalllx  ",
-  "xroooooowwweewaaaalhlx  ",
+  "xroooooowwweewaaaahhhx  ",
   " xrrrrrrrrrrrrrraaaax   ",
   "   tttt         tttt    ",
   "   xxxx         xxxx    ",
@@ -24,7 +24,7 @@ const paint: Record<string, string> = {
   e: "#819f91",
   a: "#cfb782",
   l: "#ddce9b",
-  h: "#fff2ab",
+  h: "#fff4c2",
   p: "#b68e57",
 };
 

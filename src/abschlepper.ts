@@ -66,7 +66,8 @@ export class PickupZone {
       .setPosition(252, scene.scale.height * 0.6 - 40)
       .setDepth(-0.5);
     // Flat yellow stencil: the sand shows through between the four corner strokes and the P.
-    this.paint.fillStyle(0xffdb76);
+    this.paint.fillStyle(0x65503a).fillRect(-6, -8, 13, 16);
+    this.paint.fillStyle(0xffdf83);
     for (const x of [-HALF_WIDTH, HALF_WIDTH - 1]) {
       for (const y of [-HALF_HEIGHT, HALF_HEIGHT - 1]) {
         this.paint.fillRect(x < 0 ? x : x - 8, y, 10, 2);

@@ -1,0 +1,42 @@
+import type Phaser from "phaser";
+
+export function drawPowerArrow(
+  arrow: Phaser.GameObjects.Graphics,
+  car: Phaser.GameObjects.Image,
+  power: number,
+) {
+  const { width, height } = car.scene.scale;
+  const dx = Math.cos(car.rotation),
+    dy = Math.sin(car.rotation);
+  // Reserve room for a full pull so charging alone never swaps the arrow's side.
+  const fullTip = 65;
+  const frontX = car.x + fullTip * dx,
+    frontY = car.y + fullTip * dy;
+  const behind = frontX < 6 || frontX > width - 6 || frontY < 6 || frontY > height - 6;
+  const end = 19 + 40 * power;
+  const tip = end + 6;
+  const offset = behind ? -(tip + 14) : 0;
+  arrow
+    .setRotation(car.rotation)
+    .setPosition(arrowOrigin(car.x, dx, tip, width, offset), arrowOrigin(car.y, dy, tip, height, offset));
+  const color = power >= 0.75 ? 0xff934e : power >= 0.4 ? 0xffdb70 : 0x9de3d5;
+  arrow.clear().fillStyle(0x443832);
+  arrow.fillRect(14, -2, end - 14, 5);
+  arrow.fillTriangle(end - 1, -5, end + 6, 0, end - 1, 5);
+  arrow.fillStyle(color).fillRect(15, -1, end - 15, 3);
+  arrow.fillTriangle(end, -3, end + 4, 0, end, 3);
+  arrow.fillStyle(0x443832);
+  for (let mark = 0.25; mark <= power; mark += 0.25) {
+    arrow.fillRect(18 + mark * 40, -2, 1, 5);
+  }
+}
+
+// A diagonal beside a corner can cross one edge in either position.
+function arrowOrigin(center: number, direction: number, tip: number, extent: number, offset: number) {
+  const tail = 14 * direction,
+    head = tip * direction;
+  return Math.max(
+    6 - Math.min(tail, head),
+    Math.min(extent - 6 - Math.max(tail, head), center + offset * direction),
+  );
+}

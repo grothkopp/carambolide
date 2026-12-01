@@ -4,6 +4,7 @@ import { makeArt } from "./art";
 import { SessionBest } from "./bestmarke";
 import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
+import { drawPowerArrow } from "./zugpfeil";
 import { bindMenu } from "./menue";
 import { ScrapHeap } from "./schrott";
 
@@ -113,8 +114,7 @@ class Yard extends Phaser.Scene {
     }
     const angle = Math.atan2(dy, dx);
     this.car.rotation = angle;
-    this.arrow.setPosition(this.car.x, this.car.y).setRotation(angle);
-    drawPowerArrow(this.arrow, power);
+    drawPowerArrow(this.arrow, this.car, power);
     return power;
   }
 
@@ -227,20 +227,6 @@ class Yard extends Phaser.Scene {
     this.scrap.beginPass();
     this.tracks.rebound(this.car, Math.atan2(-dy, dx));
     return remaining - timeToRail;
-  }
-}
-
-function drawPowerArrow(arrow: Phaser.GameObjects.Graphics, power: number) {
-  const end = 19 + 40 * power;
-  const color = power >= 0.75 ? 0xff934e : power >= 0.4 ? 0xffdb70 : 0x9de3d5;
-  arrow.clear().fillStyle(0x443832);
-  arrow.fillRect(14, -2, end - 14, 5);
-  arrow.fillTriangle(end - 1, -5, end + 6, 0, end - 1, 5);
-  arrow.fillStyle(color).fillRect(15, -1, end - 15, 3);
-  arrow.fillTriangle(end, -3, end + 4, 0, end, 3);
-  arrow.fillStyle(0x443832);
-  for (let mark = 0.25; mark <= power; mark += 0.25) {
-    arrow.fillRect(18 + mark * 40, -2, 1, 5);
   }
 }
 

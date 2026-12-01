@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+import { collectErrors, pointerFor, pose } from "./spieltest";
+
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+]) {
+  test.describe(`Randpfeil bei ${width} × ${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true });
+    test("Ein Finger zielt am Rand und schnippt zurück ins Feld", async ({ page }, info) => {
+      const errors = collectErrors(page);
+      await page.goto("/examples/restwert/");
+      await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
+      const canvas = page.locator("canvas");
+      const box = (await canvas.boundingBox())!;
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      const point = await pointerFor(page, true, x, y);
+      const pull = async (direction: number) => {
+        await point("start");
+        await point("move", x - direction * box.width * 0.3, y);
+      };
+      await pull(-1);
+      await point("end");
+      await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
+      expect((await pose(page)).x).toBeCloseTo(14);
+      await pull(-1);
+      await page.screenshot({ path: info.outputPath("rand.png") });
+      const tip = await page.evaluate(`(() => {
+        const scene = window.game.scene.getScenes(true)[0];
+        const arrow = scene.children.getByName("zugpfeil");
+        return arrow.getWorldTransformMatrix().transformPoint(65, 0).x;
+      })()`);
+      expect(tip).toBeGreaterThanOrEqual(1);
+      await point("move", x - box.width * 0.2, y);
+      await point("end");
+      await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
+      expect((await pose(page)).x).toBeGreaterThan(100);
+      await expect(page.locator("#strokes")).toHaveText("2");
+      expect(errors).toEqual([]);
+    });
+  });
+}
