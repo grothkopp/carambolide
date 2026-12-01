@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { shoot } from "../../tests/game";
+
 type Pose = { x: number; y: number; angle: number; aiming: boolean };
 
 async function pose(page: Page): Promise<Pose> {
@@ -89,3 +91,47 @@ for (const touch of [false, true]) {
     await page.close();
   });
 }
+
+test("Voller Auszug trägt über den Hof und lässt zwei dauerhafte Fahrspuren zurück", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 960, height: 600 });
+  await page.goto("/examples/restwert/");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
+  const box = (await page.locator("canvas").boundingBox())!;
+  const scale = box.width / 320;
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  const point = await pointerFor(page, false, x, y);
+  const start = await pose(page);
+  async function sampleRoad() {
+    await shoot(page);
+    return page.evaluate(
+      ({ x, y }) => {
+        const shot = window.shot,
+          scale = shot.width / 320;
+        return Array.from({ length: 17 }, (_, i) => {
+          const col = Math.floor((x + 0.5) * scale),
+            row = Math.floor((y + i - 8 + 0.5) * scale);
+          return shot.data[(row * shot.width + col) * 4];
+        });
+      },
+      { x: 160, y: start.y },
+    );
+  }
+  const sand = await sampleRoad();
+  await point("start");
+  await point("move", x - 56 * scale, y);
+  await point("end");
+  await expect.poll(async () => (await pose(page)).x).toBeGreaterThan(300);
+  const marks = await sampleRoad();
+  expect(Math.min(...marks.slice(1, 6))).toBeLessThan(Math.min(...sand.slice(1, 6)) - 12);
+  expect(Math.min(...marks.slice(11, 16))).toBeLessThan(Math.min(...sand.slice(11, 16)) - 12);
+  expect(marks[8]).toBe(sand[8]);
+  await page.screenshot({ path: info.outputPath("fahrspuren.png") });
+  await point("start");
+  await point("move", x, y + 20 * scale);
+  await point("end");
+  await expect.poll(async () => (await pose(page)).y).toBeLessThan(start.y - 8);
+  expect(await sampleRoad()).toEqual(marks);
+});

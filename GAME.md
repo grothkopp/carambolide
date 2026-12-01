@@ -20,7 +20,7 @@ Stefan baut allein und arbeitet täglich mit Coding-Agenten. Gespielt wird im Br
 
 ## Steuerung
 
-Bei stehendem Wagen auf einer freien Stelle der Bahn drücken, entgegen der gewünschten Fahrtrichtung ziehen und loslassen. Ein Pfeil am Wagen zeigt die Richtung und Stärke, der Wagen dreht sich beim zielen schon in die Richtung in die er rollen wird bzw. in die gezielt wird. Der Auszug bestimmt die Stärke bis zu einem Maximum. Antippen ohne Ziehen und abgebrochene Gesten kosten keinen Schlag. Während der Wagen rollt, wartet das Spiel auf seinen Stillstand.
+Bei stehendem Wagen auf einer freien Stelle der Bahn drücken, entgegen der gewünschten Fahrtrichtung ziehen und loslassen. Ein Pfeil am Wagen zeigt die Richtung und Stärke, der Wagen dreht sich beim zielen schon in die Richtung in die er rollen wird bzw. in die gezielt wird. In der ersten Hälfte lässt sich die Stärke fein dosieren. Beim weiteren Aufziehen nimmt sie kräftiger zu. Voller Auszug reicht auf Sand für etwa eine Feldbreite. Während der Fahrt ziehen die Hinterräder zwei Spuren in den Sand, die für die folgenden Schnipper sichtbar bleiben. Antippen ohne Ziehen und abgebrochene Gesten kosten keinen Schlag. Während der Wagen rollt, wartet das Spiel auf seinen Stillstand.
 
 ## Gestaltung
 
@@ -28,7 +28,7 @@ Vorschlag für den ersten Spieltest: leicht schräge Draufsicht, 320 × 180 Bild
 
 ## Später
 
-Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen und Biome sind Ideen für spätere Spielversionen. Wind und flüchtende Tiere können die Atmosphäre ergänzen. Für die erste Bahn genügt eine Sorte durchfahrbarer Dekoration.
+Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen und Biome sind Ideen für spätere Spielversionen. Wind und flüchtende Tiere können die Atmosphäre ergänzen. Für Asphalt sind kurze schwarze Reifenspuren beim Anfahren mit viel Kraft eine spätere Idee. Für die erste Bahn genügt eine Sorte durchfahrbarer Dekoration.
 
 ## Quests
 

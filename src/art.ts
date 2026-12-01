@@ -80,4 +80,5 @@ export function makeArt(scene: Phaser.Scene) {
     }
   }
   texture.refresh();
+  return sand;
 }

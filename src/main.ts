@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { makeArt } from "./art";
+import { SandTracks } from "./fahrspuren";
 
 const WIDTH = 320;
 const MAX_PULL = 48;
@@ -10,6 +11,7 @@ const fieldHeight = () => (portrait.matches ? 360 : 180);
 
 class Yard extends Phaser.Scene {
   private car!: Phaser.GameObjects.Image;
+  private tracks!: SandTracks;
   private arrow!: Phaser.GameObjects.Container;
   private shaft!: Phaser.GameObjects.Rectangle;
   private tip!: Phaser.GameObjects.Triangle;
@@ -20,8 +22,9 @@ class Yard extends Phaser.Scene {
   private oldHeading = 0;
 
   create() {
-    makeArt(this);
+    const sand = makeArt(this);
     this.add.image(0, 0, "hof").setOrigin(0);
+    this.tracks = new SandTracks(this, sand);
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
     this.shaft = this.add.rectangle(0, 0, 1, 2, 0xfbdf77).setOrigin(0, 0.5);
     this.tip = this.add.triangle(0, 0, 0, 0, 5, 3, 0, 6, 0xffedab).setOrigin(0, 0.5);
@@ -47,6 +50,8 @@ class Yard extends Phaser.Scene {
 
   private resizeField = () => {
     this.abort();
+    this.tracks.finish();
+    this.speed = 0;
     this.scale.setGameSize(WIDTH, fieldHeight());
     this.car.y = Phaser.Math.Clamp(this.car.y, 16, this.scale.height - 16);
   };
@@ -84,7 +89,9 @@ class Yard extends Phaser.Scene {
 
   private end = (e: PointerEvent) => {
     if (this.pointer !== e.pointerId) return;
-    this.speed = this.aim(e) * 4;
+    const pull = this.aim(e);
+    this.speed = pull * 4 + Math.max(0, pull - MAX_PULL / 2) * 7;
+    if (this.speed > 0) this.tracks.start(this.car);
     this.pointer = null;
     this.arrow.setVisible(false);
   };
@@ -105,13 +112,22 @@ class Yard extends Phaser.Scene {
     const seconds = Math.min(delta / 1000, this.speed / DRAG);
     const nextSpeed = Math.max(0, this.speed - DRAG * seconds);
     const distance = ((this.speed + nextSpeed) * seconds) / 2;
-    const x = this.car.x + Math.cos(this.car.rotation) * distance;
-    const y = this.car.y + Math.sin(this.car.rotation) * distance;
-    this.car.setPosition(
-      Phaser.Math.Clamp(x, 14, WIDTH - 14),
-      Phaser.Math.Clamp(y, 16, this.scale.height - 16),
+    const dx = Math.cos(this.car.rotation),
+      dy = Math.sin(this.car.rotation);
+    const roomX = dx > 0 ? WIDTH - 14 - this.car.x : this.car.x - 14;
+    const roomY = dy > 0 ? this.scale.height - 16 - this.car.y : this.car.y - 16;
+    const step = Math.max(
+      0,
+      Math.min(
+        distance,
+        Math.abs(dx) < 1e-10 ? Infinity : roomX / Math.abs(dx),
+        Math.abs(dy) < 1e-10 ? Infinity : roomY / Math.abs(dy),
+      ),
     );
-    this.speed = x === this.car.x && y === this.car.y ? nextSpeed : 0;
+    this.car.setPosition(this.car.x + dx * step, this.car.y + dy * step);
+    this.tracks.extend(step);
+    this.speed = step < distance ? 0 : nextSpeed;
+    if (this.speed === 0) this.tracks.finish();
   }
 }
 
