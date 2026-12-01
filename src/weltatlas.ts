@@ -36,6 +36,9 @@ function standing(scores: ClubScores, id: CourseId) {
 function paintMap(dialog: HTMLDialogElement, world: (typeof worlds)[number], line: string, name: string) {
   const index = worlds.indexOf(world);
   const art = dialog.querySelector("img")!;
+  dialog
+    .querySelector("polyline")!
+    .setAttribute("points", world.bahnen.map((b) => b.x + "," + b.y).join(" "));
   art.src = maps[index];
   art.alt = world.ort;
   dialog.style.setProperty("--kartenbild", `url("${maps[index]}")`);

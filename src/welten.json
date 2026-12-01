@@ -15,28 +15,28 @@
         "name": "Prallhof",
         "id": "prallhof",
         "x": 67,
-        "y": 27,
+        "y": 32,
         "linie": "Zum P: unten ums Wrack oder oben über die Stahlbande."
       },
       {
         "name": "Verladeplatz",
         "id": "verladeplatz",
         "x": 32,
-        "y": 38,
+        "y": 35,
         "linie": "Busflanke anstoßen, dann über die Rampe zum P. Der südliche Umweg ist frei."
       },
       {
         "name": "Staubtrichter",
         "id": "",
         "x": 53,
-        "y": 67,
+        "y": 72,
         "linie": "Eine Windhose verrät die Mulde. Über die äußere Bande bleibt die Linie länger frei."
       },
       {
         "name": "Kippwerk",
         "id": "",
         "x": 72,
-        "y": 17,
+        "y": 12,
         "linie": "Ein gelöster Keil lässt einen Schüttwagen kippen. Seine Kiesladung füllt eine Senke."
       }
     ]
@@ -64,14 +64,14 @@
         "name": "Wurzelbogen",
         "id": "",
         "x": 44,
-        "y": 33,
+        "y": 37,
         "linie": "Auf kurzen Zügen unter dem Stamm durch, über die Wurzel auf den erhöhten Pfad."
       },
       {
         "name": "Stauholz",
         "id": "",
-        "x": 62,
-        "y": 19,
+        "x": 48,
+        "y": 18,
         "linie": "Ein loser Stamm löst sich aus dem Rechen. Die treibenden Stämme geben eine Bucht frei."
       },
       {
@@ -155,7 +155,7 @@
         "name": "Flachwagen",
         "id": "",
         "x": 38,
-        "y": 29,
+        "y": 27,
         "linie": "Die Warnlampe blinkt vor dem Zug. Über seine niedrigen Wagen springen, die hohen abwarten."
       },
       {

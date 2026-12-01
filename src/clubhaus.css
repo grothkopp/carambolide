@@ -443,6 +443,22 @@
   width: 100%;
   aspect-ratio: 9/16;
 }
+.weltkarte svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.weltkarte polyline {
+  fill: none;
+  stroke: #fff1c8;
+  stroke-width: 2.5;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 1px 1px #383039);
+}
 .weltkarte button {
   position: absolute;
   transform: translate(-50%, -50%);
