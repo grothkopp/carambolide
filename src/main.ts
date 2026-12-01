@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { PickupZone } from "./abschlepper";
 import { makeArt } from "./art";
 import { SessionBest } from "./bestmarke";
+import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
 import { ScrapHeap } from "./schrott";
 
@@ -17,6 +18,7 @@ const portrait = matchMedia("(orientation: portrait)");
 const fieldHeight = () => (portrait.matches ? 360 : 180);
 
 class Yard extends Phaser.Scene {
+  private audio!: YardAudio;
   private car!: Phaser.GameObjects.Image;
   private scrap!: ScrapHeap;
   private tracks!: SandTracks;
@@ -37,13 +39,18 @@ class Yard extends Phaser.Scene {
   private startY = 0;
   private oldHeading = 0;
 
+  preload() {
+    loadSounds(this);
+  }
+
   create() {
+    this.audio = new YardAudio(this);
     const sand = makeArt(this);
     this.add.image(0, 0, "hof").setOrigin(0).setDepth(-1);
     this.outLine = this.add.image(0, this.scale.height - OUT_MARGIN, "auslinie").setOrigin(0);
     this.tracks = new SandTracks(this, sand);
     this.zone = new PickupZone(this);
-    this.scrap = new ScrapHeap(this);
+    this.scrap = new ScrapHeap(this, () => this.audio.hit("blech", 0.78));
     this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
     this.arrow = this.add.graphics().setName("zugpfeil").setVisible(false);
     const canvas = this.game.canvas;
@@ -71,6 +78,7 @@ class Yard extends Phaser.Scene {
     this.abort();
     this.tracks.finish();
     this.speed = 0;
+    this.audio.drive(0);
     this.scale.setGameSize(WIDTH, fieldHeight());
     this.zone.resize(this.scale.height);
     this.scrap.resize(this.scale.height);
@@ -114,6 +122,8 @@ class Yard extends Phaser.Scene {
     // With constant drag the stopping distance grows with the square of launch speed.
     this.speed = MAX_SPEED * this.aim(e);
     if (this.speed > 0) {
+      this.audio.drive(this.speed / MAX_SPEED);
+      this.audio.hit("kies", 0.24 + (0.43 * this.speed) / MAX_SPEED);
       this.lieX = this.car.x;
       this.lieY = this.car.y;
       this.counter.textContent = String(++this.strokes);
@@ -137,8 +147,10 @@ class Yard extends Phaser.Scene {
   };
 
   update(_time: number, delta: number) {
+    if (this.speed <= 0) return;
     let remaining = delta / 1000;
     while (this.speed > 0 && remaining > 0) remaining = this.roll(remaining);
+    this.audio.drive(this.speed / MAX_SPEED);
   }
 
   private settle() {
@@ -201,6 +213,7 @@ class Yard extends Phaser.Scene {
     // Apply drag up to the impact, then spend the rest of the frame on the reflected trajectory.
     const impactSpeed = Math.sqrt(Math.max(0, this.speed * this.speed - 2 * DRAG * step));
     const timeToRail = (2 * step) / (this.speed + impactSpeed);
+    this.audio.hit("bande", 0.28 + (0.55 * impactSpeed) / MAX_SPEED);
     this.speed = impactSpeed * REBOUND;
     this.scrap.beginPass();
     this.tracks.rebound(this.car, Math.atan2(-dy, dx));

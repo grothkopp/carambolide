@@ -89,7 +89,10 @@ export class ScrapHeap {
   private readonly bits: Phaser.GameObjects.Image[];
   private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
 
-  constructor(scene: Phaser.Scene) {
+  private readonly onScatter: () => void;
+
+  constructor(scene: Phaser.Scene, onScatter: () => void) {
+    this.onScatter = onScatter;
     this.heap = scene.add.container(201, scene.scale.height * 0.6).setName("blechhaufen");
     this.bits = parts.map((part) => {
       const key = "schrott-" + part.name;
@@ -169,6 +172,7 @@ export class ScrapHeap {
 
   private scatter(dx: number, dy: number) {
     this.broken = true;
+    this.onScatter();
     this.dust.emitParticleAt(this.heap.x, this.heap.y, 12);
     this.bits.forEach((bit, i) => {
       this.touched.add(bit);

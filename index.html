@@ -45,6 +45,7 @@
       #shot-note {
         color: #ffd49a;
         min-height: 1.4em;
+        flex: 1;
       }
       .result {
         display: flex;
@@ -52,6 +53,17 @@
         justify-content: space-between;
         gap: 8px;
         min-height: 44px;
+      }
+      #ton {
+        min-width: 62px;
+        min-height: 44px;
+        padding: 0 6px;
+        color: #f2e4c9;
+        border: 1px solid #827057;
+        background: transparent;
+        border-radius: 3px;
+        font: inherit;
+        cursor: pointer;
       }
       #replay {
         border: 0;
@@ -96,6 +108,19 @@
           font-size: 12px;
         }
       }
+      @media (max-width: 400px) and (orientation: portrait) {
+        .result:has(#replay:not([hidden])) {
+          display: grid;
+          grid-template-columns: auto 1fr;
+        }
+        .result:has(#replay:not([hidden])) #shot-note {
+          grid-column: 1 / -1;
+          grid-row: 1;
+        }
+        #replay {
+          justify-self: end;
+        }
+      }
       @media (orientation: portrait) {
         main {
           width: min(94vw, 72svh);
@@ -119,6 +144,7 @@
       <footer>
         <p>Zurückziehen und loslassen. Oben Bande · unten Aus. Im gelben Parkfeld anhalten.</p>
         <div class="result">
+          <button type="button" id="ton" aria-label="Spielton" aria-pressed="true">Ton an</button>
           <p id="shot-note" role="status"></p>
           <button type="button" id="replay" hidden>Noch eine Runde</button>
         </div>
