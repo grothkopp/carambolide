@@ -1,0 +1,122 @@
+import type { Model } from "./comic-renderer";
+
+// x/y denote ground contact on the orthographic driving plane. Footprints use model metres.
+export type Fixture = Model & { length: number; width: number; bank?: boolean; centreX?: number };
+
+export function fixtures(height: number): Fixture[] {
+  const h = height * 0.6;
+  return [
+    { mesh: "fence", x: -12, y: h - 97, size: 8, angle: -0.08, length: 17.5, width: 0.2, centreX: 8.65 },
+    { mesh: "fence", x: 128, y: h - 89, size: 8.8, angle: 0.035, length: 17.5, width: 0.2, centreX: 8.65 },
+    { mesh: "fence", x: 279, y: h - 93, size: 9, angle: -0.065, length: 17.5, width: 0.2, centreX: 8.65 },
+    { mesh: "bluff", x: 27, y: h - 105, size: 13.6, angle: 0.42, length: 5.2, width: 2.55 },
+    { mesh: "bluff", x: 124, y: h - 100, size: 10.2, angle: -0.25, length: 5.2, width: 2.55 },
+    { mesh: "bluff", x: 306, y: h - 102, size: 15.5, angle: 1.8, length: 5.2, width: 2.55 },
+    { mesh: "bus", x: 215, y: h + 35, size: 9.6, angle: -0.22, length: 6.96, width: 2.27 },
+    { mesh: "shed", x: 48, y: h - 72, size: 10.4, angle: -0.13, length: 5.6, width: 3.8 },
+    { mesh: "crane", x: 273, y: h - 69, size: 9.1, angle: -0.17, length: 2.1, width: 1.66 },
+    { mesh: "rail-west", x: 113, y: h - 64, size: 9.4, angle: 0.4, length: 4.85, width: 0.34, bank: true },
+    { mesh: "rail-mid", x: 157, y: h - 71, size: 9.4, angle: 0, length: 4.75, width: 0.34, bank: true },
+    {
+      mesh: "rail-east",
+      x: 196,
+      y: h - 65.4,
+      size: 9.4,
+      angle: -0.44,
+      length: 3.32,
+      width: 0.34,
+      bank: true,
+    },
+    { mesh: "tyres", x: 19, y: h - 44, size: 8.1, length: 3.15, width: 2.0 },
+    { mesh: "barrels", x: 77, y: h - 76, size: 8.3, length: 2.5, width: 1.7 },
+    { mesh: "tyres", x: 288, y: h - 67, size: 9.3, angle: 0.37, length: 3.1, width: 2.1 },
+    { mesh: "tyres", x: 72, y: height + 1, size: 9.4, angle: -0.37, length: 3.1, width: 2.1 },
+    { mesh: "barrels", x: 297, y: h + 33, size: 7.7, length: 2.3, width: 1.6 },
+    { mesh: "rocks", x: 9, y: height - 9, size: 15, angle: 0.6, length: 3.7, width: 1.55 },
+    { mesh: "rocks", x: 153, y: height + 5, size: 12.4, angle: -0.31, length: 3.7, width: 1.55 },
+  ];
+}
+
+export function scenery(height: number, objects: Fixture[]): Model[] {
+  const h = height * 0.6;
+  return [
+    ...objects,
+    { mesh: "workbench", x: 53, y: h - 61, size: 7.6, angle: -0.13 },
+    { mesh: "signage", x: 48, y: h - 72, size: 10.4, angle: -0.13 },
+    { mesh: "cones", x: 280, y: h - 25, size: 7.2, angle: 0.16 },
+    { mesh: "cones", x: 23, y: h - 11, size: 6.4, angle: -0.28 },
+    { mesh: "bluff", x: 317, y: height + 11, size: 10.4, angle: 2.3 },
+  ];
+}
+
+type Hit = { distance: number; nx: number; ny: number; bank: boolean };
+// Continuous separating-axis test between the rolling car and a projected rectangular footprint.
+function contact(o: Fixture, x: number, y: number, dx: number, dy: number): Hit | undefined {
+  const c = Math.cos(o.angle ?? 0),
+    s = Math.sin(o.angle ?? 0);
+  const ax = (c * o.length * o.size) / 2,
+    ay = (-0.78 * s * o.length * o.size) / 2;
+  const bx = (-s * o.width * o.size) / 2,
+    by = (-0.78 * c * o.width * o.size) / 2;
+  const shift = (o.centreX ?? 0) * o.size;
+  x -= o.x + c * shift;
+  y -= o.y - 0.78 * s * shift;
+  let gap = Infinity,
+    outward = 0,
+    ox = 0,
+    oy = 0;
+  let enter = -Infinity,
+    exit = Infinity,
+    nx = 0,
+    ny = 0;
+  for (const [vx, vy] of [
+    [-ay, ax],
+    [-by, bx],
+    [dx, dy],
+    [-dy, dx],
+  ]) {
+    const norm = Math.hypot(vx, vy),
+      a = vx / norm,
+      b = vy / norm,
+      d = dx * a + dy * b;
+    const r =
+      Math.abs(ax * a + ay * b) +
+      Math.abs(bx * a + by * b) +
+      12 * Math.abs(d) +
+      6 * Math.abs(-dy * a + dx * b);
+    const pos = x * a + y * b;
+    const penetration = r - Math.abs(pos);
+    if (penetration < gap) {
+      gap = penetration;
+      ox = Math.sign(pos) * a;
+      oy = Math.sign(pos) * b;
+      outward = dx * ox + dy * oy;
+    }
+    if (Math.abs(d) < 1e-8) {
+      if (Math.abs(pos) >= r) return;
+      continue;
+    }
+    const first = (-r - pos) / d,
+      last = (r - pos) / d,
+      near = Math.min(first, last);
+    if (near > enter) {
+      enter = near;
+      nx = -Math.sign(d) * a;
+      ny = -Math.sign(d) * b;
+    }
+    exit = Math.min(exit, Math.max(first, last));
+  }
+  if (exit <= Math.max(0, enter)) return;
+  // Turning in place can put a corner inside the object. Allow a shot that separates the bodies.
+  if (enter < -0.02) return outward < -0.00001 ? { distance: 0, nx: ox, ny: oy, bank: !!o.bank } : undefined;
+  return { distance: Math.max(0, enter), nx, ny, bank: !!o.bank };
+}
+
+export function firstContact(objects: Fixture[], x: number, y: number, dx: number, dy: number) {
+  let first: Hit | undefined;
+  for (const o of objects) {
+    const hit = contact(o, x, y, dx, dy);
+    if (hit && (!first || hit.distance < first.distance)) first = hit;
+  }
+  return first;
+}

@@ -64,9 +64,9 @@ function phase(time: number, from: number, to: number) {
 
 export class PickupZone {
   private pickup?: Phaser.Tweens.Tween;
-  private readonly paint: Phaser.GameObjects.Graphics;
+  readonly paint: Phaser.GameObjects.Graphics;
   readonly truck: Phaser.GameObjects.Image;
-  private readonly cable: Phaser.GameObjects.Rectangle;
+  readonly cable: Phaser.GameObjects.Rectangle;
 
   constructor(scene: Phaser.Scene) {
     this.paint = scene.add
@@ -86,7 +86,7 @@ export class PickupZone {
     this.paint.fillRect(-1, -5, 5, 2);
     this.paint.fillRect(2, -3, 2, 3);
     this.paint.fillRect(-1, 0, 5, 2);
-    this.truck = addTowTruck(scene);
+    this.truck = addTowTruck(scene).setFlipX(true);
     this.cable = scene.add.rectangle(0, 0, 1, 1, 0x484a42).setOrigin(0, 0.5).setDepth(2).setVisible(false);
   }
 
@@ -107,8 +107,8 @@ export class PickupZone {
 
   collect(car: Phaser.GameObjects.Container, done: () => void) {
     const start = car.x,
-      dock = start - 38,
-      outside = -40;
+      dock = start + 38,
+      outside = 360;
     const offsetY = car.y - this.paint.y,
       angle = car.rotation;
     this.truck.setPosition(outside, car.y).setVisible(true);
@@ -128,12 +128,12 @@ export class PickupZone {
         car
           .setPosition(start + (dock - start) * load + drive, y - DECK_HEIGHT * load)
           .setRotation(angle * (1 - load));
-        const rear = this.truck.x + 23;
+        const rear = this.truck.x - 20;
         this.cable
           .setPosition(rear, y - DECK_HEIGHT)
-          .setRotation(Math.atan2(car.y - y + DECK_HEIGHT, Math.max(1, car.x - rear)))
+          .setRotation(Math.atan2(car.y - y + DECK_HEIGHT, Math.min(-1, car.x - rear)))
           .setDisplaySize(Math.max(1, Math.hypot(car.x - rear, car.y - y + DECK_HEIGHT)), 1)
-          .setVisible(t >= 0.36 && car.x > rear);
+          .setVisible(t >= 0.36 && car.x < rear);
       },
       onComplete: () => {
         this.pickup = undefined;

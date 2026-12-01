@@ -19,7 +19,7 @@
         font-family: system-ui, sans-serif;
       }
       main {
-        width: min(94vw, calc((100svh - 132px) * 320 / 234), 960px);
+        width: min(94vw, calc((100svh - 132px) * 320 / 198), 960px);
       }
       header {
         display: grid;
@@ -132,7 +132,7 @@
       #yard {
         position: relative;
         width: 100%;
-        aspect-ratio: 320/234;
+        aspect-ratio: 320/198;
         background: #292435;
       }
       canvas {
@@ -148,7 +148,7 @@
       }
       @media (orientation: landscape) and (max-height: 430px) {
         main {
-          width: min(94vw, calc((100svh - 140px) * 320 / 234));
+          width: min(94vw, calc((100svh - 140px) * 320 / 198));
         }
         h1 {
           font-size: 20px;
@@ -168,7 +168,7 @@
           width: min(94vw, 72svh);
         }
         #yard {
-          aspect-ratio: 320/414;
+          aspect-ratio: 320/258;
         }
       }
     </style>
@@ -192,7 +192,7 @@
       <div id="yard"></div>
       <footer>
         <p>
-          Zurückziehen, loslassen. Oben Bande · unten Aus. Im P parken.
+          Zurückziehen, loslassen. Stahlbande an der Kurve · unten Aus. Im P parken.
           <span id="auftrag" aria-live="polite">X abräumen für ★.</span>
         </p>
         <div class="result">

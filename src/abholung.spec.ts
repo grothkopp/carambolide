@@ -65,7 +65,7 @@ for (const [width, height, touch] of [
       await page.screenshot({ path: info.outputPath("abgeholt.png") });
       expect(await page.evaluate(truck + ".visible")).toBe(false);
       const parked = await pose(page);
-      expect(parked.x).toBeLessThan(0);
+      expect(parked.x).toBeGreaterThan(320);
       await launch(-24, 0);
       expect(await pose(page)).toEqual(parked);
       await expect(page.locator("#strokes")).toHaveText("3");

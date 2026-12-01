@@ -1,0 +1,42 @@
+import { firstContact, type Fixture } from "./hofplan";
+import { WIDTH } from "./bildraum";
+
+const DRAG = 180,
+  REBOUND = 0.78;
+type Pose = { x: number; y: number; rotation: number };
+function edge(room: number, component: number) {
+  return Math.abs(component) < 1e-10 ? Infinity : Math.max(0, room) / Math.abs(component);
+}
+
+function borders(car: Pose, dx: number, dy: number, height: number) {
+  const side = edge(dx > 0 ? WIDTH - 14 - car.x : car.x - 14, dx);
+  const vertical = edge(dy > 0 ? height - 9 - car.y : car.y - 10 - 12 * Math.abs(dy) - 6 * Math.abs(dx), dy);
+  return { side, vertical };
+}
+
+export function travel(car: Pose, speed: number, remaining: number, height: number, objects: Fixture[]) {
+  const seconds = Math.min(remaining, speed / DRAG);
+  const endSpeed = Math.max(0, speed - DRAG * seconds);
+  const distance = ((speed + endSpeed) * seconds) / 2;
+  const dx = Math.cos(car.rotation),
+    dy = Math.sin(car.rotation);
+  const { side, vertical } = borders(car, dx, dy, height);
+  const hit = firstContact(objects, car.x, car.y, dx, dy);
+  const limit = Math.min(side, vertical, hit?.distance ?? Infinity);
+  const step = Math.min(distance, limit);
+  const base = { dx, dy, step, speed: endSpeed, time: 0, heading: car.rotation };
+  if (distance < limit) return { ...base, event: "roll" };
+  if (hit?.distance === limit && hit.bank) {
+    const dot = dx * hit.nx + dy * hit.ny;
+    const impact = Math.sqrt(Math.max(0, speed * speed - 2 * DRAG * step));
+    return {
+      ...base,
+      speed: impact * REBOUND < 1 ? 0 : impact * REBOUND,
+      time: remaining - (2 * step) / (speed + impact),
+      heading: Math.atan2(dy - 2 * dot * hit.ny, dx - 2 * dot * hit.nx),
+      event: "bank",
+    };
+  }
+  const boundary = vertical === limit && dy > 0 ? "out" : "stop";
+  return { ...base, speed: 0, event: hit?.distance === limit ? "solid" : boundary };
+}

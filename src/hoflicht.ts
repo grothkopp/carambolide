@@ -1,0 +1,84 @@
+// The shadow camera has the same ground axes as the driving camera. Height is measured
+// along the sun ray, encoded in two colour channels for WebGL 1 devices.
+export const vertex = `
+attribute vec3 position, normal, pigment;
+uniform vec2 viewport, heading;
+uniform vec3 origin;
+uniform float size, stretch, pass;
+varying highp vec3 shadowCoord;
+varying highp vec2 groundUV;
+varying mediump vec3 colour;
+varying mediump float diffuse;
+void main(){
+  vec3 p=position*(size/128.);
+  p.x*=stretch;
+  vec2 xy=vec2(heading.x*p.x-heading.y*p.y,heading.y*p.x+heading.x*p.y);
+  vec3 n=vec3(heading.x*normal.x-heading.y*normal.y, heading.y*normal.x+heading.x*normal.y,normal.z);
+  float z=origin.z+p.z;
+  vec2 ground=origin.xy+vec2(xy.x,-xy.y*.78);
+  vec2 sun=(ground+vec2(.86,-.50)*z+32.)/(viewport+64.);
+  shadowCoord=vec3(sun.x,1.-sun.y,z/128.);
+  groundUV=ground;
+  vec2 view=ground+vec2(0.,-.74*z);
+  gl_Position=vec4(view/viewport*vec2(2.,-2.)+vec2(-1.,1.),-(ground.y*.74+z*.78)/700.,1.);
+  if(pass==3.)gl_Position=vec4(shadowCoord.xy*2.-1.,.80-1.6*shadowCoord.z,1.);
+  diffuse=dot(n,normalize(vec3(-.86,-.64,1.)));
+  colour=pigment;
+}`;
+export const fragment = `
+precision highp float;
+uniform float pass, apron, trackHeight;
+uniform sampler2D shadows, tread;
+varying highp vec3 shadowCoord;
+varying highp vec2 groundUV;
+varying mediump vec3 colour;
+varying mediump float diffuse;
+float shadowAt(vec2 offset){
+  vec2 s=texture2D(shadows,shadowCoord.xy+offset/1024.).rg;
+  return step(shadowCoord.z+.0045,s.r+s.g/255.);
+}
+void main(){
+  if(pass==3.){
+    float z=clamp(shadowCoord.z,0.,.999);
+    gl_FragColor=vec4(floor(z*255.)/255.,fract(z*255.),0.,1.);return;
+  }
+  if(pass==2.){gl_FragColor=vec4(.15,.105,.17,.62);return;}
+  vec3 base=colour;
+  if(pass==4.){
+    vec2 uv=vec2(groundUV.x/320.,(groundUV.y-apron)/trackHeight);
+    if(all(greaterThanEqual(uv,vec2(0.))) && all(lessThanEqual(uv,vec2(1.)))){
+      vec4 mark=texture2D(tread,uv);
+      base=mix(base,mark.rgb,mark.a);
+    }
+  }
+  float shade=(shadowAt(vec2(-.65,-.65))+shadowAt(vec2(.65,-.65))+shadowAt(vec2(-.65,.65))+shadowAt(vec2(.65,.65)))*.25;
+  float sun=smoothstep(-.05,.72,diffuse);
+  vec3 lit=base*(vec3(.67,.66,.76)+sun*vec3(.36,.33,.23));
+  gl_FragColor=vec4(mix(lit,base*vec3(.59,.53,.64),shade*.85),1.);
+}`;
+
+export function texture(gl: WebGLRenderingContext, linear: boolean) {
+  const t = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  const filter = linear ? gl.LINEAR : gl.NEAREST;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+
+export function shadowTarget(gl: WebGLRenderingContext) {
+  const map = texture(gl, false),
+    fbo = gl.createFramebuffer()!,
+    depth = gl.createRenderbuffer()!;
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1024, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 1024, 1024);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw Error("Schattenpuffer");
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { map, fbo, depth };
+}

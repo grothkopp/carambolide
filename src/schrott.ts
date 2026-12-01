@@ -124,7 +124,7 @@ export class ScrapHeap {
   private readonly touched = new Set<ReliefSprite>();
   readonly heap: Phaser.GameObjects.Container;
   readonly bits: ReliefSprite[];
-  private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
+  readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
 
   private readonly pieces: typeof parts;
   private readonly offsetY: number;

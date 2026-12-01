@@ -1,101 +1,100 @@
 import type Phaser from "phaser";
+import { WIDTH } from "./bildraum";
 
-const REAR_AXLE = 8;
-const OPACITY_BY_AGE = [1, 0.65, 0.38, 0.18];
-
-type Strip = Phaser.GameObjects.Image;
-type TrackLayer = {
-  group: Phaser.GameObjects.Container;
-  approach: Strip;
-  turn: Phaser.GameObjects.Graphics;
-  departure: Strip;
-};
+const REAR = 8,
+  SCALE = 2;
+const OPACITY = [1, 0.65, 0.38, 0.18];
+export const TRACK_HEIGHT = 256;
 
 export class SandTracks {
-  private strip!: Strip;
-  private length = 0;
-  private readonly tread: HTMLCanvasElement;
-  private readonly history: TrackLayer[] = [];
-  private readonly groundMarks: Phaser.GameObjects.Container;
+  private readonly history: CanvasRenderingContext2D[];
+  readonly texture: Phaser.Textures.CanvasTexture;
+  readonly image: Phaser.GameObjects.Image;
+  revision = 0;
+  private composed = -1;
+  private distance = 0;
+  private x = 0;
+  private y = 0;
+  private angle = 0;
 
   constructor(scene: Phaser.Scene) {
-    const texture = scene.textures.createCanvas("reifenprofil", 512, 12)!;
-    const ctx = texture.context;
-    for (const y of [0, 10]) {
-      ctx.fillStyle = "#392e41";
-      ctx.fillRect(0, y, 512, 2);
-      ctx.fillStyle = "#4a3947";
-      for (let x = 2; x < 512; x += 4) ctx.fillRect(x, y + 1, 2, 1);
+    this.texture = scene.textures.createCanvas("reifenspuren", WIDTH * SCALE, TRACK_HEIGHT * SCALE)!;
+    this.image = scene.add
+      .image(0, 0, this.texture.key)
+      .setOrigin(0)
+      .setScale(1 / SCALE);
+    this.history = OPACITY.map(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = WIDTH * SCALE;
+      canvas.height = TRACK_HEIGHT * SCALE;
+      const ctx = canvas.getContext("2d")!;
+      ctx.scale(SCALE, SCALE);
+      return ctx;
+    });
+    scene.events.on("prerender", this.compose, this);
+    scene.events.once("shutdown", () => scene.events.off("prerender", this.compose, this));
+  }
+
+  compose() {
+    if (this.composed === this.revision) return;
+    const ctx = this.texture.context;
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    for (let i = this.history.length - 1; i >= 0; i--) {
+      ctx.globalAlpha = OPACITY[i];
+      ctx.drawImage(this.history[i].canvas, 0, 0);
     }
-    texture.refresh();
-    this.tread = texture.canvas;
-    this.groundMarks = scene.add.container(0, 0);
-    const strip = (key: string) => {
-      scene.textures.createCanvas(key, this.tread.width, this.tread.height);
-      return scene.add.image(0, 0, key).setOrigin(0, 0.5).setVisible(false);
-    };
-    // Only the north rail reflects a shot, so there are at most two straight segments per flick.
-    for (let i = 0; i < OPACITY_BY_AGE.length; i++) {
-      const approach = strip("spur-hin-" + i),
-        turn = scene.add.graphics(),
-        departure = strip("spur-weg-" + i);
-      const group = scene.add.container(0, 0, [approach, turn, departure]);
-      this.groundMarks.add(group);
-      this.history.push({ group, approach, turn, departure });
-    }
+    ctx.globalAlpha = 1;
+    this.composed = this.revision;
   }
 
   clear() {
-    for (const { group } of this.history) group.setVisible(false);
+    for (const ctx of this.history) ctx.clearRect(0, 0, WIDTH, TRACK_HEIGHT);
+    this.revision++;
   }
 
   beginShot(car: Phaser.GameObjects.Container) {
     const newest = this.history.pop()!;
+    newest.clearRect(0, 0, WIDTH, TRACK_HEIGHT);
     this.history.unshift(newest);
-    this.groundMarks.bringToTop(newest.group);
-    this.history.forEach(({ group }, age) => group.setAlpha(OPACITY_BY_AGE[age]));
-    newest.group.setVisible(true);
-    newest.turn.clear();
-    newest.departure.setVisible(false);
-    this.startSegment(newest.approach, car);
+    this.startSegment(car);
+    this.revision++;
   }
 
-  private startSegment(strip: Strip, car: Phaser.GameObjects.Container) {
-    this.strip = strip;
-    (strip.texture as Phaser.Textures.CanvasTexture).clear();
-    strip
-      .setPosition(car.x - REAR_AXLE * Math.cos(car.rotation), car.y - REAR_AXLE * Math.sin(car.rotation))
-      .setRotation(car.rotation)
-      .setVisible(false);
-    this.length = 0;
+  private startSegment(car: Phaser.GameObjects.Container) {
+    this.angle = car.rotation;
+    this.distance = 0;
+    this.x = car.x - REAR * Math.cos(this.angle);
+    this.y = car.y - REAR * Math.sin(this.angle);
   }
 
   extend(distance: number) {
-    const from = Math.ceil(this.length);
-    this.length += distance;
-    const added = Math.ceil(this.length) - from;
-    if (added <= 0) return;
-    // Keep the sampled image rectangle fixed even during subpixel, diagonal movement.
-    const texture = this.strip.texture as Phaser.Textures.CanvasTexture;
-    texture.context.drawImage(this.tread, from, 0, added, 12, from, 0, added, 12);
-    this.strip.setVisible(true);
+    const from = Math.ceil(this.distance);
+    this.distance += distance;
+    const end = Math.ceil(this.distance);
+    if (end <= from) return;
+    const ctx = this.history[0];
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+    ctx.fillStyle = "#332735";
+    for (const y of [-6, 4]) ctx.fillRect(from, y, end - from, 2);
+    ctx.restore();
+    this.revision++;
   }
 
   rebound(car: Phaser.GameObjects.Container, heading: number) {
-    const { turn, departure } = this.history[0];
-    if (this.strip.visible) {
-      // The rear wheels sweep around the car's centre as its heading changes at the rail.
-      const sweep = Math.atan2(Math.sin(heading - car.rotation), Math.cos(heading - car.rotation));
-      turn.lineStyle(2, 0x392e41);
-      for (const wheel of [-5, 5]) {
-        const from = car.rotation + Math.atan2(wheel, -REAR_AXLE);
-        turn
-          .beginPath()
-          .arc(car.x, car.y, Math.hypot(REAR_AXLE, wheel), from, from + sweep, sweep < 0)
-          .strokePath();
-      }
+    const sweep = Math.atan2(Math.sin(heading - car.rotation), Math.cos(heading - car.rotation));
+    const ctx = this.history[0];
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#332735";
+    for (const wheel of [-5, 5]) {
+      const from = car.rotation + Math.atan2(wheel, -REAR);
+      ctx.beginPath();
+      ctx.arc(car.x, car.y, Math.hypot(REAR, wheel), from, from + sweep, sweep < 0);
+      ctx.stroke();
     }
     car.setRotation(heading);
-    this.startSegment(departure, car);
+    this.startSegment(car);
+    this.revision++;
   }
 }

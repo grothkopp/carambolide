@@ -34,13 +34,13 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
   }
   await flick(0, 0);
   expect(await started.jsonValue()).toEqual([]);
-  await flick(41.25, -55);
+  await flick(32, -42.66667);
   expect(await started.jsonValue()).toEqual(["kies", "bande"]);
   const car = await pose(page);
   const dx = 201 - car.x,
     dy = 108 - car.y,
     range = Math.hypot(dx, dy);
-  const pull = 3 + 87 * Math.sqrt((range + 22) / 360);
+  const pull = 3 + 87 * Math.sqrt((range + 3) / 360);
   await flick((pull * dx) / range, (pull * dy) / range);
   expect(await started.jsonValue()).toEqual(["kies", "bande", "kies", "blech"]);
   const menu = page.getByRole("button", { name: "Spielmenü" });

@@ -51,7 +51,7 @@ test.describe("Orientierungswechsel mit einem Finger", () => {
     await page.setViewportSize({ width: 568, height: 320 });
     await expect.poll(async () => (await pose(page)).y).toBe(108);
     await page.setViewportSize({ width: 320, height: 568 });
-    await expect.poll(async () => (await pose(page)).y).toBe(216);
+    await expect.poll(async () => (await pose(page)).y).toBe(144);
     const box = (await page.locator("canvas").boundingBox())!;
     const x = box.x + box.width / 2,
       y = box.y + box.height / 2;
@@ -65,7 +65,7 @@ test.describe("Orientierungswechsel mit einem Finger", () => {
     await expect(page.locator("footer")).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(320);
     expect((await pose(page)).x).toBeCloseTo(306);
-    expect((await pose(page)).y).toBeCloseTo(216);
+    expect((await pose(page)).y).toBeCloseTo(144);
     await expect(page.locator("#strokes")).toHaveText("1");
     await page.getByRole("button", { name: "Spielmenü" }).click();
     await page.getByRole("button", { name: "Runde neu starten" }).click();

@@ -120,17 +120,17 @@ test("Bande, Aus und erneuter Versuch zählen je einen gültigen Schnipper", asy
     await point("end");
   };
   const initial = await pose(page);
-  await launch(41.25, -55);
+  await launch(32, -42.66667);
   await expect(score).toHaveText("1");
   await expect.poll(async () => (await pose(page)).angle).toBeCloseTo(Math.atan2(32, 24), 1);
-  // Free roll is about 206 units. After hitting the rail, energy loss shortens the return leg.
+  // The middle section of the curved bank is horizontal. After hitting the rail, energy loss shortens the return leg.
   await expect.poll(async () => (await pose(page)).y).toBeGreaterThan(35);
   await page.waitForTimeout(1400);
   const bank = await pose(page);
-  expect(bank.x).toBeGreaterThan(initial.x + 70);
-  expect(bank.y).toBeLessThan(80);
+  expect(bank.x).toBeGreaterThan(initial.x + 45);
+  expect(bank.y).toBeLessThan(initial.y - 5);
   await page.screenshot({ path: info.outputPath("bandenschuss.png") });
-  await launch(0, 92);
+  await launch(-36, 84);
   await expect(score).toHaveText("2");
   await expect.poll(async () => (await pose(page)).y).toBeGreaterThan(bank.y + 15);
   await expect(page.locator("#shot-note")).toContainText("Aus");

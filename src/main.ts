@@ -1,3 +1,7 @@
+import { travel } from "./fahrweg";
+import yardWide from "./assets/hof-180.webp";
+import yardTall from "./assets/hof-240.webp";
+import { fixtures, type Fixture } from "./hofplan";
 import meshUrl from "./assets/bergehof.bin?url";
 import { mountComic } from "./wuestencomic";
 import { APRON, DETAIL, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
@@ -15,12 +19,9 @@ import { ScrapHeap } from "./schrott";
 const MAX_PULL = 90;
 const MAX_SPEED = 360;
 const DEAD_ZONE = 3;
-const DRAG = 180;
-const REBOUND = 0.78;
-const RAIL_FACE = 10;
-const OUT_MARGIN = 9;
+
 const portrait = matchMedia("(orientation: portrait)");
-const orientationHeight = () => (portrait.matches ? 360 : 180);
+const orientationHeight = () => (portrait.matches ? 240 : 180);
 
 class Yard extends Phaser.Scene {
   private audio!: YardAudio;
@@ -31,6 +32,7 @@ class Yard extends Phaser.Scene {
   private readonly jobHint = this.job.textContent;
   private tracks!: SandTracks;
   private arrow!: Phaser.GameObjects.Graphics;
+  private objects: Fixture[] = [];
   private speed = 0;
   private strokes = 0;
   private zone!: PickupZone;
@@ -39,7 +41,7 @@ class Yard extends Phaser.Scene {
   private readonly replay = document.querySelector<HTMLButtonElement>("#replay")!;
   private lieX = 0;
   private lieY = 0;
-  private outLine!: Phaser.GameObjects.Image;
+  private yardArt!: Phaser.GameObjects.Image;
   private readonly record = new SessionBest(document.querySelector<HTMLElement>("#best")!);
   private readonly counter = document.querySelector<HTMLElement>("#strokes")!;
   private readonly note = document.querySelector<HTMLElement>("#shot-note")!;
@@ -50,6 +52,8 @@ class Yard extends Phaser.Scene {
 
   preload() {
     this.load.binary("comic-modelle", meshUrl);
+    this.load.image("hof180", yardWide);
+    this.load.image("hof240", yardTall);
     loadSounds(this);
   }
 
@@ -57,13 +61,16 @@ class Yard extends Phaser.Scene {
     this.cameras.main.setOrigin(0, 0).setZoom(DETAIL).setScroll(0, -APRON);
     this.audio = new YardAudio(this);
     makeArt(this);
-    this.add.image(0, 0, "hof").setOrigin(0).setDepth(-1).setName("sand");
-    this.outLine = this.add
-      .image(0, fieldHeight(this) - OUT_MARGIN, "auslinie")
+    this.objects = fixtures(fieldHeight(this));
+    this.yardArt = this.add
+      .image(0, -APRON, "hof" + fieldHeight(this))
       .setOrigin(0)
-      .setName("auslinie");
+      .setScale(0.5)
+      .setDepth(-1)
+      .setName("sand");
     this.tracks = new SandTracks(this);
     this.zone = new PickupZone(this);
+    this.zone.paint.setVisible(false);
     const clang = () => this.audio.hit("blech", 0.78);
     this.target = new ScrapHeap(
       this,
@@ -76,7 +83,7 @@ class Yard extends Phaser.Scene {
     this.heaps = [new ScrapHeap(this, clang), this.target];
     this.car = new ReliefSprite(this, 108, fieldHeight(this) * 0.6, "kombi").setName("wagen");
     this.arrow = this.add.graphics().setDepth(4).setName("zugpfeil").setVisible(false);
-    mountComic(this, this.car, this.heaps, this.zone);
+    mountComic(this, this.car, this.heaps, this.zone, this.tracks);
     const canvas = this.game.canvas;
     const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
     this.replay.addEventListener("click", this.restart);
@@ -104,9 +111,10 @@ class Yard extends Phaser.Scene {
     this.abort();
     if (this.strokes > 0 || fieldHeight(this) === orientationHeight()) return;
     this.scale.setGameSize(WIDTH * DETAIL, canvasHeight(orientationHeight()));
+    this.objects = fixtures(fieldHeight(this));
+    this.yardArt.setTexture("hof" + fieldHeight(this));
     this.zone.resize(fieldHeight(this));
     for (const heap of this.heaps) heap.resize(fieldHeight(this));
-    this.outLine.y = fieldHeight(this) - OUT_MARGIN;
     this.car.y = fieldHeight(this) * 0.6;
   };
 
@@ -210,47 +218,23 @@ class Yard extends Phaser.Scene {
   };
 
   private roll(remaining: number) {
-    const seconds = Math.min(remaining, this.speed / DRAG);
-    const nextSpeed = Math.max(0, this.speed - DRAG * seconds);
-    const distance = ((this.speed + nextSpeed) * seconds) / 2;
-    const dx = Math.cos(this.car.rotation),
-      dy = Math.sin(this.car.rotation);
-    const side = edgeDistance(dx > 0 ? WIDTH - 14 - this.car.x : this.car.x - 14, dx);
-    const noseHeight = 12 * Math.abs(dy) + 6 * Math.abs(dx);
-    const edge = edgeDistance(dy > 0 ? this.outLine.y - this.car.y : this.car.y - RAIL_FACE - noseHeight, dy);
-    const step = Math.min(distance, side, edge);
-    for (const heap of this.heaps) heap.cross(this.car.x, this.car.y, dx, dy, step);
-    this.car.setPosition(this.car.x + dx * step, this.car.y + dy * step);
-    this.tracks.extend(step);
-
-    if (distance < Math.min(side, edge)) {
-      this.speed = nextSpeed;
-      if (nextSpeed === 0) this.settle();
-      return 0;
+    const next = travel(this.car, this.speed, remaining, fieldHeight(this), this.objects);
+    for (const heap of this.heaps) heap.cross(this.car.x, this.car.y, next.dx, next.dy, next.step);
+    this.car.setPosition(this.car.x + next.dx * next.step, this.car.y + next.dy * next.step);
+    this.tracks.extend(next.step);
+    if (next.event === "bank") {
+      this.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
+      for (const heap of this.heaps) heap.beginPass();
+      this.tracks.rebound(this.car, next.heading);
     }
-    if (side < edge) {
-      this.speed = 0;
-      return 0;
-    }
-    if (dy > 0) {
-      this.speed = 0;
+    if (next.event === "solid") this.audio.hit("blech", 0.38 + (0.4 * this.speed) / MAX_SPEED);
+    this.speed = next.speed;
+    if (next.event === "out") {
       this.car.setPosition(this.lieX, this.lieY).setRotation(this.oldHeading);
       this.note.textContent = "Aus · zurück am letzten Standplatz";
-      return 0;
-    }
-    // Apply drag up to the impact, then spend the rest of the frame on the reflected trajectory.
-    const impactSpeed = Math.sqrt(Math.max(0, this.speed * this.speed - 2 * DRAG * step));
-    const timeToRail = (2 * step) / (this.speed + impactSpeed);
-    this.audio.hit("bande", 0.28 + (0.55 * impactSpeed) / MAX_SPEED);
-    this.speed = impactSpeed * REBOUND;
-    for (const heap of this.heaps) heap.beginPass();
-    this.tracks.rebound(this.car, Math.atan2(-dy, dx));
-    return remaining - timeToRail;
+    } else if (this.speed === 0) this.settle();
+    return next.time;
   }
-}
-
-function edgeDistance(room: number, component: number) {
-  return Math.abs(component) < 1e-10 ? Infinity : Math.max(0, room) / Math.abs(component);
 }
 
 const game = new Phaser.Game({

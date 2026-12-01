@@ -41,10 +41,12 @@ for (const [width, height, touch] of [
 
       await rollTo(201, start.y);
       await expect(job).toContainText("X abräumen");
+      await rollTo(165, start.y);
       await rollTo(168, start.y + 38);
       await expect(job).toContainText("X geräumt");
       await expect(result).not.toContainText("★");
       await page.screenshot({ path: info.outputPath("abgeraeumt.png") });
+      await rollTo(165, start.y);
       await park();
       await expect(result).toContainText("★ Auftragsstern");
       await expect(replay).toBeInViewport({ ratio: 1 });
