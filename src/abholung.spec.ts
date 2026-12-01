@@ -11,7 +11,7 @@ async function watchPickup(page: Page, screenshot: string) {
   await page.waitForFunction(`(() => {
     const truck = ${truck};
     const car = window.game.scene.getScenes(true)[0].children.getByName("wagen");
-    return truck.visible && truck.x > 40 && Math.abs(truck.x - car.x) < 1;
+    return truck.visible && truck.x > 40 && Math.abs(truck.x - car.x) < 1 && truck.y - car.y > 4.8;
   })()`);
   await page.screenshot({ path: screenshot });
 }

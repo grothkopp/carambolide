@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { bakeRelief, ReliefSprite, surface } from "./relief";
 
 const palette: Record<string, string> = {
   "1": "#453d35",
@@ -88,17 +89,26 @@ const markedParts = [
 
 function paint(scene: Phaser.Scene, key: string, rows: string[]) {
   if (scene.textures.exists(key)) return;
-  const texture = scene.textures.createCanvas(key, Math.max(...rows.map((row) => row.length)), rows.length)!;
+  const ctx = surface(Math.max(...rows.map((row) => row.length)), rows.length);
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const colour = palette[row[x]];
       if (colour) {
-        texture.context.fillStyle = colour;
-        texture.context.fillRect(x, y, 1, 1);
+        ctx.fillStyle = colour;
+        ctx.fillRect(x, y, 1, 1);
       }
     }
   });
-  texture.refresh();
+  if (key === "sandstaub") {
+    scene.textures.addCanvas(key, ctx.canvas);
+    return;
+  }
+  bakeRelief(scene, key, ctx, (x, y) => {
+    if (key === "schrott-auftragsschild") return 2 + Math.floor((rows.length - 1 - y) / 3);
+    if (key === "schrott-rohr") return x > 6 ? 4 : 2;
+    if (key === "schrott-wellblech") return 2 + Number(x % 3 === 0);
+    return y < rows.length / 2 ? 4 : 2;
+  });
 }
 
 // Project the swept car rectangle onto its longitudinal and transverse axes.
@@ -110,9 +120,9 @@ function touches(along: number, across: number, distance: number, radius: number
 
 export class ScrapHeap {
   private broken = false;
-  private readonly touched = new Set<Phaser.GameObjects.Image>();
+  private readonly touched = new Set<ReliefSprite>();
   private readonly heap: Phaser.GameObjects.Container;
-  private readonly bits: Phaser.GameObjects.Image[];
+  private readonly bits: ReliefSprite[];
   private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
 
   private readonly pieces: typeof parts;
@@ -133,7 +143,7 @@ export class ScrapHeap {
     this.bits = this.pieces.map((part) => {
       const key = "schrott-" + part.name;
       paint(scene, key, part.pixels);
-      const bit = scene.add.image(part.x, part.y, key).setAngle(part.angle);
+      const bit = new ReliefSprite(scene, part.x, part.y, key).setAngle(part.angle);
       this.heap.add(bit);
       return bit;
     });
@@ -161,7 +171,7 @@ export class ScrapHeap {
       this.heap.scene.tweens.killTweensOf(bit);
       const part = this.pieces[i];
       bit
-        .setTexture("schrott-" + part.name)
+        .setArt("schrott-" + part.name)
         .setPosition(part.x, part.y)
         .setAngle(part.angle);
     });
@@ -191,7 +201,7 @@ export class ScrapHeap {
     }
   }
 
-  private nudge(bit: Phaser.GameObjects.Image, dx: number, dy: number, across: number) {
+  private nudge(bit: ReliefSprite, dx: number, dy: number, across: number) {
     const offset = Math.max(-1, Math.min(1, across / 8));
     const forward = 9 - 7 * Math.abs(offset),
       side = 6 * offset;
@@ -215,7 +225,7 @@ export class ScrapHeap {
     this.dust.emitParticleAt(this.heap.x, this.heap.y, 12);
     this.bits.forEach((bit, i) => {
       this.touched.add(bit);
-      if (this.pieces[i].name === "auftragsschild") bit.setTexture("schrott-wellblech");
+      if (this.pieces[i].name === "auftragsschild") bit.setArt("schrott-wellblech");
       const forward = 13 + 4 * i,
         side = (i % 2 === 0 ? -1 : 1) * (8 + 2 * i);
       this.heap.scene.tweens.add({

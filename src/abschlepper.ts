@@ -1,16 +1,17 @@
 import type Phaser from "phaser";
+import { bakeRelief, surface } from "./relief";
+
+const DECK_HEIGHT = 5;
 
 const HALF_WIDTH = 22;
 const HALF_HEIGHT = 14;
 
 function addTowTruck(scene: Phaser.Scene) {
-  const texture = scene.textures.createCanvas("abschlepper", 71, 38)!;
-  const ctx = texture.context;
+  const ctx = surface(71, 38);
   function rect(x: number, y: number, w: number, h: number, color: string) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
   }
-  rect(4, 6, 65, 30, "#947353");
   for (const x of [10, 52]) {
     rect(x, 0, 10, 37, "#413b32");
     rect(x + 2, 1, 6, 35, "#595247");
@@ -39,14 +40,20 @@ function addTowTruck(scene: Phaser.Scene) {
   rect(48, 23, 2, 5, "#f4ce63");
   rect(66, 8, 2, 4, "#ffebad");
   rect(66, 25, 2, 4, "#ffebad");
-  texture.refresh();
-  return scene.add
-    .image(-40, 0, "abschlepper")
-    .setDisplayOrigin(25, 18)
-    .setScale(-1, 1)
-    .setDepth(2)
-    .setName("abschlepper")
-    .setVisible(false);
+  bakeRelief(
+    scene,
+    "abschlepper",
+    ctx,
+    (x, y) => {
+      if (y < 2 || y > 34) return 2;
+      if (x < 47) return DECK_HEIGHT;
+      if (x < 50) return 8;
+      if (x < 65 && y >= 6 && y <= 30) return x < 60 ? 12 : 9;
+      return 5;
+    },
+    { pivotX: 25, pivotY: 18, fixedWest: true },
+  );
+  return scene.add.image(-40, 0, "abschlepper", 0).setDepth(2).setName("abschlepper").setVisible(false);
 }
 
 function phase(time: number, from: number, to: number) {
@@ -86,7 +93,7 @@ export class PickupZone {
     this.paint.y = height * 0.6 - 40;
   }
 
-  contains(car: Phaser.GameObjects.Image) {
+  contains(car: Phaser.GameObjects.Container) {
     return Math.abs(car.x - this.paint.x) <= HALF_WIDTH && Math.abs(car.y - this.paint.y) <= HALF_HEIGHT;
   }
 
@@ -97,7 +104,7 @@ export class PickupZone {
     this.cable.setVisible(false);
   }
 
-  collect(car: Phaser.GameObjects.Image, done: () => void) {
+  collect(car: Phaser.GameObjects.Container, done: () => void) {
     const start = car.x,
       dock = start - 38,
       outside = -40;
@@ -117,11 +124,14 @@ export class PickupZone {
         const drive = (outside - dock) * leave;
         const y = this.paint.y + offsetY;
         this.truck.setPosition(outside + (dock - outside) * arrive + drive, y);
-        car.setPosition(start + (dock - start) * load + drive, y).setRotation(angle * (1 - load));
+        car
+          .setPosition(start + (dock - start) * load + drive, y - DECK_HEIGHT * load)
+          .setRotation(angle * (1 - load));
         const rear = this.truck.x + 23;
         this.cable
-          .setPosition(rear, y)
-          .setDisplaySize(Math.max(1, car.x - rear), 1)
+          .setPosition(rear, y - DECK_HEIGHT)
+          .setRotation(Math.atan2(car.y - y + DECK_HEIGHT, Math.max(1, car.x - rear)))
+          .setDisplaySize(Math.max(1, Math.hypot(car.x - rear, car.y - y + DECK_HEIGHT)), 1)
           .setVisible(t >= 0.36 && car.x > rear);
       },
       onComplete: () => {

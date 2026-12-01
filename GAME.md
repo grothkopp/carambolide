@@ -32,7 +32,7 @@ Bei stehendem Wagen auf einer freien Stelle der Bahn drücken, entgegen der gew�
 
 ## Gestaltung
 
-Der aktuelle Prototyp zeigt den Hof direkt von oben. Für die spätere 2,5D-Pixel-Art ist eine leicht schräge Draufsicht vorgesehen. Der Bildausschnitt im Querformat umfasst 320 × 180 Bildpunkte, der Wagen etwa 20 × 10 Pixel. Eine helle Haube hebt die Front vom dunklen Heck ab. Sand, Rostrot, Anthrazit, verblichenes Türkis und das Warngelb des Parkfelds machen Wagen, Bande und Ziel unterscheidbar. Beim Anfahren knirscht Kies. Der Motor dreht bei kräftigem Zug höher und wird beim Ausrollen leiser und tiefer, bis der Wagen steht. Die Leitplanke scheppert. Kleinschrott fliegt mit einer kurzen Staubwolke auseinander und lässt Tempo, Richtung und Zustand des Wagens unberührt. Sprites und Geräusche entstehen für dieses Spiel.
+Der Übungshof zeigt Wagen, Schrott, Leitplanke und Abschlepper in schräger 2,5D-Pixelansicht. Die Reifenspuren liegen auf Höhe der markierten Parkfläche im Sand. Dach, Pfosten und Ladefläche ragen darüber. Der Bildausschnitt im Querformat umfasst 320 × 180 Bildpunkte. Eine helle Haube hebt die Front vom dunklen Heck ab. Sand, Rostrot, Anthrazit, verblichenes Türkis und das Warngelb des Parkfelds machen Wagen, Bande und Ziel unterscheidbar. Beim Anfahren knirscht Kies. Der Motor dreht bei kräftigem Zug höher und wird beim Ausrollen leiser und tiefer, bis der Wagen steht. Die Leitplanke scheppert. Kleinschrott fliegt mit einer kurzen Staubwolke auseinander und lässt Tempo, Richtung und Zustand des Wagens unberührt. Sprites und Geräusche entstehen für dieses Spiel.
 
 ## Später
 
@@ -52,7 +52,7 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 ### Zwei Routen und ein lesbarer Wüstenhof
 
 - [x] 9. **Der erste Abräumauftrag.** Neben der direkten Linie steht ein mit einem X markiertes Schrottziel. Ein Treffer lässt es zerfallen. Wer danach parkt, erhält den Auftragsstern. Zur Abnahme einmal direkt parken, einmal das Ziel abräumen und parken. Beim Wiederholen steht das Ziel wieder. Gewöhnlicher Kleinschrott löst keinen Auftrag aus. Habit: Subagents. Ein eigenständiger Spieltest ergänzt die automatisierten Fahrten über beide Wege.
-- [ ] 10. **Der Hof bekommt Tiefe.** Auf dem Übungshof erhalten Wagen, Leitplanke, Schrott und Abschlepper die erste zusammenhängende 2,5D-Pixelgrafik. Zur Abnahme denselben direkten Schuss und denselben Bandenschuss vor und nach der Umstellung spielen. Auf einem kleinen Handy müssen Nase, Bandenkante, Reifenspuren und Parkfläche beim Zielen erkennbar sein. Bei der Abholung muss der Wagen sichtbar auf die Ladefläche gelangen.
+- [x] 10. **Der Hof bekommt Tiefe.** Auf dem Übungshof erhalten Wagen, Leitplanke, Schrott und Abschlepper die erste zusammenhängende 2,5D-Pixelgrafik. Zur Abnahme denselben direkten Schuss und denselben Bandenschuss vor und nach der Umstellung spielen. Auf einem kleinen Handy müssen Nase, Bandenkante, Reifenspuren und Parkfläche beim Zielen erkennbar sein. Bei der Abholung muss der Wagen sichtbar auf die Ladefläche gelangen. Habit: Playtest. Der Vorher-Nachher-Vergleich nutzt dieselben Schnipper. Ein Browsertest prüft zusätzlich, dass der Wagen beim Aufladen über den Boden gehoben wird.
 
 ### Aus einer Bahn wird ein Parcours
 

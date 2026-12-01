@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { bakeRelief, surface } from "./relief";
 
 const car = [
   "   xxxx         xxxx    ",
@@ -57,22 +58,37 @@ function drawYard(ctx: CanvasRenderingContext2D) {
       ctx.fillRect(edge + rand(2), y, 2, 2);
     }
   }
-  ctx.fillStyle = "#977354";
-  ctx.fillRect(0, 0, 320, 13);
-  ctx.fillStyle = "#514c42";
-  ctx.fillRect(0, 1, 320, 9);
-  ctx.fillStyle = "#afa99a";
-  ctx.fillRect(0, 2, 320, 2);
-  ctx.fillStyle = "#7d8174";
+  // The posts cast shadows into the yard; their feet and the bottom flange end on the rebound line.
+  ctx.fillStyle = "#99764e";
+  ctx.fillRect(0, 10, 320, 3);
+  for (let x = 2; x < 320; x += 24) {
+    ctx.fillRect(x + 3, 12, 4, 4);
+    ctx.fillRect(x + 5, 16, 2, 1);
+  }
+  ctx.fillStyle = "#493e39";
+  ctx.fillRect(0, 0, 320, 10);
+  ctx.fillStyle = "#ac9d80";
+  ctx.fillRect(0, 0, 320, 3);
+  ctx.fillStyle = "#dbccb0";
+  ctx.fillRect(0, 1, 320, 1);
+  ctx.fillStyle = "#72695a";
   ctx.fillRect(0, 4, 320, 3);
-  ctx.fillStyle = "#cec7a8";
-  ctx.fillRect(0, 7, 320, 1);
-  for (let x = 6; x < 320; x += 24) {
-    ctx.fillStyle = "#484940";
-    ctx.fillRect(x, 1, 2, 9);
-    ctx.fillStyle = "#f0c45f";
-    ctx.fillRect(x + 4, 3, 3, 4);
-    ctx.fillRect(x + 6, 3, 3, 2);
+  ctx.fillStyle = "#9e8065";
+  ctx.fillRect(0, 8, 320, 1);
+  for (let x = 2; x < 320; x += 24) {
+    ctx.fillStyle = "#594638";
+    ctx.fillRect(x, 0, 4, 10);
+    ctx.fillStyle = "#e1bb74";
+    ctx.fillRect(x, 0, 3, 2);
+    ctx.fillStyle = "#9f6946";
+    ctx.fillRect(x, 3, 2, 5);
+    ctx.fillStyle = "#d9b359";
+    ctx.fillRect(x + 7, 4, 4, 3);
+    ctx.fillStyle = "#514540";
+    ctx.fillRect(x + 7, 4, 1, 2);
+    ctx.fillRect(x + 8, 5, 1, 2);
+    ctx.fillStyle = "#cec1a8";
+    ctx.fillRect(x + 18, 5, 1, 1);
   }
 }
 
@@ -91,10 +107,7 @@ export function makeArt(scene: Phaser.Scene) {
     edge.fillRect(x + 4, 5, 3, 1);
   }
   line.refresh();
-  const texture = scene.textures.createCanvas("kombi", 26, 16)!;
-  const ctx = texture.context;
-  ctx.fillStyle = "#8d694f";
-  ctx.fillRect(3, 5, 21, 9);
+  const ctx = surface(26, 16);
   for (let y = 0; y < car.length; y++) {
     for (let x = 0; x < car[y].length; x++) {
       const colour = paint[car[y][x]];
@@ -104,5 +117,22 @@ export function makeArt(scene: Phaser.Scene) {
       }
     }
   }
-  texture.refresh();
+  ctx.fillStyle = "#e9ab72";
+  ctx.fillRect(3, 5, 4, 1);
+  ctx.fillStyle = "#34474a";
+  ctx.fillRect(8, 4, 2, 7);
+  ctx.fillStyle = "#bad5c4";
+  ctx.fillRect(9, 5, 1, 4);
+  ctx.fillStyle = "#d37f4c";
+  ctx.fillRect(11, 5, 4, 6);
+  ctx.fillStyle = "#603d35";
+  ctx.fillRect(11, 5, 4, 1);
+  ctx.fillRect(11, 10, 4, 1);
+  ctx.fillStyle = "#f3d9ae";
+  ctx.fillRect(17, 7, 4, 2);
+  bakeRelief(scene, "kombi", ctx, (x, y) => {
+    if (y <= 2 || y >= 12) return 2;
+    if (x >= 8 && x <= 15 && y >= 4 && y <= 10) return x === 15 ? 6 : 8;
+    return x <= 1 || x >= 21 ? 3 : 4;
+  });
 }

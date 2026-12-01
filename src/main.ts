@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { PickupZone } from "./abschlepper";
+import { ReliefSprite } from "./relief";
 import { makeArt } from "./art";
 import { SessionBest } from "./bestmarke";
 import { loadSounds, YardAudio } from "./hofklang";
@@ -21,7 +22,7 @@ const fieldHeight = () => (portrait.matches ? 360 : 180);
 
 class Yard extends Phaser.Scene {
   private audio!: YardAudio;
-  private car!: Phaser.GameObjects.Image;
+  private car!: ReliefSprite;
   private heaps!: ScrapHeap[];
   private target!: ScrapHeap;
   private readonly job = document.querySelector<HTMLElement>("#auftrag")!;
@@ -66,8 +67,8 @@ class Yard extends Phaser.Scene {
       true,
     );
     this.heaps = [new ScrapHeap(this, clang), this.target];
-    this.car = this.add.image(108, this.scale.height * 0.6, "kombi").setName("wagen");
-    this.arrow = this.add.graphics().setName("zugpfeil").setVisible(false);
+    this.car = new ReliefSprite(this, 108, this.scale.height * 0.6, "kombi").setName("wagen");
+    this.arrow = this.add.graphics().setDepth(4).setName("zugpfeil").setVisible(false);
     const canvas = this.game.canvas;
     const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
     this.replay.addEventListener("click", this.restart);

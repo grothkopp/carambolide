@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 
 export function drawPowerArrow(
   arrow: Phaser.GameObjects.Graphics,
-  car: Phaser.GameObjects.Image,
+  car: Phaser.GameObjects.Container,
   power: number,
 ) {
   const { width, height } = car.scene.scale;

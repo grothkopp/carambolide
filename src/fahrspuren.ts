@@ -43,7 +43,7 @@ export class SandTracks {
     for (const { group } of this.history) group.setVisible(false);
   }
 
-  beginShot(car: Phaser.GameObjects.Image) {
+  beginShot(car: Phaser.GameObjects.Container) {
     const newest = this.history.pop()!;
     this.history.unshift(newest);
     this.groundMarks.bringToTop(newest.group);
@@ -54,7 +54,7 @@ export class SandTracks {
     this.startSegment(newest.approach, car);
   }
 
-  private startSegment(strip: Strip, car: Phaser.GameObjects.Image) {
+  private startSegment(strip: Strip, car: Phaser.GameObjects.Container) {
     this.strip = strip;
     strip
       .setPosition(car.x - REAR_AXLE * Math.cos(car.rotation), car.y - REAR_AXLE * Math.sin(car.rotation))
@@ -68,7 +68,7 @@ export class SandTracks {
     this.strip.setVisible(this.strip.width > 0);
   }
 
-  rebound(car: Phaser.GameObjects.Image, heading: number) {
+  rebound(car: Phaser.GameObjects.Container, heading: number) {
     const { turn, departure } = this.history[0];
     if (this.strip.visible) {
       // The rear wheels sweep around the car's centre as its heading changes at the rail.
