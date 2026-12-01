@@ -1,4 +1,5 @@
-import { portrait, orientationHeight, startGame } from "./hofstart";
+import { bindYard, orientationHeight, startGame } from "./hofstart";
+import { Pendelsteg } from "./pendelsteg";
 import { Sandgrube } from "./sandgrube";
 import { Fahrgrund } from "./fahrgrund";
 import { Bahnwahl, loadCourts, yardBackdrop } from "./bahnwahl";
@@ -16,8 +17,6 @@ import { makeArt } from "./art";
 import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
 import { drawPowerArrow, pullAim } from "./zugpfeil";
-import { bindPan } from "./kartenblick";
-import { bindMenu } from "./menue";
 import { ScrapHeap } from "./schrott";
 
 const MAX_SPEED = 360;
@@ -36,6 +35,7 @@ class Yard extends Phaser.Scene {
   private arrow!: Phaser.GameObjects.Graphics;
   private objects: Fixture[] = [];
   private ground!: Fahrgrund;
+  private readonly ferry = new Pendelsteg();
   private readonly pit = new Sandgrube();
   private readonly jump = new Verladung();
   private speed = 0;
@@ -86,27 +86,19 @@ class Yard extends Phaser.Scene {
       course: () => this.selection.course,
       latch: this.jump.latch,
       pit: this.pit,
+      ferry: this.ferry,
     });
-    const canvas = this.game.canvas;
-    const unbindPan = bindPan(canvas, this.view, this.abort);
-    const unbindMenu = bindMenu(this.menu, this.restart, this.abort);
-    const unbindCourses = this.selection.bind(this.restart);
-    document.querySelector<HTMLElement>("#ladebild")!.hidden = true;
-    const listeners = new AbortController();
-    const options = { signal: listeners.signal };
-    document.querySelector<HTMLButtonElement>("#replay")!.addEventListener("click", this.restart, options);
-    canvas.addEventListener("pointerdown", this.begin, options);
-    canvas.addEventListener("pointermove", this.move, options);
-    canvas.addEventListener("pointerup", this.end, options);
-    canvas.addEventListener("lostpointercapture", this.cancel, options);
-    canvas.addEventListener("pointercancel", this.cancel, options);
-    window.addEventListener("blur", this.abort, options);
-    portrait.addEventListener("change", this.resizeField, options);
-    this.events.once("shutdown", () => {
-      unbindPan();
-      unbindMenu();
-      unbindCourses();
-      listeners.abort();
+    bindYard(this, {
+      view: this.view,
+      selection: this.selection,
+      menu: this.menu,
+      begin: this.begin,
+      move: this.move,
+      end: this.end,
+      cancel: this.cancel,
+      abort: this.abort,
+      restart: this.restart,
+      resize: this.resizeField,
     });
   }
 
@@ -131,6 +123,8 @@ class Yard extends Phaser.Scene {
     this.car.setPosition(course.start[0], baseline + course.start[1]);
     const rampHint = this.jump.place(this.car, course, this.objects, height);
     this.note.textContent = this.pit.place(course, height) || rampHint;
+    const crossing = this.ferry.place(course, height);
+    if (crossing) this.note.textContent = crossing;
     this.events.emit("bahnstart", course);
   }
 
@@ -163,6 +157,7 @@ class Yard extends Phaser.Scene {
     if (this.speed > 0) {
       this.audio.drive(this.speed / MAX_SPEED);
       this.audio.hit("kies", 0.24 + (0.43 * this.speed) / MAX_SPEED);
+      this.ferry.markLie(this.car.x, this.car.y);
       this.lieX = this.car.x;
       this.lieY = this.car.y;
       this.counter.textContent = String(++this.strokes);
@@ -187,6 +182,7 @@ class Yard extends Phaser.Scene {
   };
 
   update(_time: number, delta: number) {
+    this.ferry.tick(delta, this.car, !this.finished && this.speed === 0);
     this.view.lookAhead = this.jump.latch.lookAhead(this.car.x);
     if (this.jump.latch.tick(delta)) {
       this.note.textContent = "Rampe frei · mit Schwung zum P";
@@ -249,10 +245,13 @@ class Yard extends Phaser.Scene {
     if (this.jump.latch.hit(next.contact)) this.note.textContent = "Bus rutscht · Rampe fällt";
     if (next.event === "solid") this.audio.hit("blech", 0.38 + (0.4 * this.speed) / MAX_SPEED);
     this.speed = next.speed;
-    const reason = this.pit.fallAt(this.car.x, this.car.y) || fallNotice(fell, next.event);
+    const reason =
+      this.ferry.fallAt(this.car.x, this.car.y) ||
+      this.pit.fallAt(this.car.x, this.car.y) ||
+      fallNotice(fell, next.event);
     if (reason) {
       this.speed = 0;
-      this.car.setPosition(this.lieX, this.lieY).setRotation(this.oldHeading);
+      this.car.setPosition(this.lieX, this.ferry.restoreY(this.lieY)).setRotation(this.oldHeading);
       this.jump.reset(this.car);
       this.note.textContent = reason;
     } else if (this.speed === 0) this.settle();

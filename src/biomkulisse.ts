@@ -48,6 +48,28 @@ const places: Record<string, Setting> = {
       ["bluff", 314, 437, 18],
     ],
   },
+  seilfaehre: {
+    north: [
+      ["kapokPalm", 23, 23, 7.8, 1.4],
+      ["timberShed", 103, 23, 7, 0.23],
+      ["kapokPalm", 196, 19, 8, 2.8],
+      ["jungleLogs", 280, 28, 5],
+    ],
+    south: [
+      ["kapokPalm", 5, 6, 8.3],
+      ["jungleLogs", 62, 16, 5, 0.2],
+      ["kapokPalm", 295, 15, 7, 1.8],
+    ],
+    distant: [
+      ["kapokPalm", 20, -196, 9.2],
+      ["timberShed", 195, -152, 8.6],
+      ["kapokPalm", 251, -83, 8, 0.4],
+      ["kapokPalm", -37, 46, 9, 2],
+      ["jungleLogs", 341, 103, 7.1],
+      ["kapokPalm", 48, 362, 9, 2.2],
+      ["timberShed", 212, 421, 8.3],
+    ],
+  },
   palmenlager: {
     north: [
       ["kapokPalm", 12, 35, 7.8, 0.48],

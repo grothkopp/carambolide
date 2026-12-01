@@ -55,7 +55,7 @@
       },
       {
         "name": "Seilfähre",
-        "id": "",
+        "id": "seilfaehre",
         "x": 60,
         "y": 55,
         "linie": "Eine leere Fähre pendelt am Stahlseil. Im richtigen Moment über ihre Bohlen schnippen."

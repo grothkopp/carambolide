@@ -126,7 +126,7 @@ export class ComicRenderer {
     layer: CanvasRenderingContext2D,
     height: number,
     models: Model[],
-    ground: Model,
+    ground: Model | null,
     tracks: SandTracks,
   ) {
     const width = layer.canvas.width / DETAIL;
@@ -154,13 +154,14 @@ export class ComicRenderer {
     gl.viewport(0, 0, 1024, 1024);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    this.draw([ground], 3);
+    if (ground) this.draw([ground], 3);
     this.draw(models, 3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.bindTexture(gl.TEXTURE_2D, this.shadow.map);
+    gl.clearColor(0, 0, 0, ground ? 1 : 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    this.draw([ground], 4);
+    if (ground) this.draw([ground], 4);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1, 1);
     this.draw(models, 0);

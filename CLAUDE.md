@@ -27,3 +27,5 @@ Only the speed directed into a steel bank dents the front bumper. The second har
 The three-course club round starts from the club board and ends with a scorecard for this run. Replaying a hole replaces that hole’s entry. The board and atlas continue to show permanent per-course records.
 
 Starting at an atlas stop returns to that stop after pickup. Each desert pit uses the ellipse in the course data for both its lip and its driving hazard. The quarry target tips the wagon and fills the pit until the next round.
+
+Moving crossings use the same deck dimensions for rendering, support and carrying a resting car. The water and platform coordinates are relative to the course baseline. A missed shot taken from a moving deck returns to the same spot on that deck.

@@ -1,3 +1,7 @@
+import type { Bahnwahl } from "./bahnwahl";
+import type { Hofkamera } from "./hofkamera";
+import { bindPan } from "./kartenblick";
+import { bindMenu } from "./menue";
 import Phaser from "phaser";
 import { WIDTH, DETAIL, canvasHeight } from "./bildraum";
 
@@ -17,4 +21,41 @@ export function startGame(scene: typeof Phaser.Scene) {
     scene,
   });
   Object.assign(window, { game });
+}
+
+type YardControls = {
+  view: Hofkamera;
+  selection: Bahnwahl;
+  menu: HTMLDetailsElement;
+  begin(e: PointerEvent): void;
+  move(e: PointerEvent): void;
+  end(e: PointerEvent): void;
+  cancel(e: PointerEvent): void;
+  abort(): void;
+  restart(): void;
+  resize(): void;
+};
+
+export function bindYard(scene: Phaser.Scene, controls: YardControls) {
+  const canvas = scene.game.canvas;
+  const unbindPan = bindPan(canvas, controls.view, controls.abort);
+  const unbindMenu = bindMenu(controls.menu, controls.restart, controls.abort);
+  const unbindCourses = controls.selection.bind(controls.restart);
+  document.querySelector<HTMLElement>("#ladebild")!.hidden = true;
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  document.querySelector<HTMLButtonElement>("#replay")!.addEventListener("click", controls.restart, options);
+  canvas.addEventListener("pointerdown", controls.begin, options);
+  canvas.addEventListener("pointermove", controls.move, options);
+  canvas.addEventListener("pointerup", controls.end, options);
+  canvas.addEventListener("lostpointercapture", controls.cancel, options);
+  canvas.addEventListener("pointercancel", controls.cancel, options);
+  window.addEventListener("blur", controls.abort, options);
+  portrait.addEventListener("change", controls.resize, options);
+  scene.events.once("shutdown", () => {
+    unbindPan();
+    unbindMenu();
+    unbindCourses();
+    listeners.abort();
+  });
 }

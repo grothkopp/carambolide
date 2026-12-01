@@ -1,5 +1,7 @@
 import { tipperFrame } from "../sandgrube";
-import { DETAIL, APRON } from "../bildraum";
+import type { ComicRenderer } from "../comic-renderer";
+import type { SandTracks } from "../fahrspuren";
+import { DETAIL, APRON, BOTTOM, WIDTH } from "../bildraum";
 
 export function surface(width: number, height: number) {
   const canvas = document.createElement("canvas");
@@ -30,4 +32,22 @@ export function tipperSheet(yard: HTMLCanvasElement, height: number, draw: (prog
     );
   }
   return ctx.canvas;
+}
+
+export function deckPicture(renderer: ComicRenderer, mesh: string, tracks: SandTracks) {
+  const yard = surface(WIDTH, 180 + APRON + BOTTOM);
+  renderer.render(yard, 180, [{ mesh, x: 160, y: 108, size: 8 }], null, tracks);
+  const deck = surface(70, 36);
+  deck.drawImage(
+    yard.canvas,
+    125 * DETAIL,
+    (90 + APRON) * DETAIL,
+    deck.canvas.width,
+    deck.canvas.height,
+    0,
+    0,
+    deck.canvas.width,
+    deck.canvas.height,
+  );
+  return deck.canvas;
 }

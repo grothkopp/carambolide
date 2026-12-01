@@ -40,9 +40,8 @@ export class Tierleben {
     });
   }
   place = (course: Course) => {
-    this.animal = Object.hasOwn(animals, course.ground)
-      ? animals[course.ground as keyof typeof animals]
-      : lizard;
+    const habitat = "habitat" in course ? course.habitat : course.ground;
+    this.animal = Object.hasOwn(animals, habitat) ? animals[habitat as keyof typeof animals] : lizard;
     this.startX = this.car.x + 42;
     this.startY = this.car.y + (this.animal === lizard ? 19 : -7);
     this.lastX = this.car.x;

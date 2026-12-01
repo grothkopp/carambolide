@@ -107,6 +107,23 @@
     "par": 2,
     "job": "Das X am südlichen Holzweg abräumen."
   },
+  "seilfaehre": {
+    "name": "Seilfähre",
+    "ground": "groundFerry",
+    "kulisse": "seilfaehre",
+    "habitat": "groundJungle",
+    "hindernis": "jungleLogs",
+    "start": [54, -24],
+    "park": [267, 24],
+    "scrap": [96, -36],
+    "target": [161, 54],
+    "wreck": [230, -55, -0.26],
+    "rails": [[91, -59, 0.12]],
+    "par": 3,
+    "job": "Das X auf dem südlichen Uferweg mitnehmen.",
+    "pendel": [163, 0, 24, 28, 10.92, 8000],
+    "rinne": [163, 0, 25, 40]
+  },
   "raeumhof": {
     "name": "Räumhof",
     "ground": "groundIce",

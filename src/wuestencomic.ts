@@ -1,3 +1,5 @@
+import { ferryImage } from "./faehrbild";
+import type { Pendelsteg } from "./pendelsteg";
 import type { Sandgrube } from "./sandgrube";
 import { Tierleben } from "./tierleben";
 import { rampImage, tipperImage } from "./rampenbild";
@@ -84,7 +86,7 @@ function worldView(
   renderer: ComicRenderer,
   collect: () => Model[],
   tracks: SandTracks,
-  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube },
+  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube; ferry: Pendelsteg },
 ) {
   const world = makeLayer(scene, "comic-szene", 2.5);
   let oldCourse: Course | undefined;
@@ -104,6 +106,7 @@ function worldView(
       previous = "";
     }
     const actors = collect();
+    if (yard.ferry.model.size) actors.push(yard.ferry.model);
     if (bus && deck) actors.push(bus, deck);
     for (const model of yard.pit.models) if (model.size > 0) actors.push(model);
     const stamp =
@@ -130,7 +133,7 @@ function worldView(
 }
 
 function sceneMeshes(scene: Phaser.Scene) {
-  const keys = ["comic-modelle", "biom-modelle", "comic-blech", "wildtiere", "aussenhoefe"];
+  const keys = ["comic-modelle", "biom-modelle", "comic-blech", "wildtiere", "aussenhoefe", "faehrkai"];
   const libraries = keys.map((key) => scene.cache.binary.get(key) as ArrayBuffer | undefined);
   const ready = libraries.filter((lib): lib is ArrayBuffer => lib !== undefined && lib !== null);
   return ready.length === keys.length ? ready : undefined;
@@ -141,14 +144,17 @@ export function mountComic(
   heaps: ScrapHeap[],
   zone: PickupZone,
   tracks: SandTracks,
-  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube },
+  yard: { course: () => Course; latch: Buskeil; pit: Sandgrube; ferry: Pendelsteg },
 ) {
   const car = wear.car,
     scene = car.scene;
   const wildlife = new Tierleben(car);
   wildlife.place(yard.course());
-  const fallbackLatch = rampImage(scene, yard.latch);
-  const fallbackTipper = tipperImage(scene, yard.pit);
+  const fixtures = [
+    ferryImage(scene, yard.ferry),
+    rampImage(scene, yard.latch),
+    tipperImage(scene, yard.pit),
+  ];
   const renderer = new ComicRenderer();
   const libraries = sceneMeshes(scene);
   scene.game.canvas.dataset.renderer = "canvas";
@@ -158,8 +164,7 @@ export function mountComic(
   const originals = [
     scene.children.getByName("sand") as Phaser.GameObjects.Image,
 
-    fallbackLatch,
-    fallbackTipper,
+    ...fixtures,
     wildlife.fallback,
     car,
     zone.truck,
@@ -187,11 +192,21 @@ export function mountComic(
     enabled(true);
     scene.events.on("prerender", world.draw);
   }
+  bindContext(scene, renderer, lost, restore, world.draw);
+}
+
+function bindContext(
+  scene: Phaser.Scene,
+  renderer: ComicRenderer,
+  lost: (e: Event) => void,
+  restore: () => void,
+  draw: () => void,
+) {
   renderer.canvas.addEventListener("webglcontextlost", lost);
   renderer.canvas.addEventListener("webglcontextrestored", restore);
   restore();
   scene.events.once("shutdown", () => {
-    scene.events.off("prerender", world.draw);
+    scene.events.off("prerender", draw);
     renderer.canvas.removeEventListener("webglcontextlost", lost);
     renderer.canvas.removeEventListener("webglcontextrestored", restore);
     renderer.destroy();

@@ -22,12 +22,12 @@ try {
     const { ComicRenderer } = await import(base + "comic-renderer.ts");
     const { fixtures, scenery } = await import(base + "hofplan.ts");
     const { Sandgrube, positionTipper } = await import(base + "sandgrube.ts");
-    const { tipperSheet, surface } = await import(base + "werkstatt/bildflaeche.ts");
+    const { tipperSheet, deckPicture, surface } = await import(base + "werkstatt/bildflaeche.ts");
     const { biomUmland } = await import(base + "biomkulisse.ts");
     const { DETAIL, WIDTH, RAND, APRON, BOTTOM, UMLAND } = await import(base + "bildraum.ts");
     const layouts = await (await fetch(base + "bahnen.json")).json();
     const libs = await Promise.all(
-      ["bergehof", "biome", "aussenhoefe"].map(async (name) =>
+      ["bergehof", "biome", "aussenhoefe", "faehrkai"].map(async (name) =>
         (await fetch(base + "assets/" + name + ".bin")).arrayBuffer(),
       ),
     );
@@ -71,6 +71,8 @@ try {
         pictures["umland-" + id + h] = webp(outer.canvas);
       }
     }
+    if (!ids.length || ids.includes("seilfaehre"))
+      for (const mesh of ["ferryDeck", "iceFloe"]) pictures[mesh] = webp(deckPicture(renderer, mesh, tracks));
     renderer.destroy();
     return pictures;
   }, process.argv.slice(3));

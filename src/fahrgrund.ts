@@ -7,7 +7,7 @@ export class Fahrgrund {
   constructor(course: Course, height: number) {
     this.height = height;
     this.ice = "ice" in course ? course.ice : undefined;
-    this.sample = !!this.ice || "ramp" in course || "pit" in course;
+    this.sample = !!this.ice || "ramp" in course || "pit" in course || "rinne" in course;
   }
   interval(remaining: number) {
     return this.sample ? Math.min(remaining, 1 / 120) : remaining;
