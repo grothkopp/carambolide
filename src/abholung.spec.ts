@@ -16,6 +16,13 @@ async function watchPickup(page: Page, screenshot: string) {
   await page.screenshot({ path: screenshot });
 }
 
+async function dragBackdrop(page: Page, touch: boolean, y: number) {
+  const pointer = await pointerFor(page, touch, 4, y);
+  await pointer("start");
+  await pointer("move", 30, y);
+  await pointer("end");
+}
+
 for (const [width, height, touch] of [
   [960, 600, false],
   [375, 667, true],
@@ -37,7 +44,7 @@ for (const [width, height, touch] of [
           "window.game.scene.getScenes(true)[0].children.getByName('blechhaufen').list.map(p=>[p.x,p.y,p.angle])",
         );
       const intact = await heap();
-      const cleanSand = await sampleRoad(page, start.y);
+      const cleanSand = await sampleRoad(page, start.y, start.x + 30);
       const box = (await page.locator("canvas").boundingBox())!;
       const scale = box.width / 320,
         x = box.x + box.width / 2,
@@ -66,7 +73,7 @@ for (const [width, height, touch] of [
       expect(await page.evaluate(truck + ".visible")).toBe(false);
       const parked = await pose(page);
       expect(parked.x).toBeGreaterThan(320);
-      await launch(-24, 0);
+      await dragBackdrop(page, touch, box.height / 2);
       expect(await pose(page)).toEqual(parked);
       await expect(page.locator("#strokes")).toHaveText("3");
       if (touch) await replay.tap();
@@ -74,7 +81,7 @@ for (const [width, height, touch] of [
       await expect(page.locator("#strokes")).toHaveText("0");
       expect(await pose(page)).toEqual(start);
       expect(await heap()).toEqual(intact);
-      expect(await sampleRoad(page, start.y)).toEqual(cleanSand);
+      expect(await sampleRoad(page, start.y, start.x + 30)).toEqual(cleanSand);
       await expect(replay).toBeHidden();
       await launch(58, 0);
       expect(await heap()).not.toEqual(intact);

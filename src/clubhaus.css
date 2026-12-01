@@ -260,15 +260,6 @@
   outline: 3px solid white;
   outline-offset: 2px;
 }
-#club-ergebnis {
-  min-height: 44px;
-  background: transparent;
-  color: inherit;
-  border: 0;
-  text-decoration: underline;
-  font: inherit;
-  cursor: pointer;
-}
 @media (max-width: 640px) and (orientation: portrait) {
   #ladebild {
     background: linear-gradient(#1b9cb4 40%, #302a32 70%);
@@ -385,9 +376,5 @@
   }
   .stern b {
     font-size: 16px;
-  }
-  #club-ergebnis {
-    font-size: 12px;
-    padding: 0 4px;
   }
 }

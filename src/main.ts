@@ -1,4 +1,5 @@
 import { Bahnwahl, loadCourts } from "./bahnwahl";
+import { Hofkamera } from "./hofkamera";
 import { travel } from "./fahrweg";
 import { fixtures, type Fixture } from "./hofplan";
 import meshUrl from "./assets/bergehof.bin?url";
@@ -23,6 +24,7 @@ const orientationHeight = () => (portrait.matches ? 240 : 180);
 
 class Yard extends Phaser.Scene {
   private readonly selection = new Bahnwahl();
+  private view!: Hofkamera;
   private audio!: YardAudio;
   private car!: ReliefSprite;
   private heaps!: ScrapHeap[];
@@ -83,6 +85,7 @@ class Yard extends Phaser.Scene {
     this.car = new ReliefSprite(this, 0, 0, "kombi").setName("wagen");
     this.arrow = this.add.graphics().setDepth(4).setName("zugpfeil").setVisible(false);
     this.placeCourse();
+    this.view = new Hofkamera(this, this.car, this.zone.paint);
     this.selection.show();
     mountComic(this.car, this.heaps, this.zone, this.tracks, () => this.selection.course);
     const canvas = this.game.canvas;
@@ -153,7 +156,7 @@ class Yard extends Phaser.Scene {
     }
     const angle = Math.atan2(dy, dx);
     this.car.rotation = angle;
-    drawPowerArrow(this.arrow, this.car, power);
+    drawPowerArrow(this.arrow, this.car, power, this.view);
     return power;
   }
 
@@ -203,11 +206,8 @@ class Yard extends Phaser.Scene {
     this.note.textContent = "Der Abschlepper kommt.";
     const improved = this.selection.record.finish(this.strokes, this.target.cleared);
     this.zone.collect(this.car, () => {
-      this.note.textContent = `${improved ? "Neue Bestmarke!" : "Abgeholt!"} ${this.strokes} Schnipper.`;
-      if (this.target.cleared) this.note.textContent += " ★ Auftragsstern";
-      if (this.strokes <= this.selection.course.par) this.note.textContent += " ★ Richtzahl";
-      this.selection.completed(true);
-      this.replay.hidden = false;
+      this.note.textContent = "";
+      this.selection.result(this.strokes, this.target.cleared, improved);
     });
   }
 
@@ -221,8 +221,7 @@ class Yard extends Phaser.Scene {
     this.resizeField();
     this.counter.textContent = "0";
     this.note.textContent = "";
-    this.replay.hidden = true;
-    this.selection.completed(false);
+    this.selection.closeResult();
     this.placeCourse();
     this.car.setRotation(0).setDepth(0);
     this.tracks.clear();
@@ -258,7 +257,7 @@ const game = new Phaser.Game({
   height: canvasHeight(orientationHeight()),
   pixelArt: false,
   backgroundColor: "#ad805e",
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scale: { mode: Phaser.Scale.NONE },
   scene: Yard,
 });
 Object.assign(window, { game });

@@ -36,7 +36,7 @@ for (const [width, height, touch] of [
       await park();
       await expect(replay).toBeVisible();
       await expect(result).toContainText("1 Schnipper");
-      await expect(result).not.toContainText("Auftragsstern");
+      await expect(page.locator("#stern-auftrag")).toContainText("☆ Auftragsstern");
       await replay.click();
 
       await rollTo(201, start.y);
@@ -61,7 +61,7 @@ for (const [width, height, touch] of [
       await page.getByRole("button", { name: "Runde neu starten" }).click();
       await park();
       await expect(replay).toBeVisible();
-      await expect(result).not.toContainText("Auftragsstern");
+      await expect(page.locator("#stern-auftrag")).toContainText("☆ Auftragsstern");
       expect(errors).toEqual([]);
     });
   });

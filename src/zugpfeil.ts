@@ -1,26 +1,31 @@
-import { WIDTH, fieldHeight } from "./bildraum";
+import type { Hofkamera } from "./hofkamera";
 import type Phaser from "phaser";
 
 export function drawPowerArrow(
   arrow: Phaser.GameObjects.Graphics,
   car: Phaser.GameObjects.Container,
   power: number,
+  view: Hofkamera,
 ) {
-  const width = WIDTH,
-    height = fieldHeight(car.scene);
+  const { width, height } = view;
+  const x = car.x - view.x,
+    y = car.y - view.y;
   const dx = Math.cos(car.rotation),
     dy = Math.sin(car.rotation);
   // Reserve room for a full pull so charging alone never swaps the arrow's side.
   const fullTip = 65;
-  const frontX = car.x + fullTip * dx,
-    frontY = car.y + fullTip * dy;
+  const frontX = x + fullTip * dx,
+    frontY = y + fullTip * dy;
   const behind = frontX < 6 || frontX > width - 6 || frontY < 6 || frontY > height - 6;
   const end = 19 + 40 * power;
   const tip = end + 6;
   const offset = behind ? -(tip + 14) : 0;
   arrow
     .setRotation(car.rotation)
-    .setPosition(arrowOrigin(car.x, dx, tip, width, offset), arrowOrigin(car.y, dy, tip, height, offset));
+    .setPosition(
+      view.x + arrowOrigin(x, dx, tip, width, offset),
+      view.y + arrowOrigin(y, dy, tip, height, offset),
+    );
   const color = power >= 0.75 ? 0xff934e : power >= 0.4 ? 0xffdb70 : 0x9de3d5;
   arrow.clear().fillStyle(0x443832);
   arrow.fillRect(14, -2, end - 14, 5);

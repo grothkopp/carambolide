@@ -43,18 +43,22 @@ export async function pointerFor(page: Page, touch: boolean, x: number, y: numbe
   };
 }
 
-export async function sampleRoad(page: Page, y: number) {
+export async function sampleRoad(page: Page, y: number, x = 160) {
   await shoot(page);
   return page.evaluate(
     ({ x, y }) => {
       const shot = window.shot,
-        scale = shot.width / 320;
+        canvas = window.game.canvas,
+        density = shot.width / canvas.clientWidth,
+        scale = Math.max(shot.width / 320, shot.height / ((320 * canvas.height) / canvas.width)),
+        [left, top] = getComputedStyle(canvas).objectPosition.split(" ").map(parseFloat);
+
       return Array.from({ length: 17 }, (_, i) => {
-        const col = Math.floor((x + 0.5) * scale),
-          row = Math.floor((y + i - 8 + 0.5) * scale);
+        const col = Math.floor((x + 0.5) * scale + left * density),
+          row = Math.floor((y + i - 8 + 0.5) * scale + top * density);
         return shot.data[(row * shot.width + col) * 4];
       });
     },
-    { x: 160, y: y + APRON },
+    { x, y: y + APRON },
   );
 }

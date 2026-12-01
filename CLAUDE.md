@@ -11,3 +11,5 @@ The top-right menu holds restart and sound. Restart is available even while roll
 Course layouts in `bahnen.json` place starts, parking bays, wrecks, scrap and bank segments relative to the driving baseline at 60% of the field height. Blender reads the same data for the ground markings.
 
 Compose the phone loading illustration and the club map in 9:16 portrait. Map stops follow the landmarks in each orientation.
+
+The court fills the browser viewport edge to edge. Crop the rendered world around the car and point toward an offscreen parking bay. Keep pull strength relative to viewport width and keep the HUD, menu and post-pickup dialog over the court.

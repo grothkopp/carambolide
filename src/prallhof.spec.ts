@@ -25,7 +25,7 @@ for (const touch of [false, true])
         await page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");
       }
       await flick(144, -40);
-      await page.getByRole("button", { name: "Zum Prallhof", exact: true }).click({ timeout: 5000 });
+      await page.getByRole("button", { name: /Weiter zum Prallhof/, exact: true }).click({ timeout: 5000 });
       await expect(page.locator("#best")).toBeHidden();
       const start = await pose(page);
       await page.screenshot({ path: info.outputPath("prallhof.png") });
@@ -38,13 +38,14 @@ for (const touch of [false, true])
       await flick(101, 39);
       const turn = await pose(page);
       await flick(266 - turn.x, start.y - 5 - turn.y);
-      await expect(page.getByRole("status")).toContainText("2 Schnipper. ★ Auftragsstern");
+      await expect(page.getByRole("status")).toContainText("2 Schnipper");
+      await expect(page.locator("#stern-auftrag")).toContainText("★ Auftragsstern");
       await expect(page.locator("#best")).toHaveText("Bestmarke 2");
       await page.getByRole("button", { name: "Noch eine Runde" }).click();
       await flick(1, -0.46, 308);
       await expect(page.getByRole("status")).toContainText("1 Schnipper");
       await expect(page.locator("#best")).toHaveText("Bestmarke 1");
-      await page.getByRole("button", { name: "Zum Übungshof", exact: true }).click();
+      await page.getByRole("button", { name: /Weiter zum Übungshof/, exact: true }).click();
       await expect(page.locator("#best")).toHaveText("Bestmarke 1");
       expect((await pose(page)).x).toBe(108);
       await page.getByRole("button", { name: "Spielmenü" }).click();

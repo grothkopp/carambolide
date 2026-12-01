@@ -2,242 +2,58 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" href="data:," />
     <title>Restwert · Kaputt Country Club</title>
     <link rel="stylesheet" href="./clubhaus.css" />
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        min-height: 100svh;
-        display: grid;
-        place-items: center;
-        background: #292435;
-        color: #f2e4c9;
-        font-family: system-ui, sans-serif;
-      }
-      main {
-        width: min(94vw, calc((100svh - 132px) * 320 / 198), 960px);
-      }
-      header {
-        display: grid;
-        grid-template-columns: 1fr auto auto;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 4px;
-      }
-      .scores {
-        display: flex;
-        align-items: baseline;
-        gap: 0.75em;
-        font-size: clamp(13px, 2vw, 16px);
-        font-variant-numeric: tabular-nums;
-      }
-      #best {
-        color: #e4cba3;
-      }
-      #auftrag {
-        color: #ffdb70;
-      }
-      #strokes {
-        font-variant-numeric: tabular-nums;
-        color: #ffe151;
-      }
-      #shot-note {
-        color: #ffd49a;
-        min-height: 1.4em;
-        flex: 1;
-      }
-      .result {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        min-height: 44px;
-      }
-      details {
-        position: relative;
-      }
-      summary {
-        display: grid;
-        place-items: center;
-        width: 44px;
-        height: 44px;
-        border: 1px solid #827057;
-        border-radius: 3px;
-        color: #ffe151;
-        cursor: pointer;
-        list-style: none;
-      }
-      summary::-webkit-details-marker {
-        display: none;
-      }
-      summary span {
-        width: 18px;
-        height: 2px;
-        background: currentColor;
-        box-shadow:
-          0 -6px currentColor,
-          0 6px currentColor;
-      }
-      .menu-actions {
-        position: absolute;
-        z-index: 1;
-        top: calc(100% + 4px);
-        right: 0;
-        width: min(170px, 43vw);
-        padding: 4px;
-        border: 1px solid #827057;
-        border-radius: 3px;
-        background: #292435;
-      }
-      #letzte:not([hidden]) {
-        display: block;
-        padding: 8px;
-        color: #e4cba3;
-      }
-      .menu-actions button {
-        display: block;
-        width: 100%;
-        min-height: 44px;
-        padding: 0 12px;
-        border: 0;
-        text-align: left;
-        color: inherit;
-        background: transparent;
-        font: inherit;
-        cursor: pointer;
-      }
-      .menu-actions button:is(:hover, :focus-visible),
-      summary:is(:hover, :focus-visible),
-      details[open] summary {
-        background: #493d30;
-      }
-      #replay,
-      #wechsel {
-        border: 0;
-        border-radius: 3px;
-        padding: 0 14px;
-        min-height: 44px;
-        font: inherit;
-        font-weight: 650;
-        color: #292435;
-        background: #ffe151;
-        cursor: pointer;
-      }
-      .result {
-        flex-wrap: wrap;
-      }
-      .result p {
-        flex-basis: 100%;
-        min-height: 0;
-        margin: 0;
-      }
-      #replay:not([hidden]) {
-        background: #e4cba3;
-      }
-      h1 {
-        font-size: clamp(20px, 4vw, 36px);
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        font-style: italic;
-        line-height: 1;
-        margin: 0;
-      }
-      #yard {
-        position: relative;
-        width: 100%;
-        aspect-ratio: 320/198;
-        background: #292435;
-      }
-      canvas {
-        position: absolute;
-        top: 0;
-        left: 0;
-        display: block;
-        touch-action: none;
-      }
-      p {
-        margin: 0.6em 0 0;
-        font-size: clamp(12px, 2.4vw, 16px);
-      }
-      @media (orientation: landscape) and (max-height: 430px) {
-        main {
-          width: min(94vw, 560px);
-        }
-        #yard {
-          width: min(100%, calc((100svh - 140px) * 320 / 198));
-          margin-inline: auto;
-        }
-        .result {
-          flex-wrap: nowrap;
-        }
-        .result #shot-note {
-          flex: 1;
-        }
-        .result button {
-          padding: 0 10px;
-          font-size: 14px;
-        }
-        h1 {
-          font-size: 20px;
-        }
-        p {
-          font-size: 12px;
-        }
-      }
-      @media (max-width: 360px) {
-        .scores {
-          flex-direction: column;
-          gap: 0;
-        }
-      }
-      @media (orientation: portrait) {
-        main {
-          width: min(94vw, 72svh);
-        }
-        #yard {
-          aspect-ratio: 320/258;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="./spielfeld.css" />
   </head>
   <body>
-    <main>
-      <header>
-        <h1 id="bahn">Übungshof</h1>
-        <div class="scores">
-          <span>Schnipper <strong id="strokes">0</strong></span>
-          <span id="best" hidden></span>
+    <main aria-label="Spielhof">
+      <div id="yard"></div>
+      <header class="instrumente">
+        <div class="zaehler">
+          <div class="zaehlerstand"><span>Schnipper</span><strong id="strokes">0</strong></div>
+          <div class="bahnname">
+            <h1 id="bahn">Übungshof</h1>
+            <span id="best" hidden></span>
+          </div>
         </div>
         <details id="spielmenue">
           <summary role="button" aria-label="Spielmenü"><span aria-hidden="true"></span></summary>
           <div class="menu-actions">
-            <small id="letzte" hidden></small>
             <button type="button" id="restart">Runde neu starten</button>
             <button type="button" class="club-oeffnen">Zur Bahntafel</button>
             <button type="button" id="ton" aria-label="Spielton" aria-pressed="true">Ton an</button>
+            <small id="anleitung"></small>
+            <small id="letzte" hidden></small>
           </div>
         </details>
       </header>
-      <div id="yard"></div>
-      <footer>
-        <p>
-          <span id="anleitung"
-            >Zurückziehen, loslassen. Stahlbande an der Kurve · unten Aus. Im P parken.</span
-          >
-          <span id="auftrag" aria-live="polite">X abräumen für ★.</span>
-        </p>
-        <div class="result">
-          <p id="shot-note" role="status"></p>
-          <button type="button" id="wechsel" hidden>Zum Prallhof</button>
-          <button type="button" id="replay" hidden>Noch eine Runde</button>
-          <button type="button" class="club-oeffnen" id="club-ergebnis" hidden>Zur Bahntafel</button>
-        </div>
+      <span id="parkzeiger" hidden aria-label="Richtung zur Parkbucht">P</span>
+      <footer class="funk">
+        <span id="shot-note" role="status"></span>
+        <span id="auftrag" aria-live="polite">X abräumen für ★.</span>
       </footer>
+      <dialog id="ergebnis" aria-labelledby="ergebnistitel">
+        <div class="ergebnisbild"><span id="ergebnisbahn"></span></div>
+        <div class="ergebnistext">
+          <h2 id="ergebnistitel">Abgeholt!</h2>
+          <div id="bericht" role="status">
+            <p class="ergebnisstand"><strong id="rundenzahl"></strong> Schnipper.</p>
+            <div class="ausbeute">
+              <span><b>★</b> Abholung</span>
+              <span id="stern-auftrag"><b></b> Auftragsstern</span>
+              <span id="stern-par"><b></b> Richtzahl</span>
+            </div>
+          </div>
+          <div class="rundenwahl">
+            <button type="button" id="wechsel" autofocus>Weiter zum Prallhof</button>
+            <button type="button" id="replay">Noch eine Runde</button>
+            <button type="button" class="club-oeffnen" id="club-ergebnis">Zur Bahntafel</button>
+          </div>
+        </div>
+      </dialog>
     </main>
     <div id="ladebild" role="status" aria-label="Spiel wird geladen">
       <picture>

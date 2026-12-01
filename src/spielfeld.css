@@ -1,0 +1,339 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --tinte: #292331;
+  --petrol: #164347;
+  --papier: #fff1cf;
+  --gold: #ffcf61;
+  --oben: max(10px, env(safe-area-inset-top));
+  --unten: max(10px, env(safe-area-inset-bottom));
+  --links: max(10px, env(safe-area-inset-left));
+  --rechts: max(10px, env(safe-area-inset-right));
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  background: var(--tinte);
+  color: var(--papier);
+  font-family: system-ui, sans-serif;
+}
+main {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+#yard,
+#yard canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#yard canvas {
+  touch-action: none;
+  object-fit: cover;
+}
+button,
+summary {
+  font: inherit;
+  cursor: pointer;
+}
+button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+.instrumente {
+  position: absolute;
+  inset: var(--oben) var(--rechts) auto var(--links);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.zaehler,
+.funk span:not(:empty),
+#spielmenue summary,
+.menu-actions,
+#parkzeiger {
+  box-shadow: 2px 3px 0 #302431bd;
+  border: 2px solid var(--tinte);
+}
+.zaehler {
+  display: flex;
+  align-items: stretch;
+  min-height: 45px;
+  background: var(--petrol);
+  border-radius: 5px 12px 5px 5px;
+  overflow: hidden;
+}
+.zaehlerstand {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 52px;
+  padding: 3px 8px;
+  color: var(--tinte);
+  background: var(--gold);
+  border-right: 3px solid var(--tinte);
+}
+.zaehlerstand span {
+  font-size: 9px;
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+#strokes {
+  font:
+    italic 950 23px/0.95 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.bahnname {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 5px 12px 5px 9px;
+}
+#bahn {
+  margin: 0;
+  font:
+    italic 900 clamp(16px, 2.1vw, 24px)/1 system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+#best {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffdf91;
+}
+#spielmenue {
+  position: relative;
+  pointer-events: auto;
+  z-index: 2;
+}
+#spielmenue summary {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  list-style: none;
+  background: var(--petrol);
+  color: var(--gold);
+  border-radius: 5px 12px 5px 5px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary span {
+  width: 20px;
+  height: 3px;
+  background: currentColor;
+  box-shadow:
+    0 -6px currentColor,
+    0 6px currentColor;
+}
+#spielmenue[open] summary {
+  color: var(--tinte);
+  background: var(--gold);
+}
+.menu-actions {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(224px, 84vw);
+  padding: 4px;
+  background: var(--tinte);
+  border-top: 3px solid var(--gold);
+  border-radius: 4px;
+}
+.menu-actions button {
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  color: var(--papier);
+  display: block;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #554854;
+  padding: 6px 12px;
+  font-weight: 700;
+}
+.menu-actions button:is(:hover, :focus-visible) {
+  background: var(--petrol);
+}
+.menu-actions small:not([hidden]) {
+  display: block;
+  color: #e3cda9;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.funk {
+  position: absolute;
+  left: var(--links);
+  bottom: var(--unten);
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  max-width: calc(100% - var(--links) - var(--rechts));
+  pointer-events: none;
+}
+.funk span:not(:empty) {
+  border-radius: 4px;
+  background: #302937f2;
+  color: #fff4d7;
+  padding: 5px 10px;
+  font-size: clamp(12px, 1.7vw, 15px);
+  font-weight: 650;
+}
+#auftrag:not(:empty) {
+  border-left: 4px solid var(--gold);
+  color: var(--gold);
+}
+#parkzeiger:not([hidden]) {
+  --richtung: 0rad;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 7px;
+  background: var(--gold);
+  color: var(--tinte);
+  min-width: 27px;
+  text-align: center;
+  font-weight: 900;
+  pointer-events: none;
+}
+#parkzeiger::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-block: 5px solid transparent;
+  border-left: 7px solid var(--tinte);
+  transform: translate(-50%, -50%) rotate(var(--richtung)) translateX(18px);
+}
+#ergebnis {
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100dvh - var(--oben) - var(--unten));
+  overflow: auto;
+  padding: 0;
+  border: 3px solid var(--tinte);
+  border-radius: 9px;
+  background: var(--papier);
+  color: var(--tinte);
+  box-shadow: 5px 7px 0 #211a28bf;
+}
+#ergebnis::backdrop {
+  background: #19142078;
+}
+.ergebnisbild {
+  display: flex;
+  align-items: flex-end;
+  min-height: 76px;
+  padding: 8px 18px;
+  border-bottom: 4px solid var(--tinte);
+  background: var(--petrol) url("./assets/ladebild.webp") center 55% / cover;
+}
+#ergebnisbahn {
+  background: var(--petrol);
+  border: 2px solid var(--tinte);
+  color: var(--papier);
+  padding: 3px 9px;
+  transform: rotate(-2deg);
+  font-weight: 850;
+  font-style: italic;
+}
+.ergebnistext {
+  padding: 16px 18px 14px;
+}
+#ergebnistitel {
+  margin: 0;
+  font:
+    italic 950 clamp(28px, 6vw, 42px)/1 system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.ergebnisstand {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0;
+  font-weight: 700;
+}
+#rundenzahl {
+  font:
+    italic 900 29px/1 system-ui,
+    sans-serif;
+}
+.ausbeute {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 8px 0 12px;
+  border-top: 1px solid #c8b997;
+  font-size: 12px;
+  font-weight: 750;
+}
+.ausbeute b {
+  color: #8c5300;
+}
+.ausbeute .offen,
+.ausbeute .offen b {
+  color: #655f60;
+}
+.rundenwahl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.rundenwahl button {
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 2px solid var(--tinte);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tinte);
+  font-size: 14px;
+  font-weight: 750;
+}
+#wechsel {
+  grid-column: 1/-1;
+  background: var(--gold);
+  box-shadow: 0 2px var(--tinte);
+}
+#wechsel::after {
+  content: " →";
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  .ergebnisbild {
+    min-height: 35px;
+    padding: 3px 12px;
+  }
+  .ergebnistext {
+    padding: 8px 12px;
+  }
+  #ergebnistitel {
+    font-size: 25px;
+  }
+  .ausbeute {
+    padding: 4px 0;
+  }
+  .ergebnisstand {
+    margin: 3px 0;
+  }
+  .menu-actions {
+    max-height: calc(100dvh - 70px);
+    overflow: auto;
+  }
+}

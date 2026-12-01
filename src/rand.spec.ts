@@ -13,6 +13,10 @@ for (const [width, height] of [
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
       const canvas = page.locator("canvas");
       const box = (await canvas.boundingBox())!;
+      expect(box).toEqual({ x: 0, y: 0, width, height });
+      const position = () => canvas.evaluate((el) => getComputedStyle(el).objectPosition);
+      const initialView = await position();
+      if (height > width) await expect(page.locator("#parkzeiger")).toBeVisible();
       const x = box.x + box.width / 2,
         y = box.y + box.height / 2;
       const point = await pointerFor(page, true, x, y);
@@ -36,6 +40,7 @@ for (const [width, height] of [
       await point("end");
       await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
       expect((await pose(page)).x).toBeGreaterThan(100);
+      if (height > width) await expect.poll(position).not.toBe(initialView);
       await expect(page.locator("#strokes")).toHaveText("2");
       expect(errors).toEqual([]);
     });
