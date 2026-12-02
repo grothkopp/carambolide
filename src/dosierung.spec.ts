@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { pointerFor, pose } from "./spieltest";
 
 test("Zugmarken dosieren kurze, mittlere und lange freie Rollwege", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 960, height: 600 });
   await page.goto("/examples/restwert/?bahn=hof");
   await imZielhof(page);
@@ -28,8 +29,10 @@ test("Zugmarken dosieren kurze, mittlere und lange freie Rollwege", async ({ pag
   }
   await point("start");
   await point("move", x - 92 * scale, y);
+  await page.waitForFunction("window.game.scene.getScenes(true)[0].view.spread === 1");
   const full = await page.locator("canvas").screenshot({ path: info.outputPath("voller-zug.png") });
   await point("move", x - 110 * scale, y);
-  expect(await page.locator("canvas").screenshot()).toEqual(full);
+  const beyondFull = await page.locator("canvas").screenshot();
+  expect(beyondFull.equals(full)).toBe(true);
   await point("end");
 });
