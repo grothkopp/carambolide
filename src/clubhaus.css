@@ -386,6 +386,13 @@
     padding: 4px 0;
   }
 }
+@media (max-width: 360px) and (orientation: portrait) {
+  .clubkopf #atlas-oeffnen,
+  .clubkopf select {
+    padding-inline: 5px;
+    font-size: 0.875rem;
+  }
+}
 @media (orientation: landscape) and (max-height: 430px) {
   .clubplatte {
     width: 100%;
