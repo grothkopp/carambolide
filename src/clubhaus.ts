@@ -92,10 +92,7 @@ export class ClubBoard {
     });
     const playButton = this.panel.querySelector<HTMLButtonElement>("#abschlag")!;
     playButton.disabled = !unlocked;
-    playButton.textContent =
-      !unlocked && req
-        ? fmt("Erst {name} abschließen", "Complete {name} first", { name: tr(courses[req].name) })
-        : tr("Bahn spielen");
+    playButton.textContent = !unlocked && req ? fmt("Gesperrt", "Locked") : tr("Bahn spielen");
   }
   open(showAtlas = false, focusId?: CourseId) {
     if (focusId) this.choose(focusId);

@@ -1,3 +1,4 @@
+import { bindMapCue } from "./kartenhinweis";
 import worlds from "./welten.json";
 import courses from "./bahnen.json";
 import desert from "./assets/clubkarte-hoch.webp";
@@ -208,13 +209,17 @@ export function bindAtlas(play: (id: CourseId) => void, scores: ClubScores, sign
     signal,
     "welt-punkt",
   );
+  const cue = bindMapCue(dialog.querySelector(".kartenfenster")!, stops, signal);
   function draw() {
     paintWorldNav(dialog, dots, index);
     paintMap(dialog, worlds[index], selected, scores);
     placeStops(stops, worlds[index], selected, scores);
+    cue();
   }
-  const focusStop = () =>
+  function focusStop() {
     stops[selected].scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    cue();
+  }
   function goToWorld(next: number) {
     if (next < 0 || next >= worlds.length || next === index) return;
     const dir = next > index ? "next" : "prev";

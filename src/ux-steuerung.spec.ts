@@ -103,7 +103,8 @@ test("Level schalten sich erst nach Abschluss der vorherigen Bahn frei", async (
   await expect(board.locator("#abschlag")).toBeEnabled();
   await board.locator('[data-course="prallhof"]').tap();
   await expect(board.locator("#abschlag")).toBeDisabled();
-  await expect(board.locator("#abschlag")).toHaveText("Erst Übungshof abschließen");
+  await expect(board.locator("#abschlag")).toHaveText("Gesperrt");
+  await expect(board.locator(".rekord")).toHaveText("Gesperrt · Erst Übungshof abschließen");
 
   await page.locator("#atlas-oeffnen").tap();
   const atlas = page.locator("#weltatlas");
