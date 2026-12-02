@@ -3,31 +3,16 @@ import type Phaser from "phaser";
 const INK = 0x292331;
 const INK_HEX = "#292331";
 
-export type TrainCar = { readonly offset: number; readonly length: number; readonly tall: boolean };
+const VAN_COLORS = [
+  [0xe08d3c, 0xf5bc64],
+  [0x2e7d7b, 0x62b4ab],
+  [0xd4c3a3, 0xf1e6cf],
+  [0xb84c3d, 0xdc775c],
+] as const;
 
-export function paintCrosswalk(ctx: CanvasRenderingContext2D, x: number, base: number, height: number) {
-  ctx.fillStyle = "rgba(74, 68, 82, 0.78)";
-  ctx.fillRect(x - 15, 6, 30, height - 12);
-  ctx.fillStyle = "rgba(255, 241, 207, 0.85)";
+export function paintCrosswalk(ctx: CanvasRenderingContext2D, x: number, base: number) {
+  ctx.fillStyle = "rgba(255, 241, 207, 0.88)";
   for (let y = base - 22; y <= base + 22; y += 9) ctx.fillRect(x - 11, y, 22, 4);
-  ctx.fillStyle = "rgba(255, 207, 97, 0.75)";
-  ctx.fillRect(x - 15, 8, 1.4, height - 16);
-  ctx.fillRect(x + 13.6, 8, 1.4, height - 16);
-}
-
-export function paintDepotTracks(ctx: CanvasRenderingContext2D, base: number) {
-  for (const ry of [base - 42, base + 24]) {
-    ctx.fillStyle = "rgba(92, 81, 80, 0.65)";
-    for (let x = 22; x <= 298; x += 10) ctx.fillRect(x, ry - 9, 3, 18);
-    ctx.fillStyle = "#c8c7c2";
-    ctx.fillRect(18, ry - 6, 284, 1.8);
-    ctx.fillRect(18, ry + 5, 284, 1.8);
-    ctx.fillStyle = "rgba(41, 35, 49, 0.55)";
-    ctx.fillRect(18, ry - 4.2, 284, 1);
-    ctx.fillRect(18, ry + 6.8, 284, 1);
-  }
-  ctx.fillStyle = "rgba(255, 207, 97, 0.85)";
-  for (const gx of [96, 218]) ctx.fillRect(gx - 2, base - 60, 4, 10);
 }
 
 export function paintRailFloor(
@@ -37,13 +22,6 @@ export function paintRailFloor(
   height: number,
   flatcars: number[],
 ) {
-  ctx.fillStyle = "rgba(93, 81, 80, 0.88)";
-  ctx.fillRect(x - 16, 4, 32, height - 8);
-  ctx.fillStyle = "#4a3933";
-  for (let y = 8; y < height - 6; y += 7) ctx.fillRect(x - 12, y, 24, 2.5);
-  ctx.fillStyle = "#d4d6d2";
-  ctx.fillRect(x - 8, 4, 2, height - 8);
-  ctx.fillRect(x + 6, 4, 2, height - 8);
   ctx.fillStyle = INK_HEX;
   ctx.fillRect(109, base - 16, 30, 32);
   ctx.fillStyle = "#988e88";
@@ -53,11 +31,14 @@ export function paintRailFloor(
   ctx.fillStyle = "#ffcf61";
   for (let y = base - 12; y <= base + 8; y += 6) ctx.fillRect(134, y, 3, 3.5);
   for (const y of flatcars) {
-    if (y + 24 < 2 || y - 24 > height - 2) continue;
+    if (y + 28 < 0 || y - 28 > height) continue;
     ctx.fillStyle = INK_HEX;
+    ctx.fillRect(x - 2, y - 32, 4, 64);
     ctx.fillRect(x - 11, y - 24, 22, 48);
     ctx.fillStyle = "#6e6050";
     ctx.fillRect(x - 9.5, y - 22.5, 19, 45);
+    ctx.fillStyle = "#5c4f42";
+    for (let py = y - 16; py <= y + 16; py += 8) ctx.fillRect(x - 9, py, 18, 1);
     ctx.fillStyle = "#ffcf61";
     for (const sx of [-9, 6.5]) {
       ctx.fillRect(x + sx, y - 22, 2.5, 4);
@@ -66,15 +47,34 @@ export function paintRailFloor(
   }
 }
 
+export function drawOuterFlatcars(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  height: number,
+  flatcars: number[],
+) {
+  for (const y of flatcars) {
+    if (y < -520 || y > height + 520) continue;
+    if (y - 24 >= 0 && y + 24 <= height) continue;
+    g.fillStyle(INK).fillRect(x - 2, y - 32, 4, 64);
+    g.fillStyle(INK).fillRect(x - 11, y - 24, 22, 48);
+    g.fillStyle(0x6e6050).fillRect(x - 9.5, y - 22.5, 19, 45);
+    g.fillStyle(0x5c4f42);
+    for (let py = y - 16; py <= y + 16; py += 8) g.fillRect(x - 9, py, 18, 1);
+    g.fillStyle(0xffcf61);
+    for (const sx of [-9, 6.5]) {
+      g.fillRect(x + sx, y - 22, 2.5, 4);
+      g.fillRect(x + sx, y + 18, 2.5, 4);
+    }
+  }
+}
+
 export function paintPitFloor(
   ctx: CanvasRenderingContext2D,
-  pit: { x: number; base: number; w: number; h: number; height: number },
+  pit: { x: number; base: number; w: number; h: number },
   bridgeOpen: boolean,
 ) {
-  const { x, base, w, h, height } = pit;
-  ctx.fillStyle = "rgba(41, 35, 49, 0.18)";
-  ctx.fillRect(x - w - 34, 8, 12, height - 16);
-  ctx.fillRect(x + w + 22, 8, 12, height - 16);
+  const { x, base, w, h } = pit;
   ctx.fillStyle = INK_HEX;
   ctx.fillRect(x - w - 2, base - h - 2, 2 * w + 4, 2 * h + 4);
   ctx.fillStyle = "#3a2f39";
@@ -97,12 +97,12 @@ export function paintPitFloor(
   ctx.fillRect(x - w - 1, base + 16, span, 2.5);
 }
 
-export function drawVans(g: Phaser.GameObjects.Graphics, x: number, height: number, ys: number[]) {
+export function drawVans(g: Phaser.GameObjects.Graphics, x: number, height: number, ys: number[], shift = 0) {
   for (let i = 0; i < ys.length; i++) {
     const vy = ys[i];
-    if (vy < -18 || vy > height + 18) continue;
-    const body = i === 0 ? 0xe08d3c : 0x2e7d7b;
-    const roof = i === 0 ? 0xf5bc64 : 0x62b4ab;
+    if (vy < -520 || vy > height + 520) continue;
+    const [body, roof] =
+      VAN_COLORS[(((i - shift) % VAN_COLORS.length) + VAN_COLORS.length) % VAN_COLORS.length];
     g.fillStyle(INK, 0.32).fillRoundedRect(x - 8, vy - 14, 21, 32, 3);
     g.fillStyle(INK).fillRoundedRect(x - 10, vy - 18, 20, 34, 3);
     g.fillStyle(body).fillRoundedRect(x - 8.5, vy - 16.5, 17, 31, 2);
@@ -126,7 +126,7 @@ export function drawBoxcars(
     g.fillStyle(danger ? (pulse ? 0xff4b3e : 0x702220) : 0xffcf61).fillCircle(133, ly, 2.8);
   }
   for (const y of ys) {
-    if (y + 24 < 2 || y - 24 > height - 2) continue;
+    if (y < -520 || y > height + 520) continue;
     g.fillStyle(INK, 0.36).fillRect(x - 10, y - 21, 24, 48);
     g.fillStyle(INK).fillRect(x - 13, y - 29, 26, 52);
     g.fillStyle(0x9a3d33).fillRect(x - 11.5, y - 27.5, 23, 49);

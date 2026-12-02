@@ -3,9 +3,11 @@ import { wasserlauf } from "./wasserlauf";
 import { fernwasser, flussbild } from "./flussbild";
 import type Phaser from "phaser";
 import type { Anlauf } from "./anfahrten";
-import { anlaufBoden, umlandMuster, zufall, type Rechteck } from "./anfahrtsbild-gelaende";
+import { anlaufBoden, strassenStil, umlandMuster, zufall, type Rechteck } from "./anfahrtsbild-gelaende";
+import { fernStrasse } from "./anfahrtsbild-marken";
 import { requisitenbild } from "./anfahrtsbild-requisiten";
 import { wandbild, type Wand } from "./anfahrtsbild-wand";
+import { fernKorridor, korridorFuer } from "./stadtkorridor";
 import requisiten from "./assets/anfahrtsbild-requisiten.webp";
 import wagen from "./assets/anfahrtsbild-wagen.webp";
 
@@ -48,36 +50,28 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   const muster = scene.textures.createCanvas("anlauf-kies", 256, 256)!;
   umlandMuster(muster.context, bahn.biom);
   muster.refresh();
+  const cx = r.x + r.w / 2,
+    cy = r.y + r.h / 2;
   const weit = scene.add
-    .tileSprite(r.x + r.w / 2, r.y + r.h / 2, 1024, 1024, muster.key)
-    .setScale(4)
-    .setTileScale(0.25)
+    .tileSprite(cx, cy, 4096, 4096, muster.key)
+    .setTilePosition(cx - 2048, cy - 2048)
     .setDepth(-3)
     .setName("anlauf-umland");
   const lauf = wasserlauf(id, height, bahn),
-    course = courses[id as keyof typeof courses];
+    course = courses[id as keyof typeof courses],
+    korridor = korridorFuer(course, height);
   const fluss = fernwasser(scene, bahn.biom, lauf);
-  const zufahrt = scene.add.graphics().setDepth(-2.61);
-  const serviceFarbe = !("kulisse" in course)
-    ? 0x50485c
-    : { wueste: 0xcb9870, dschungel: 0xbe9d6d, eis: 0xbfcdd1, stadt: 0x858086 }[bahn.biom];
-  zufahrt
-    .fillStyle(serviceFarbe)
-    .fillRect(course.park[0], height * 0.6 + course.park[1] - bahn.breite * 0.37, 2048, bahn.breite * 0.74);
+  const park = { x: course.park[0], y: height * 0.6 + course.park[1] };
+  const zufahrt = fernStrasse(scene, bahn, park, height, strassenStil(bahn, course));
+  const trasse = fernKorridor(scene, korridor);
   const boden = landschaft(scene, r, "anlauf-boden", -1.5);
-  anlaufBoden(boden.texture.context, r, muster.canvas, { bahn, course, height });
+  anlaufBoden(boden.texture.context, r, muster.canvas, { bahn, course, height, korridor });
   flussbild(boden.texture.context, lauf, bahn.biom, r, z);
   const atlas = scene.textures.get("anlaufrequisiten").getSourceImage() as HTMLImageElement;
-  requisitenbild(
-    boden.texture.context,
-    atlas,
-    r,
-    { bahn, height, id, lauf, torY: height * 0.6 + course.park[1] },
-    z,
-  );
+  requisitenbild(boden.texture.context, atlas, r, { bahn, height, id, lauf, torY: park.y, korridor }, z);
   boden.texture.refresh();
   const mauer = landschaft(scene, r, "anlauf-waende", 2.7);
-  wandbild(mauer.texture.context, waende, bahn.biom);
+  wandbild(mauer.texture.context, waende, bahn.biom, korridor);
   mauer.texture.refresh();
   function abbauen() {
     scene.events.off("shutdown", abbauen);
@@ -86,6 +80,7 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
       scene.textures.remove(obj.texture.key);
     }
     fluss?.destroy();
+    trasse?.destroy();
     zufahrt.destroy();
     weit.destroy();
     scene.textures.remove(muster.key);

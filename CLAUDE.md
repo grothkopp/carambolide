@@ -36,7 +36,7 @@ The jungle log and bridge share their release animation with the baked Canvas fr
 
 Pressrücken uses the shared ramp flight with a permanently open ice lip. The icebreaker bow rotates around its stern using the same pose for its collision hull, 3D model and baked Canvas frames.
 
-All five city courses are playable. City crosswalks, tram rails, rail beds, low flatcars, excavation pits and the hinged loading bridge composite into the driving floor layer so the 3D car drives and jumps over them with cast shadows; tall boxcars and delivery vans remain solid hazards.
+All five city courses are playable and use the seamless transparent ground receiver (`landscape = 2`) like jungle and ice. Roads, eastern tow exits, unobstructed tee entries, city delivery streets, freight rail lines, tram tracks and elevated viaduct shadows extend continuously beyond the perimeter barriers across the whole map, with moving vans and trains rolling in from offscreen and props cleared from all corridors.
 
 While aiming, draw an inked chalk sightline with a single-bounce bank-shot preview stub when aimed into a reflective steel bank, and stamp twin rubber burnout marks on high-power launches (`>= 68%`). Impact feedback uses pooled inked comic bursts, sparks, subtle directional camera kick (disabled under reduced motion) and procedural Web Audio accents alongside the recorded yard sounds.
 

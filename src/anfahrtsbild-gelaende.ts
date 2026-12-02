@@ -1,6 +1,7 @@
 import type { Course } from "./hofplan";
 import type { Anlauf, Punkt } from "./anfahrten";
-import { bodenSpuren, parkFeld, startMarke } from "./anfahrtsbild-marken";
+import { bodenSpuren, einfahrtFrei, einfahrtPunkt, parkFeld, startMarke } from "./anfahrtsbild-marken";
+import { bodenKorridor, type Korridor } from "./stadtkorridor";
 
 type Stift = CanvasRenderingContext2D;
 export type Biom = Anlauf["biom"];
@@ -10,14 +11,25 @@ const farben = {
   wueste: ["#f1ae72", "#dfa16b", "#f7ba81", "#cd8e63"],
   dschungel: ["#7f995b", "#758b53", "#8eaa60", "#6a8853"],
   eis: ["#d9e8ed", "#c5dbe2", "#e7f2f1", "#abc7d4"],
-  stadt: ["#9c8b87", "#8c7c78", "#a79289", "#7d7577"],
+  stadt: ["#958b8e", "#8a8084", "#9f9598", "#80777c"],
 };
 const weg = {
-  wueste: ["#ca8d61", "#cc9c76", "#936f59", "#edbc87"],
+  wueste: ["#e3a56d", "#eebc82", "#c88d60", "#f7d6a6"],
   dschungel: ["#84915e", "#c1a06c", "#94784e", "#ddbe87"],
   eis: ["#e6f0ed", "#bccbd0", "#aabfc7", "#d7e3e5"],
-  stadt: ["#afa198", "#827f83", "#716f77", "#a09a97"],
+  stadt: ["#aba3a0", "#7a7582", "#686470", "#d8d0c4"],
 };
+const asphalt = ["#c98c63", "#484067", "#383254", "#e3dac8"];
+
+export function strassenStil(bahn: Anlauf, course: Course) {
+  const befestigt = !("kulisse" in course);
+  return {
+    f: befestigt ? asphalt : weg[bahn.biom],
+    breite: befestigt ? 46 : bahn.breite * 0.74,
+    dashes: befestigt || bahn.biom === "stadt",
+    grund: farben[bahn.biom][0],
+  };
+}
 
 export function zufall(id: string): Zufall {
   let n = 1597;
@@ -114,17 +126,14 @@ function strasse(punkte: Punkt[], seite = 0) {
   return pfad;
 }
 
-const asphalt = ["#b38365", "#50485c", "#3d3748", "#b99972"];
 function fahrstreifen(
   g: Stift,
-  bahn: Anlauf,
   punkte: Punkt[],
   muster: HTMLCanvasElement,
-  befestigt: boolean,
+  style: { f: readonly string[]; breite: number; dashes: boolean },
 ) {
-  const f = befestigt ? asphalt : weg[bahn.biom],
-    pfad = strasse(punkte),
-    breite = befestigt ? 46 : bahn.breite * 0.74;
+  const { f, breite, dashes } = style,
+    pfad = strasse(punkte);
   g.save();
   g.lineJoin = "round";
   g.lineCap = "round";
@@ -138,7 +147,7 @@ function fahrstreifen(
     g.globalAlpha = alpha;
     g.stroke(pfad);
   }
-  g.globalAlpha = 0.2;
+  g.globalAlpha = dashes ? 0.12 : 0.2;
   g.lineWidth = breite + 3;
   g.strokeStyle = g.createPattern(muster, "repeat")!;
   g.stroke(pfad);
@@ -146,17 +155,19 @@ function fahrstreifen(
     const spur = strasse(punkte, seite);
     g.lineWidth = 2.8;
     g.strokeStyle = f[2];
-    g.globalAlpha = 0.25;
+    g.globalAlpha = dashes ? 0.16 : 0.25;
     g.stroke(spur);
-    g.lineWidth = 0.55;
-    g.strokeStyle = f[3];
-    g.globalAlpha = 0.8;
-    g.stroke(spur);
+    if (!dashes) {
+      g.lineWidth = 0.55;
+      g.strokeStyle = f[3];
+      g.globalAlpha = 0.8;
+      g.stroke(spur);
+    }
   }
-  if (befestigt) {
-    g.setLineDash([2.4, 11]);
-    g.lineWidth = 0.85;
-    g.strokeStyle = "#ddbd83";
+  if (dashes) {
+    g.setLineDash([5.5, 11.5]);
+    g.lineWidth = 0.95;
+    g.strokeStyle = f[3];
     g.globalAlpha = 0.78;
     g.stroke(pfad);
   }
@@ -164,7 +175,7 @@ function fahrstreifen(
 }
 
 function hofboden(g: Stift, course: Course, h: number, b: Biom) {
-  if (b !== "dschungel" && b !== "eis") return;
+  if (b !== "dschungel" && b !== "eis" && b !== "stadt") return;
   if ("ice" in course) {
     const [x, y, x2, y2] = course.ice;
     g.fillStyle = "#bad9e0";
@@ -189,14 +200,17 @@ export function anlaufBoden(
   g: Stift,
   r: Rechteck,
   muster: HTMLCanvasElement,
-  { bahn, course, height }: { bahn: Anlauf; course: Course; height: number },
+  { bahn, course, height, korridor }: { bahn: Anlauf; course: Course; height: number; korridor?: Korridor },
 ) {
   g.fillStyle = g.createPattern(muster, "repeat")!;
   g.fillRect(r.x, r.y, r.w, r.h);
   const h = height * 0.6,
     park = { x: course.park[0], y: h + course.park[1] };
-  const befestigt = !("kulisse" in course);
-  const anfahrt = [...bahn.punkte];
+  const style = strassenStil(bahn, course);
+  const weit = Math.max(r.w, r.h) + 220;
+  const anfahrt = einfahrtFrei(bahn, height)
+    ? [einfahrtPunkt(bahn.punkte, weit), ...bahn.punkte]
+    : [...bahn.punkte];
   if (course.ground === "ground") {
     // The inherited practice yard's asphalt meets the west verge 22 units south of the tee.
     anfahrt.pop();
@@ -213,7 +227,8 @@ export function anlaufBoden(
       { x: 146, y: h + (course.start[1] + course.park[1]) * 0.35 },
     );
   anfahrt.push(park, { x: r.x + r.w + 80, y: park.y });
-  fahrstreifen(g, bahn, anfahrt, muster, befestigt);
+  fahrstreifen(g, anfahrt, muster, style);
+  bodenKorridor(g, korridor, r);
   hofboden(g, course, h, bahn.biom);
   wegzeichen(g, bahn);
 }

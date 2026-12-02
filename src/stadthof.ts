@@ -3,10 +3,10 @@ import type { Course } from "./hofplan";
 import type { SandTracks } from "./fahrspuren";
 import {
   drawBoxcars,
+  drawOuterFlatcars,
   drawRaisedBridge,
   drawVans,
   paintCrosswalk,
-  paintDepotTracks,
   paintPitFloor,
   paintRailFloor,
 } from "./stadthof-bild";
@@ -15,9 +15,11 @@ type Mode = "none" | "verkehr" | "depot" | "zug" | "baugrube";
 type CarPose = { x: number; y: number };
 
 const VAN_SPAN = 188;
+const VAN_STEP = 94;
+const VAN_COUNT = 13;
 const TRAIN_CYCLE = 256;
-const BOX_OFFSETS = [0, 128] as const;
-const FLAT_OFFSETS = [64, 192] as const;
+const TRAIN_STEP = 128;
+const TRAIN_COUNT = 11;
 
 function wrap(v: number, span: number) {
   return ((v % span) + span) % span;
@@ -25,6 +27,7 @@ function wrap(v: number, span: number) {
 
 export class Stadthof {
   private readonly g: Phaser.GameObjects.Graphics;
+  private readonly low: Phaser.GameObjects.Graphics;
   private readonly tracks: SandTracks;
   private mode: Mode = "none";
   private height = 180;
@@ -36,10 +39,10 @@ export class Stadthof {
   private pitHalfH = 26;
   private bridge = 0;
   private lowering = false;
-  private readonly vanYs = [0, 0];
-  private readonly boxYs = [0, 0];
-  private readonly flatYs = [0, 0];
-  private readonly pitBox = { x: 0, base: 0, w: 0, h: 0, height: 180 };
+  private readonly vanYs = Array.from({ length: VAN_COUNT }, () => 0);
+  private readonly boxYs = Array.from({ length: TRAIN_COUNT }, () => 0);
+  private readonly flatYs = Array.from({ length: TRAIN_COUNT }, () => 0);
+  private readonly pitBox = { x: 0, base: 0, w: 0, h: 0 };
   private readonly trainState = { x: 157, base: 108, height: 180, danger: false, pulse: false };
 
   get moving() {
@@ -48,6 +51,7 @@ export class Stadthof {
 
   constructor(scene: Phaser.Scene, tracks: SandTracks) {
     this.tracks = tracks;
+    this.low = scene.add.graphics().setDepth(-1.1).setName("stadthof-boden");
     this.g = scene.add.graphics().setDepth(2.62).setName("stadthof");
   }
 
@@ -60,11 +64,12 @@ export class Stadthof {
     this.mode = this.modeOf(course);
     if (this.mode === "none") {
       this.g.clear();
+      this.low.clear();
       this.tracks.setFloor(undefined);
       return "";
     }
     this.syncPositions();
-    this.tracks.setFloor(this.paintFloor);
+    this.tracks.setFloor(this.mode === "depot" ? undefined : this.paintFloor);
     this.drawOverlay();
     if (this.mode === "verkehr") return "Lücke zwischen den Lieferwagen abpassen";
     if (this.mode === "depot") return "Über die oberen Depotbanden zum P";
@@ -110,7 +115,7 @@ export class Stadthof {
       this.drawOverlay();
       return done;
     }
-    this.elapsed = (this.elapsed + delta) % this.period;
+    this.elapsed = (this.elapsed + delta) % (this.period * 2);
     this.syncPositions();
     if (this.mode === "zug") this.tracks.invalidate();
     this.drawOverlay();
@@ -118,21 +123,21 @@ export class Stadthof {
   }
 
   private syncPositions() {
-    for (let i = 0; i < 2; i++) {
-      this.vanYs[i] = this.base - VAN_SPAN / 2 + wrap(this.elapsed / this.period + i * 0.5, 1) * VAN_SPAN;
-      this.boxYs[i] =
-        this.base -
-        TRAIN_CYCLE / 2 +
-        wrap((this.elapsed / this.period) * TRAIN_CYCLE + BOX_OFFSETS[i], TRAIN_CYCLE);
-      this.flatYs[i] =
-        this.base -
-        TRAIN_CYCLE / 2 +
-        wrap((this.elapsed / this.period) * TRAIN_CYCLE + FLAT_OFFSETS[i], TRAIN_CYCLE);
+    const vanPhase = wrap((this.elapsed / this.period) * VAN_SPAN, VAN_STEP);
+    const vanMid = Math.floor(VAN_COUNT / 2);
+    for (let i = 0; i < VAN_COUNT; i++) this.vanYs[i] = this.base + vanPhase + (i - vanMid) * VAN_STEP;
+    const trainPhase = wrap((this.elapsed / this.period) * TRAIN_CYCLE, TRAIN_STEP);
+    const trainMid = Math.floor(TRAIN_COUNT / 2);
+    for (let i = 0; i < TRAIN_COUNT; i++) {
+      const origin = this.base + trainPhase + (i - trainMid) * TRAIN_STEP;
+      this.boxYs[i] = origin;
+      this.flatYs[i] = origin + TRAIN_STEP / 2;
     }
   }
 
   private boxcarAt(y: number) {
-    return Math.abs(y - this.boxYs[0]) <= 30 || Math.abs(y - this.boxYs[1]) <= 30;
+    for (let i = 0; i < TRAIN_COUNT; i++) if (Math.abs(y - this.boxYs[i]) <= 30) return true;
+    return false;
   }
 
   hazard(car: CarPose, altitude: number) {
@@ -144,8 +149,9 @@ export class Stadthof {
 
   private vanHazard(car: CarPose) {
     if (Math.abs(car.x - this.laneX) > 15) return "";
-    if (Math.abs(car.y - this.vanYs[0]) <= 22 || Math.abs(car.y - this.vanYs[1]) <= 22)
-      return "Lieferwagen getroffen · Lücke abpassen";
+    for (let i = 0; i < VAN_COUNT; i++) {
+      if (Math.abs(car.y - this.vanYs[i]) <= 22) return "Lieferwagen getroffen · Lücke abpassen";
+    }
     return "";
   }
 
@@ -165,15 +171,13 @@ export class Stadthof {
   private paintFloor = (ctx: CanvasRenderingContext2D, scale: number) => {
     ctx.save();
     ctx.scale(scale, scale);
-    if (this.mode === "verkehr") paintCrosswalk(ctx, this.laneX, this.base, this.height);
-    else if (this.mode === "depot") paintDepotTracks(ctx, this.base);
+    if (this.mode === "verkehr") paintCrosswalk(ctx, this.laneX, this.base);
     else if (this.mode === "zug") paintRailFloor(ctx, this.laneX, this.base, this.height, this.flatYs);
     else if (this.mode === "baugrube") {
       this.pitBox.x = this.laneX;
       this.pitBox.base = this.base;
       this.pitBox.w = this.pitHalfW;
       this.pitBox.h = this.pitHalfH;
-      this.pitBox.height = this.height;
       paintPitFloor(ctx, this.pitBox, this.bridge >= 1);
     }
     ctx.restore();
@@ -181,8 +185,12 @@ export class Stadthof {
 
   private drawOverlay() {
     this.g.clear();
-    if (this.mode === "verkehr") drawVans(this.g, this.laneX, this.height, this.vanYs);
-    else if (this.mode === "zug") {
+    this.low.clear();
+    if (this.mode === "verkehr") {
+      const shift = Math.floor(((this.elapsed / this.period) * VAN_SPAN) / VAN_STEP);
+      drawVans(this.g, this.laneX, this.height, this.vanYs, shift);
+    } else if (this.mode === "zug") {
+      drawOuterFlatcars(this.low, this.laneX, this.height, this.flatYs);
       this.trainState.x = this.laneX;
       this.trainState.base = this.base;
       this.trainState.height = this.height;

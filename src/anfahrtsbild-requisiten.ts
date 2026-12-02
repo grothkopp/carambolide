@@ -1,6 +1,8 @@
 import { imPolygon, type Wasserlauf } from "./wasserlauf";
 import type { Anlauf, Punkt } from "./anfahrten";
 import type { Rechteck, Zufall } from "./anfahrtsbild-gelaende";
+import { einfahrtFrei, einfahrtPunkt } from "./anfahrtsbild-marken";
+import { blockiertKorridor, type Korridor } from "./stadtkorridor";
 
 export const modelle = [
   "bluff",
@@ -82,6 +84,11 @@ function frei(o: Objekt, b: Anlauf, height: number, andere: Objekt[]) {
   const krone = { x: o.x, y: o.y - o.radius * 0.47 },
     r = o.radius + 2;
   if (krone.x > -r && krone.x < 320 + r && krone.y > -r && krone.y < height + r) return false;
+  if (
+    einfahrtFrei(b, height) &&
+    abstand(krone, b.punkte[0], einfahrtPunkt(b.punkte, 1400)) < r + b.breite / 2
+  )
+    return false;
   for (let i = 1; i < b.punkte.length; i++)
     if (abstand(krone, b.punkte[i - 1], b.punkte[i]) < r + b.breite / 2) return false;
   return andere.every((a) => Math.hypot(a.x - o.x, a.y - o.y) > (a.radius + o.radius) * 0.86);
@@ -138,7 +145,7 @@ export function requisitenbild(
   g: CanvasRenderingContext2D,
   atlas: CanvasImageSource,
   r: Rechteck,
-  info: { bahn: Anlauf; height: number; id: string; lauf?: Wasserlauf; torY: number },
+  info: { bahn: Anlauf; height: number; id: string; lauf?: Wasserlauf; torY: number; korridor?: Korridor },
   z: Zufall,
 ) {
   const { bahn, height, id } = info,
@@ -149,6 +156,7 @@ export function requisitenbild(
     const index = modelle.indexOf(mesh),
       radius = zellen[index] * groesse;
     if (x + radius > 320 && Math.abs(y - info.torY) < 36 + radius) return false;
+    if (blockiertKorridor(info.korridor, x, y, radius)) return false;
     if (info.lauf && imPolygon({ x, y }, info.lauf.ufer)) return false;
     if (x - r.x < radius || r.x + r.w - x < radius || y - r.y < radius * 1.6 || r.y + r.h - y < radius)
       return false;
@@ -159,7 +167,8 @@ export function requisitenbild(
   }
   kurvengruppen(bahn, held, stelle, z);
   // Boulder outcrops, palm stands and city backlots grow in pockets with untouched ground between.
-  for (let i = 0; i < (r.w * r.h) / 4100; i++) {
+  const dichte = bahn.biom === "stadt" ? 5400 : 4100;
+  for (let i = 0; i < (r.w * r.h) / dichte; i++) {
     const x = r.x + z() * r.w,
       y = r.y + z() * r.h,
       a = z() * Math.PI,

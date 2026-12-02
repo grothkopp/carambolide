@@ -1,4 +1,5 @@
 import type { Anlauf, Punkt } from "./anfahrten";
+import { kreuztWand, type Korridor } from "./stadtkorridor";
 
 export type Wand = { von: Punkt; bis: Punkt; torfluegel?: true };
 type Block = { x: number; y: number; a: number; laenge: number; nr: number };
@@ -191,7 +192,20 @@ function zeichnetBlock(g: Stift, b: Block, biom: Biom) {
   g.restore();
 }
 
-export function wandbild(g: Stift, waende: Wand[], biom: Biom) {
+function schranke(g: Stift, b: Block) {
+  g.save();
+  g.translate(b.x, b.y);
+  g.rotate(b.a);
+  strich(g, "rgba(41,35,49,0.28)", 3.2, [0, 1.8], [b.laenge, 1.8]);
+  strich(g, "#292331", 3.2, [0, -1], [b.laenge, -1]);
+  for (let u = 0; u < b.laenge - 0.5; u += 4.5) {
+    const end = Math.min(b.laenge, u + 2.4);
+    strich(g, Math.floor(u / 4.5) % 2 === 0 ? "#ffcf61" : "#f6eedd", 1.7, [u, -1], [end, -1]);
+  }
+  g.restore();
+}
+
+export function wandbild(g: Stift, waende: Wand[], biom: Biom, korridor?: Korridor) {
   const bloecke: Block[] = [];
   for (const { von, bis, torfluegel } of waende) {
     if (torfluegel) continue;
@@ -211,5 +225,10 @@ export function wandbild(g: Stift, waende: Wand[], biom: Biom) {
       });
   }
   bloecke.sort((a, b) => a.y + 0.5 * a.laenge * Math.sin(a.a) - b.y - 0.5 * b.laenge * Math.sin(b.a));
-  for (const b of bloecke) zeichnetBlock(g, b, biom);
+  for (const b of bloecke) {
+    const mx = b.x + 0.5 * b.laenge * Math.cos(b.a),
+      my = b.y + 0.5 * b.laenge * Math.sin(b.a);
+    if (kreuztWand(korridor, mx, my)) schranke(g, b);
+    else zeichnetBlock(g, b, biom);
+  }
 }

@@ -1,8 +1,81 @@
-import type { Anlauf } from "./anfahrten";
+import type Phaser from "phaser";
+import type { Anlauf, Punkt } from "./anfahrten";
 
 type Biom = Anlauf["biom"];
 type Zufall = () => number;
 type Stift = CanvasRenderingContext2D;
+
+const hex = (c: string) => parseInt(c.slice(1), 16);
+
+export function einfahrtPunkt(punkte: Punkt[], dist: number): Punkt {
+  const [a, b] = punkte;
+  const dx = a.x - b.x,
+    dy = a.y - b.y;
+  const len = Math.hypot(dx, dy) || 1;
+  return { x: a.x + (dx / len) * dist, y: a.y + (dy / len) * dist };
+}
+
+function segAbstand(p: Punkt, a: Punkt, b: Punkt) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+export function einfahrtFrei(bahn: Anlauf, height: number) {
+  const [a, b] = bahn.punkte;
+  const dx = a.x - b.x,
+    dy = a.y - b.y;
+  const len = Math.hypot(dx, dy) || 1;
+  for (let d = 44; d <= 900; d += 32) {
+    const p = { x: a.x + (dx / len) * d, y: a.y + (dy / len) * d };
+    if (p.x > -34 && p.x < 354 && p.y > -34 && p.y < height + 34) return false;
+    for (let i = 2; i < bahn.punkte.length; i++) {
+      if (segAbstand(p, bahn.punkte[i - 1], bahn.punkte[i]) < bahn.breite * 0.9) return false;
+    }
+  }
+  return true;
+}
+
+type FarStyle = { breite: number; f: readonly string[]; dashes: boolean; grund: string };
+
+function drawFarSegment(g: Phaser.GameObjects.Graphics, a: Punkt, b: Punkt, style: FarStyle) {
+  const { breite, f, dashes, grund } = style;
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len,
+    ny = dx / len;
+  for (const [w, farbe, alpha] of [
+    [breite + 14, f[0], 0.33],
+    [breite + 8, f[0], 0.65],
+    [breite, f[1], 1],
+    [breite + 3, grund, dashes ? 0.12 : 0.2],
+  ] as const) {
+    g.lineStyle(w, hex(farbe), alpha).lineBetween(a.x, a.y, b.x, b.y);
+  }
+  for (const seite of [-7, 7]) {
+    const ox = nx * seite,
+      oy = ny * seite;
+    g.lineStyle(2.8, hex(f[2]), dashes ? 0.16 : 0.25).lineBetween(a.x + ox, a.y + oy, b.x + ox, b.y + oy);
+    if (!dashes) g.lineStyle(0.55, hex(f[3]), 0.8).lineBetween(a.x + ox, a.y + oy, b.x + ox, b.y + oy);
+  }
+  if (!dashes) return;
+  const step = 17;
+  g.lineStyle(0.95, hex(f[3]), 0.78);
+  for (let d = 6; d < len - 6; d += step) {
+    const t0 = d / len,
+      t1 = Math.min(len, d + 5.5) / len;
+    g.lineBetween(a.x + dx * t0, a.y + dy * t0, a.x + dx * t1, a.y + dy * t1);
+  }
+}
+
+export function fernStrasse(scene: Phaser.Scene, bahn: Anlauf, park: Punkt, height: number, style: FarStyle) {
+  const g = scene.add.graphics().setDepth(-2.61).setName("anlauf-fernstrasse");
+  drawFarSegment(g, park, { x: park.x + 2200, y: park.y }, style);
+  if (einfahrtFrei(bahn, height)) drawFarSegment(g, bahn.punkte[0], einfahrtPunkt(bahn.punkte, 1800), style);
+  return g;
+}
 
 export function bodenSpuren(g: Stift, biom: Biom, feld: number, z: Zufall, linie: string) {
   if (biom === "stadt") {

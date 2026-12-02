@@ -23,7 +23,7 @@ type Floor = Model & { clipWidth?: number; landscape?: number; ramp?: number[] }
 
 export function yardFloor(course: Course, height: number, suffix = ""): Floor {
   const habitat = "habitat" in course ? course.habitat : course.ground;
-  const wet = habitat === "groundIce" || habitat === "groundJungle";
+  const wet = habitat === "groundIce" || habitat === "groundJungle" || habitat === "groundCity";
   const ramp = course.ground === "groundPressruecken" && "ramp" in course ? course.ramp : undefined;
   return {
     mesh: course.ground + height + suffix,
