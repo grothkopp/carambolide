@@ -67,6 +67,32 @@ const material = {
   },
 };
 
+function besatz(g: Stift, b: Block, biom: Biom) {
+  const x = b.laenge * 0.28;
+  if (biom === "dschungel" && b.nr % 3 !== 1) {
+    const y = b.nr % 2 === 0 ? -1.7 : 1.7;
+    // The braided living roots hold a straight timber strike face below the leaves.
+    for (const [w, h] of [
+      [-3.1, -2.4],
+      [2.5, -3.9],
+      [4.8, 1.3],
+    ]) {
+      flaeche(g, "#556b3e", [
+        [x, y],
+        [x + w * 0.48 - h * 0.22, y + h * 0.45 + w * 0.22],
+        [x + w, y + h],
+        [x + w * 0.4 + h * 0.12, y + h * 0.45 - w * 0.12],
+      ]);
+      strich(g, "#9aa75e", 0.38, [x, y], [x + w * 0.74, y + h * 0.74]);
+    }
+  }
+  if (biom === "wueste") {
+    strich(g, "#4f4c4e", 2.3, [x, -2.8], [x, 2.8]);
+    strich(g, "#a49d90", 1.3, [x - 0.3, -2.8], [x - 0.3, -1.8]);
+    strich(g, "#efb36c", 1.15, [x - 0.4, 1.3], [x - 0.4, 2.3]);
+  }
+}
+
 function naehte(g: Stift, b: Block, biom: Biom, versatz: Ecke) {
   const { nr, laenge: l } = b;
   const [x, y] = versatz;
@@ -154,6 +180,7 @@ function zeichnetBlock(g: Stift, b: Block, biom: Biom) {
   strich(g, m.licht, 0.56, [dx + kerbe, dy - r + 0.18], [l + dx - 0.7, dy - r + 0.18]);
   strich(g, m.innen, 0.48, [dx + 0.1, dy - r + kerbe], [dx + 0.1, dy + r - 0.24]);
   naehte(g, b, biom, [dx, dy]);
+  besatz(g, b, biom);
   g.restore();
 }
 
