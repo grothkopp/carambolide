@@ -202,7 +202,7 @@ export class Hofkamera {
     ));
   }
 
-  private update(_time = 0, delta = 16) {
+  private update = (_time = 0, delta = 16) => {
     if (!this.screenW || !this.screenH) return;
     const world = fieldHeight(this.scene) + APRON + BOTTOM;
     const fit = Math.max(this.screenW / WIDTH, this.screenH / world);
@@ -228,7 +228,7 @@ export class Hofkamera {
       this.markerPos = { x: mx, y: my };
       cam.placeParkMarker(this.marker, mx, my, this.screenW, this.screenH);
     }
-  }
+  };
 
   private applyPull(baseW: number, marginPx: number, delta: number) {
     const f = cam.solvePullFrame(this.pull!, {

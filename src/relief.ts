@@ -115,11 +115,11 @@ export class ReliefSprite extends Phaser.GameObjects.Container {
     return this;
   }
 
-  private faceCamera() {
+  private faceCamera = () => {
     if (this.rotation === this.drawnHeading) return;
     this.drawnHeading = this.rotation;
     if (this.altitude) this.setAltitude(this.altitude);
     const frame = Math.round((this.rotation * DIRECTIONS) / (2 * Math.PI));
     this.art.setFrame(Phaser.Math.Wrap(frame, 0, DIRECTIONS)).setRotation(-this.rotation);
-  }
+  };
 }

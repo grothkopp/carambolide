@@ -51,7 +51,7 @@ export class SandTracks {
     this.revision++;
   }
 
-  compose() {
+  compose = () => {
     if (this.composed === this.revision) return;
     const ctx = this.texture.context;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -78,7 +78,7 @@ export class SandTracks {
     }
     ctx.globalAlpha = 1;
     this.composed = this.revision;
-  }
+  };
 
   hareLanded(x: number, y: number) {
     this.pawprints.push({ x, y });

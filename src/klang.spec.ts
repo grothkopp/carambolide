@@ -14,7 +14,10 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
   await page.waitForFunction(ready);
   const started = await page.evaluateHandle(() => {
     const keys: string[] = [];
-    const play = AudioBufferSourceNode.prototype.start;
+    const play = Object.getOwnPropertyDescriptor(AudioBufferSourceNode.prototype, "start")!.value as (
+      this: AudioBufferSourceNode,
+      ...args: (number | undefined)[]
+    ) => void;
     AudioBufferSourceNode.prototype.start = function (...args) {
       for (const key of ["kies", "bande", "blech"]) {
         if (this.buffer && this.buffer === window.game.cache.audio.get(key)) keys.push(key);
