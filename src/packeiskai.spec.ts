@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test, type Page } from "@playwright/test";
 import { collectErrors, pose, touchShot } from "./spieltest";
 
@@ -13,6 +14,7 @@ for (const trip of trips) {
   test(trip.name + " vom Packeiskai über das X zur Abholung und zurück", async ({ page }, info) => {
     const errors = collectErrors(page);
     await page.goto("/examples/restwert/");
+    await imZielhof(page);
     await page.getByRole("button", { name: "Welten", exact: true }).tap();
     const atlas = page.locator("#weltatlas");
     await atlas.getByRole("combobox").selectOption({ label: "Eis" });
@@ -42,6 +44,7 @@ async function restart(page: Page) {
 
 test("Die Poller stoßen den Wagen ab, die Eisplatte trägt den Sprung über den Riss", async ({ page }) => {
   await page.goto("/examples/restwert/?bahn=schlepperkaje");
+  await imZielhof(page);
   await expect(page.locator("#bahn")).toHaveText("Schlepperkaje");
   const h = (await pose(page)).y - 17;
   const flick = await touchShot(page);
@@ -50,6 +53,7 @@ test("Die Poller stoßen den Wagen ab, die Eisplatte trägt den Sprung über den
   expect(banked.angle).toBeGreaterThan(0.35);
   expect(banked.y).toBeGreaterThan(h - 45);
   await page.goto("/examples/restwert/?bahn=pressruecken");
+  await imZielhof(page);
   await expect(page.locator("#bahn")).toHaveText("Pressrücken");
   const from = await pose(page);
   await flick(158, h);
@@ -69,6 +73,7 @@ for (const canvas of [false, true])
           `const original=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(type,...args) {return type.includes("webgl")?null:original.call(this,type,...args)}`,
         );
       await page.goto("/examples/restwert/?bahn=eisbrecher");
+      await imZielhof(page);
       await expect(page.locator("#bahn")).toHaveText("Eisbrecher");
       await expect(page.locator("canvas")).toHaveAttribute(
         "data-renderer",
@@ -93,6 +98,7 @@ for (const canvas of [false, true])
   );
 test("Die Postscholle trägt den ruhenden Wagen zum zweiten Anleger", async ({ page }, info) => {
   await page.goto("/examples/restwert/?bahn=schollenpost");
+  await imZielhof(page);
   await expect(page.locator("#bahn")).toHaveText("Schollenpost");
   const h = (await pose(page)).y;
   const flick = await touchShot(page);
@@ -121,6 +127,7 @@ test("Die Postscholle trägt den ruhenden Wagen zum zweiten Anleger", async ({ p
 
 test("Der Schneehase hinterlässt beim Landen paarige Abdrücke bis zum Neustart", async ({ page }) => {
   await page.goto("/examples/restwert/?bahn=schlepperkaje");
+  await imZielhof(page);
   await expect(page.locator("#bahn")).toHaveText("Schlepperkaje");
   const from = await pose(page),
     flick = await touchShot(page);

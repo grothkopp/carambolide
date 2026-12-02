@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { collectErrors, pose, touchShot } from "./spieltest";
 
@@ -11,7 +12,7 @@ const trips = [
       [153, 34],
       [266, -10],
     ],
-    stars: 2,
+    stars: 3,
   },
   {
     name: "Verladeplatz",
@@ -47,6 +48,7 @@ for (const trip of trips) {
     async ({ page }, info) => {
       const errors = collectErrors(page);
       await page.goto("/examples/restwert/");
+      await imZielhof(page);
       await page.getByRole("button", { name: "Welten", exact: true }).tap();
       const atlas = page.locator("#weltatlas");
       await atlas.getByRole("button", { name: trip.name, exact: true }).tap();
@@ -90,6 +92,7 @@ for (const canvas of [false, true])
     HTMLCanvasElement.prototype.getContext=function(type,...args){ return type.includes("webgl")?null:original.call(this,type,...args); };`);
     for (const id of ["staubtrichter", "kippwerk"]) {
       await page.goto("/examples/restwert/?bahn=" + id);
+      await imZielhof(page);
       await expect(page.locator("#bahn")).toHaveText(id === "kippwerk" ? "Kippwerk" : "Staubtrichter", {
         timeout: 2000,
       });

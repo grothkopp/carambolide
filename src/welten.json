@@ -9,35 +9,35 @@
         "id": "hof",
         "x": 41,
         "y": 53,
-        "linie": "Zurückziehen, loslassen. Stahlbande an der Kurve · unten Aus. Im P parken."
+        "linie": "Zurückziehen und loslassen. Die breite Blechgasse macht zwei Knicke. Am Kran im P parken."
       },
       {
         "name": "Prallhof",
         "id": "prallhof",
         "x": 67,
         "y": 32,
-        "linie": "Zum P: unten ums Wrack oder oben über die Stahlbande."
+        "linie": "Zwei spitze Kehren vor dem Wrack. Wer die erste Bande schräg trifft, rollt über mehrere Kanten durch die Gasse."
       },
       {
         "name": "Verladeplatz",
         "id": "verladeplatz",
         "x": 32,
         "y": 35,
-        "linie": "Busflanke anstoßen, dann über die Rampe zum P. Der südliche Umweg ist frei."
+        "linie": "Beim Abschlag liegt das Ziel im Rücken. Um die Haarnadel zurück zum Bus, dann über die Rampe zum P."
       },
       {
         "name": "Staubtrichter",
         "id": "staubtrichter",
         "x": 53,
         "y": 72,
-        "linie": "Staub wirbelt über der Mulde. Außen über die Bande oder am südlichen X entlang zum P."
+        "linie": "In weitem Bogen um den Trichter fahren. Die letzte Kurve öffnet sich zum Hof mit der Staubmulde."
       },
       {
         "name": "Kippwerk",
         "id": "kippwerk",
         "x": 72,
         "y": 12,
-        "linie": "Den Keil am X lösen. Kies füllt die Senke zum P. Der südliche Umweg ist frei."
+        "linie": "Fünf Ecken bis zum Schüttwagen. Den Keil am X lösen, damit Kies die Senke zum Parkplatz füllt."
       }
     ]
   },
@@ -51,35 +51,35 @@
         "id": "palmenlager",
         "x": 25,
         "y": 87,
-        "linie": "Am Holzstapel vorbei zum Fährtor. Der südliche Bohlenweg führt am X entlang."
+        "linie": "Den Holzplatz einmal umrunden. Die lange Rückgerade führt in die enge Bohlenkurve am Fährtor."
       },
       {
         "name": "Seilfähre",
         "id": "seilfaehre",
         "x": 60,
         "y": 55,
-        "linie": "Eine leere Fähre pendelt am Stahlseil. Im richtigen Moment über ihre Bohlen schnippen."
+        "linie": "Dem geknickten Uferweg bis zum Anleger folgen. Wenn die Fähre anlegt, auf die Bohlen schnippen."
       },
       {
         "name": "Wurzelbogen",
         "id": "wurzelbogen",
         "x": 44,
         "y": 37,
-        "linie": "Auf kurzen Zügen unter dem Stamm durch, über die Wurzel auf den erhöhten Pfad."
+        "linie": "Durch die S-Kurve zum Stamm. Ein kurzer Putt richtet den Wagen für die Wurzelrampe aus."
       },
       {
         "name": "Stauholz",
         "id": "stauholz",
         "x": 48,
         "y": 18,
-        "linie": "Ein loser Stamm löst sich aus dem Rechen. Die treibenden Stämme geben eine Bucht frei."
+        "linie": "Durch die versetzten Spitzkehren zum Rechen. Ein Treffer löst den Sperrstamm und öffnet die Bucht."
       },
       {
         "name": "Kronenwinde",
         "id": "kronenwinde",
         "x": 82,
         "y": 9,
-        "linie": "Die alte Holzseilbahn senkt eine Hängebrücke. Der Weg über den Uferpfad bleibt offen."
+        "linie": "In einem Bogen um die Seilwinde herum. Im Zielhof lässt sich die Hängebrücke absenken."
       }
     ]
   },
@@ -93,35 +93,35 @@
         "id": "raeumhof",
         "x": 22,
         "y": 86,
-        "linie": "Nördlich ums Räumschild zum X. Auf dem blauen Eis im Süden rollt der Wagen weiter."
+        "linie": "Die langen Geraden liegen nebeneinander. An der Kehre wenden und auf dem Rückweg das Räumschild anpeilen."
       },
       {
         "name": "Schlepperkaje",
         "id": "schlepperkaje",
         "x": 64,
         "y": 66,
-        "linie": "An der gefrorenen Pollerreihe über Bande spielen, bevor der Wagen aufs blanke Eis gerät."
+        "linie": "Der Kai macht einen rechten Winkel. Vor dem blanken Eis gibt die Pollerreihe einen Bandenschlag her."
       },
       {
         "name": "Schollenpost",
         "id": "schollenpost",
         "x": 77,
         "y": 46,
-        "linie": "Eine Scholle pendelt zwischen zwei Ufern. Der feste Landweg führt am Kran vorbei."
+        "linie": "Über zwei versetzte Geraden zur Pendelscholle. Der feste Weg führt am Kran vorbei."
       },
       {
         "name": "Pressrücken",
         "id": "pressruecken",
         "x": 34,
         "y": 31,
-        "linie": "Eine aufgefaltete Eisplatte bildet eine natürliche Rampe über die dunkle Rinne."
+        "linie": "Zickzack zwischen den Eiskanten. Hinter der letzten Kehre liegt die Eisrampe über die dunkle Rinne."
       },
       {
         "name": "Eisbrecher",
         "id": "eisbrecher",
         "x": 77,
         "y": 14,
-        "linie": "Eine gelöste Trosse lässt den Bug ausschwenken. Hinter ihm öffnet sich die Ausfahrt."
+        "linie": "Im Bogen um das Hafenbecken. Am Zielkai die Trosse lösen, damit der Bug zur Seite schwenkt."
       }
     ]
   },
@@ -135,7 +135,7 @@
         "id": "hinterhof",
         "x": 24,
         "y": 88,
-        "linie": "Die Mulde versperrt die direkte Linie. Über den Ladehof und am X vorbei zum Rolltor."
+        "linie": "Zweimal um den Häuserblock abbiegen. Hinter dem langen Lieferhof an der Mulde vorbei zum Rolltor."
       },
       {
         "name": "Lieferfenster",

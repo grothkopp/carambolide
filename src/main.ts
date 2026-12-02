@@ -1,3 +1,5 @@
+import type { Anlauf } from "./anfahrten";
+import { abschlag } from "./kurseinrichtung";
 import { bindYard, resizeYard, startGame } from "./hofstart";
 import { Holztransport } from "./holztransport";
 import { Pendelsteg } from "./pendelsteg";
@@ -8,8 +10,8 @@ import { Bahnwahl, loadCourts, yardBackdrop } from "./bahnwahl";
 import { Blechspuren } from "./blechspuren";
 import { Verladung } from "./verladung";
 import { Hofkamera } from "./hofkamera";
-import { travel, fallNotice } from "./fahrweg";
-import { fixtures, type Fixture } from "./hofplan";
+import { travel } from "./fahrweg";
+import type { Fixture } from "./hofplan";
 import { mountComic } from "./wuestencomic";
 import { APRON, DETAIL, fieldHeight } from "./bildraum";
 import Phaser from "phaser";
@@ -24,6 +26,7 @@ import { ScrapHeap } from "./schrott";
 const MAX_SPEED = 360;
 
 class Yard extends Phaser.Scene {
+  private bahn!: Anlauf;
   private readonly selection = new Bahnwahl();
   private view!: Hofkamera;
   private audio!: YardAudio;
@@ -47,8 +50,7 @@ class Yard extends Phaser.Scene {
   private zone!: PickupZone;
   private finished = false;
   private readonly menu = document.querySelector<HTMLDetailsElement>("#spielmenue")!;
-  private lieX = 0;
-  private lieY = 0;
+  private lie = { x: 0, y: 0 };
   private setBackdrop!: ReturnType<typeof yardBackdrop>;
   private readonly counter = document.querySelector<HTMLElement>("#strokes")!;
   private readonly note = document.querySelector<HTMLElement>("#shot-note")!;
@@ -84,10 +86,10 @@ class Yard extends Phaser.Scene {
     );
     this.heaps = [new ScrapHeap(this, clang), this.target];
     this.car = new ReliefSprite(this, 0, 0, "kombi").setName("wagen");
-    this.wear = new Blechspuren(this.car);
+    this.wear = new Blechspuren(this.car, clang);
     this.arrow = this.add.graphics().setDepth(4).setName("zugpfeil").setVisible(false);
     this.placeCourse();
-    this.view = new Hofkamera(this, this.car, this.zone);
+    this.view = new Hofkamera(this, this.car, this.zone, this.bahn);
     this.selection.show();
     mountComic(this.wear, this.heaps, this.zone, this.tracks, {
       course: () => this.selection.course,
@@ -117,14 +119,13 @@ class Yard extends Phaser.Scene {
     const height = fieldHeight(this),
       baseline = height * 0.6,
       course = this.selection.course;
-    this.objects = fixtures(height, course);
+    ({ bahn: this.bahn, objects: this.objects } = abschlag(this.selection, this.wear));
     this.ground = new Fahrgrund(course, height);
     this.setBackdrop(this.selection.courseId, height);
-    this.wear.reset(baseline, !("kulisse" in course) || "pit" in course);
     this.zone.place(course.park, baseline);
+    this.view?.setCourse(this.bahn);
     this.heaps[0].place(course.scrap, baseline);
     this.target.place(course.target, baseline);
-    this.car.setPosition(course.start[0], baseline + course.start[1]);
     const rampHint = this.jump.place(this.car, course, this.objects, height);
     const woodHint = this.wood.place(course, height, this.objects);
     const crossing = this.ferry.place(course, height);
@@ -164,8 +165,7 @@ class Yard extends Phaser.Scene {
       this.audio.drive(this.speed / MAX_SPEED);
       this.audio.hit("kies", 0.24 + (0.43 * this.speed) / MAX_SPEED);
       this.ferry.markLie(this.car.x, this.car.y);
-      this.lieX = this.car.x;
-      this.lieY = this.car.y;
+      this.lie = { x: this.car.x, y: this.car.y };
       this.counter.textContent = String(++this.strokes);
       this.note.textContent = "";
       for (const heap of this.heaps) heap.beginPass();
@@ -224,7 +224,7 @@ class Yard extends Phaser.Scene {
     this.note.textContent = "";
     this.selection.closeResult();
     this.placeCourse();
-    this.car.setRotation(0).setDepth(0);
+    this.car.setDepth(0);
     this.view.survey();
     this.tracks.clear();
     this.job.textContent = this.jobHint;
@@ -237,8 +237,8 @@ class Yard extends Phaser.Scene {
     for (const heap of this.heaps) heap.cross(this.car.x, this.car.y, next.dx, next.dy, next.step);
     const fromX = this.car.x,
       fromY = this.car.y;
-    const fell = this.jump.advance(this.car, next, this.tracks);
-    this.wear.cross(fromX, fromY);
+    const ditch = this.jump.advance(this.car, next, this.tracks);
+    this.wear.cross(fromX, fromY, this.speed);
     if (next.event === "bank") {
       this.wear.impact(next.normalSpeed);
       this.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
@@ -253,10 +253,10 @@ class Yard extends Phaser.Scene {
       this.wood.cross(this.car) ||
       this.ferry.fallAt(this.car.x, this.car.y) ||
       this.pit.fallAt(this.car.x, this.car.y) ||
-      fallNotice(fell, next.event);
+      ditch;
     if (reason) {
       this.speed = 0;
-      this.car.setPosition(this.lieX, this.ferry.restoreY(this.lieY)).setRotation(this.oldHeading);
+      this.car.setPosition(this.lie.x, this.ferry.restoreY(this.lie.y)).setRotation(this.oldHeading);
       this.jump.reset(this.car);
       this.wood.cross(this.car);
       this.note.textContent = reason;

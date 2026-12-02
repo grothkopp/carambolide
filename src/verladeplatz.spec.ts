@@ -1,9 +1,11 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test, type Page } from "@playwright/test";
 import { collectErrors, pointerFor, pose } from "./spieltest";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
 async function yard(page: Page) {
   await page.goto("/examples/restwert/?bahn=verladeplatz");
+  await imZielhof(page);
   await expect(page.locator("#bahn")).toHaveText("Verladeplatz");
   const start = await pose(page);
   const point = await pointerFor(page, true, 210, 520);

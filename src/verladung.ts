@@ -45,14 +45,14 @@ export class Verladung {
     const r = this.ramp;
     if (!r) {
       tracks.extend(step.step);
-      return false;
+      return "";
     }
     const y = Math.abs(car.y - this.baseline);
     if (this.blocked(from, car.x, y, r)) {
       car.setPosition(from, oldY);
       step.speed = 0;
       step.event = this.open ? "solid" : "raised";
-      return false;
+      return "";
     }
     if (!this.open) tracks.extend(step.step);
     else if (!this.run) this.deck(car, from, y, step, tracks);
@@ -60,12 +60,12 @@ export class Verladung {
       this.flown += step.step;
       const t = Math.min(1, this.flown / this.run);
       car.setAltitude((1 - t) * (r.rise + 45 * t));
-      if (t < 1 && step.speed > 0) return false;
+      if (t < 1 && step.speed > 0) return "";
       this.run = 0;
       car.setAltitude(0);
       tracks.startSegment(car);
     }
-    return car.x >= r.lip && car.x < r.far && y <= r.ditch;
+    return car.x >= r.lip && car.x < r.far && y <= r.ditch ? "Im Graben · neuer Anlauf" : "";
   }
   private deck(
     car: ReliefSprite,

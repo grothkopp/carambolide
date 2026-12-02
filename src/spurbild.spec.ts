@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { APRON, WIDTH } from "./bildraum";
 import { expect, test, type Page } from "@playwright/test";
 import { pointerFor, pose } from "./spieltest";
@@ -29,6 +30,7 @@ for (const [route, offset, rise] of [
   test(`Bereits gefahrene Spur bleibt beim Wandstopp stehen: ${route}`, async ({ page }, info) => {
     await page.setViewportSize({ width: 960, height: 600 });
     await page.goto("/examples/restwert/?bahn=hof");
+    await imZielhof(page);
     await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
     const box = (await page.locator("canvas").boundingBox())!;
     const scale = box.width / 320;
@@ -65,7 +67,9 @@ for (const [route, offset, rise] of [
     expect(rolling).not.toBe(sand);
     await page.evaluate(() => window.game.scene.getScenes(false)[0].scene.resume());
     await page.waitForFunction(stopped);
-    expect((await pose(page)).x).toBeCloseTo(306);
+    const { x: parkedX, angle } = await pose(page);
+    const carExtent = 12 * Math.abs(Math.cos(angle)) + 6 * Math.abs(Math.sin(angle));
+    expect(parkedX + carExtent).toBeCloseTo(318);
     await page.screenshot({ path: info.outputPath("wand.png") });
     expect(await patch()).toBe(rolling);
   });

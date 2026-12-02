@@ -1,3 +1,5 @@
+import type { Anlauf } from "./anfahrten";
+import { ausdehnung } from "./kursrand";
 import { fullPullPixels } from "./zugpfeil";
 import type Phaser from "phaser";
 import type { PickupZone } from "./abschlepper";
@@ -37,10 +39,14 @@ export class Hofkamera {
   private readonly scene: Phaser.Scene;
   private readonly car: Phaser.GameObjects.Container;
   private readonly zone: PickupZone;
-  constructor(scene: Phaser.Scene, car: Phaser.GameObjects.Container, zone: PickupZone) {
+  private bounds!: ReturnType<typeof ausdehnung>;
+  private route: Point[] = [];
+  private distances: number[] = [];
+  constructor(scene: Phaser.Scene, car: Phaser.GameObjects.Container, zone: PickupZone, course: Anlauf) {
     this.scene = scene;
     this.car = car;
     this.zone = zone;
+    this.setCourse(course);
     const canvas = scene.game.canvas;
     const measure = () => {
       this.screenW = canvas.clientWidth;
@@ -57,6 +63,30 @@ export class Hofkamera {
       observer.disconnect();
       scene.events.off("postupdate", this.update, this);
     });
+  }
+
+  setCourse(course: Anlauf) {
+    this.bounds = ausdehnung(course, fieldHeight(this.scene));
+    this.route = [this.zone.paint, ...[...course.punkte].reverse()];
+    this.distances = [0];
+    for (let i = 1; i < this.route.length; i++) {
+      const a = this.route[i - 1],
+        b = this.route[i];
+      this.distances.push(this.distances[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+    }
+  }
+
+  private subject(t: number): Point {
+    if (t >= 1) return { x: this.zone.cameraX(this.car.x), y: this.car.y };
+    const distance = this.distances[this.distances.length - 1] * t;
+    const i = Math.max(
+      1,
+      this.distances.findIndex((d) => d >= distance),
+    );
+    const a = this.route[i - 1],
+      b = this.route[i];
+    const f = (distance - this.distances[i - 1]) / (this.distances[i] - this.distances[i - 1] || 1);
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
   }
 
   survey() {
@@ -98,7 +128,14 @@ export class Hofkamera {
     const worldHeight = fieldHeight(this.scene) + APRON + BOTTOM;
     const aspect = this.screenW / this.screenH;
     const baseWidth = Math.min(WIDTH, worldHeight * aspect);
-    return clamp(width, baseWidth / 2.5, Math.min(WIDTH + 2 * RAND, (worldHeight + 2 * UMLAND) * aspect));
+    return clamp(
+      width,
+      baseWidth / 2.5,
+      Math.max(
+        this.bounds.right - this.bounds.left,
+        (this.bounds.bottom - this.bounds.top - 2 * UMLAND + 2 * RAND) * aspect,
+      ),
+    );
   }
 
   private viewWidth(normal: number, delta: number) {
@@ -149,14 +186,15 @@ export class Hofkamera {
       baseH = this.screenH / fit;
     const t = this.progress();
     const park = this.zone.paint;
-    const cx = clamp(park.x + (this.zone.cameraX(this.car.x) - park.x) * t, 0, WIDTH);
-    const cy = park.y + (this.car.y - park.y) * t + APRON;
+    const subject = this.subject(t);
+    const cx = subject.x,
+      cy = subject.y + APRON;
     this.shotFrame(delta);
     const marginPx = fullPullPixels(this.screenW, this.screenH) + Math.min(10, this.screenH * 0.025);
     const fraction = marginPx / this.screenW;
     // Leave the entire pull on screen, even where the painted outskirts end.
-    const safeWidth = Math.min(cx + RAND, WIDTH + RAND - cx) / fraction;
-    const openWidth = this.limitWidth(WIDTH + 24);
+    const safeWidth = Math.min(cx - this.bounds.left, this.bounds.right - cx) / fraction;
+    const openWidth = this.limitWidth(WIDTH + 60);
     const normalWidth = Math.min(safeWidth, baseW + (openWidth - baseW) * this.spread);
     this.width = this.viewWidth(normalWidth, delta);
     this.height = (this.width * this.screenH) / this.screenW;
@@ -166,11 +204,19 @@ export class Hofkamera {
     const blend = this.returnBlend(delta);
     this.leadX += (Math.cos(this.car.rotation) * lead + this.lookAhead - this.leadX) * blend;
     this.leadY += (Math.sin(this.car.rotation) * lead - this.leadY) * blend;
-    const frameX = clamp(crop(cx + this.leadX, WIDTH, this.width), cx - this.width + margin, cx - margin);
-    const frameY = clamp(crop(cy + this.leadY, world, this.height), cy - this.height + margin, cy - margin);
+    const frameX = clamp(cx + this.leadX - this.width / 2, cx - this.width + margin, cx - margin);
+    const frameY = clamp(cy + this.leadY - this.height / 2, cy - this.height + margin, cy - margin);
     this.focus(frameX, frameY - APRON, normalWidth, delta);
-    this.x = clamp(this.x, -RAND, WIDTH + RAND - this.width);
-    this.y = clamp(this.y, -APRON - UMLAND, world - APRON + UMLAND - this.height);
+    const rightmost = this.bounds.right - this.width;
+    this.x =
+      rightmost < this.bounds.left
+        ? (this.bounds.left + rightmost) / 2
+        : clamp(this.x, this.bounds.left, rightmost);
+    this.y = clamp(
+      this.y,
+      Math.min(this.bounds.top, cy - this.height / 2),
+      Math.max(this.bounds.bottom - this.height, cy - this.height / 2),
+    );
     const left = crop(cx, WIDTH, baseW),
       top = crop(cy, world, baseH);
     this.project(zoom, left, top, fit);

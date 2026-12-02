@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { collectErrors, pose, touchShot } from "./spieltest";
 
@@ -12,6 +13,7 @@ for (const canvas of [false, true]) {
       HTMLCanvasElement.prototype.getContext=function(type,...args){ return type.includes("webgl")?null:original.call(this,type,...args); };`);
       const errors = collectErrors(page);
       await page.goto("/examples/restwert/");
+      await imZielhof(page);
       await page.getByRole("button", { name: "Welten", exact: true }).tap();
       const atlas = page.locator("#weltatlas");
       await atlas.getByRole("combobox").selectOption({ label: "Dschungel" });

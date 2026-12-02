@@ -18,7 +18,13 @@ test("Vom Parkplatz zum Start, vom kurzen Putt zur ganzen Bahn", async ({ page }
   expect(goal.x).toBeGreaterThan(52);
   await expect(marker).toBeHidden();
   await page.screenshot({ path: info.outputPath("parkbucht.png") });
-  await expect.poll(async () => (await view(page)).x).toBeLessThan(3);
+  const tee = await pose(page);
+  await expect
+    .poll(async () => {
+      const v = await view(page);
+      return tee.x - v.x;
+    })
+    .toBeGreaterThan(30);
   const close = await view(page);
   await expect(marker).toBeVisible();
   const car = await pose(page);
@@ -33,7 +39,7 @@ test("Vom Parkplatz zum Start, vom kurzen Putt zur ganzen Bahn", async ({ page }
   expect((await view(page)).width).toBeLessThan(305);
   await point("move", 135, 430);
   await expect.poll(async () => (await view(page)).width).toBeGreaterThan(319);
-  await expect(marker).toBeHidden();
+  await expect(marker).toBeVisible();
   await page.screenshot({ path: info.outputPath("vollauszug.png") });
   expect((await pose(page)).x).toBe(car.x);
   await point("cancel");
@@ -46,14 +52,18 @@ test("Vom Parkplatz zum Start, vom kurzen Putt zur ganzen Bahn", async ({ page }
   await point("move", 184, 430);
   await point("end");
   await expect(page.locator("#strokes")).toHaveText("1");
-  await expect.poll(async () => (await pose(page)).x).toBeGreaterThan(car.x + 10);
+  await expect
+    .poll(async () => Math.hypot((await pose(page)).x - car.x, (await pose(page)).y - car.y))
+    .toBeGreaterThan(10);
 });
 
 test("Zwei Finger verschieben die Karte und der nächste Schnipper holt den Wagen weich zurück", async ({
   page,
 }) => {
   await page.goto("/examples/restwert/?bahn=prallhof");
-  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.x < 3");
+  await page.waitForFunction(
+    "((s) => s?.view?.height && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
+  );
   const home = await view(page);
   const cdp = await page.context().newCDPSession(page);
   const points = [
@@ -114,7 +124,9 @@ test("Auf dem Desktop erkunden Rechtsziehen, Umschalt-Linksziehen und Mausrad de
 
 test("Eine Pinch-Geste zoomt und schiebt denselben Kartenpunkt ohne Schnipper", async ({ page }, info) => {
   await page.goto("/examples/restwert/?bahn=prallhof");
-  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.x < 3");
+  await page.waitForFunction(
+    "((s) => s?.view?.height && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
+  );
   const cdp = await page.context().newCDPSession(page);
   const pair = (x: number, y: number, span: number) => [
     { x: x - span / 2, y, id: 1 },

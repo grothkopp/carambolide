@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
-import { WIDTH } from "./bildraum";
+import { Anlaufspuren } from "./anlaufspuren";
+import { WIDTH, fieldHeight } from "./bildraum";
 
 const REAR = 8,
   SCALE = 2;
@@ -8,6 +9,7 @@ const OPACITY = [0.48, 0.31, 0.18, 0.09];
 export const TRACK_HEIGHT = 256;
 
 export class SandTracks {
+  private readonly anlauf: Anlaufspuren;
   private readonly history: CanvasRenderingContext2D[];
   readonly texture: Phaser.Textures.CanvasTexture;
   readonly image: Phaser.GameObjects.Image;
@@ -20,6 +22,7 @@ export class SandTracks {
   private angle = 0;
 
   constructor(scene: Phaser.Scene) {
+    this.anlauf = new Anlaufspuren(scene);
     this.texture = scene.textures.createCanvas("reifenspuren", WIDTH * SCALE, TRACK_HEIGHT * SCALE)!;
     this.image = scene.add
       .image(0, 0, this.texture.key)
@@ -71,12 +74,14 @@ export class SandTracks {
   }
 
   clear() {
+    this.anlauf.clear();
     this.pawprints.length = 0;
     for (const ctx of this.history) ctx.clearRect(0, 0, WIDTH, TRACK_HEIGHT);
     this.revision++;
   }
 
   beginShot(car: Phaser.GameObjects.Container) {
+    this.anlauf.begin();
     const newest = this.history.pop()!;
     newest.clearRect(0, 0, WIDTH, TRACK_HEIGHT);
     this.history.unshift(newest);
@@ -96,6 +101,7 @@ export class SandTracks {
     this.distance += distance;
     const end = Math.ceil(this.distance);
     if (end <= from) return;
+    this.anlauf.mark({ x: this.x, y: this.y }, this.angle, from, end, fieldHeight(this.image.scene));
     const ctx = this.history[0];
     ctx.save();
     ctx.translate(this.x, this.y);

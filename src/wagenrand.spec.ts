@@ -1,3 +1,4 @@
+import { zurQuerlinie } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 
 test.use({ viewport: { width: 375, height: 667 }, reducedMotion: "reduce" });
@@ -6,14 +7,17 @@ for (const side of ["links", "rechts"]) {
   test("Die Karosserie bleibt am Bahnrand vollständig sichtbar: " + side, async ({ page }, info) => {
     await page.goto("/examples/restwert/?bahn=hof");
     await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "comic-webgl");
+    const setup = await zurQuerlinie(page, false);
     await page.mouse.move(185, 380);
     await page.mouse.down();
     await page.mouse.move(side === "rechts" ? 65 : 305, 380);
     await page.mouse.up();
     await page.waitForFunction(
-      "window.game.scene.getScenes(true)[0].speed===0 && window.game.scene.getScenes(true)[0].strokes===1",
+      `window.game.scene.getScenes(true)[0].speed===0 && window.game.scene.getScenes(true)[0].strokes===${setup + 1}`,
     );
     await page.waitForFunction("window.game.scene.getScenes(true)[0].view.power===0");
+    const parkedX = await page.evaluate<number>("window.game.scene.getScenes(true)[0].car.x");
+    expect(parkedX).toBeCloseTo(side === "rechts" ? 306 : 14, 0);
     await page.screenshot({ path: info.outputPath(side + ".png") });
     // Compare the final canvas with and without the parked car from exactly the same camera pose.
     const changed = await page.evaluate(`(async () => {

@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { collectErrors, pointerFor, pose } from "./spieltest";
 
@@ -8,11 +9,21 @@ test("Der Wüstencomic dreht das gerenderte Wagenmodell beim Zielen und stellt e
   await page.goto("/examples/restwert/?bahn=hof");
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-renderer", "comic-webgl");
+  await imZielhof(page);
+  // Capture the car at its fixed world position after Phaser has drawn the new pose.
   const layer = () =>
-    page.evaluate(`window.game.textures.get("comic-szene").canvas.toDataURL()`) as Promise<string>;
-  await page.waitForFunction(
-    `window.game.textures.get("comic-szene").context.getImageData(0,0,window.game.canvas.width,window.game.canvas.height).data.some((n,i)=>i%4===3 && n>0)`,
-  );
+    page.evaluate<string>(`(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const scene = window.game.scene.getScenes(true)[0];
+    const source = scene.textures.get("comic-szene").canvas;
+    const scale = scene.game.canvas.width / 320;
+    const left = (source.width - scene.game.canvas.width) / 2 + (scene.car.x - 24) * scale;
+    const top = (scene.car.y + 9 - 24) * scale;
+    const crop = document.createElement("canvas");
+    crop.width = crop.height = 48 * scale;
+    crop.getContext("2d").drawImage(source, -left, -top);
+    return crop.toDataURL();
+  })()`);
   const start = await layer();
   const box = (await canvas.boundingBox())!;
   const x = box.x + box.width / 2,
@@ -41,10 +52,11 @@ test("Ohne WebGL bleibt die Bahn per Canvas spielbar", async ({ page }) => {
     y = box.y + box.height / 2;
   const point = await pointerFor(page, false, x, y);
   await point("start");
+  const start = await pose(page);
   await point("move", x - box.width * 0.1, y);
   await point("end");
   await expect(page.locator("#strokes")).toHaveText("1");
-  await page.waitForFunction(`window.game.scene.getScenes(true)[0].children.getByName("wagen").x>120`);
+  await expect.poll(async () => (await pose(page)).x).toBeGreaterThan(start.x + 12);
 });
 
 test("Das Dach des Busses verdeckt den Wagen im gemeinsamen Tiefenpuffer", async ({ page }) => {
@@ -90,6 +102,7 @@ test("Das Buswrack stoppt den Wagen und lässt ihn wieder wegfahren", async ({ p
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
     return pose(page);
   };
+  await imZielhof(page);
   const contact = await roll(75, 25);
   expect(contact.x).toBeGreaterThan(150);
   expect(contact.x).toBeLessThan(183);

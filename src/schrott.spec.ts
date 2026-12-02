@@ -1,8 +1,10 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test, type Page } from "@playwright/test";
 
 async function openYard(page: Page) {
   await page.setViewportSize({ width: 960, height: 600 });
   await page.goto("/examples/restwert/?bahn=hof");
+  await imZielhof(page);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
 }
 

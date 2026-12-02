@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { pointerFor, pose } from "./spieltest";
 
@@ -23,17 +24,19 @@ test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, contex
     await point("end");
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");
   }
+  await imZielhof(page);
   const start = await pose(page);
+  await flick(1, -0.46, 308);
+  await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).click();
+  await expect(info.locator('[data-earned="true"]')).toHaveCount(2);
+  await expect(info).toContainText("Bestmarke 1");
+  await prall.click();
+  await play.click();
   await flick(101, 39);
   const mid = await pose(page);
   await flick(266 - mid.x, start.y - 5 - mid.y);
   await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).click();
-  await expect(info.locator('[data-earned="true"]')).toHaveCount(2);
-  await expect(info).toContainText("Bestmarke 2");
-  await prall.click();
-  await play.click();
-  await flick(1, -0.46, 308);
-  await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).click();
+  await expect(info.locator('[data-earned="true"]')).toHaveCount(3);
   await page.close();
   const fresh = await context.newPage();
   await fresh.goto("/examples/restwert/");
@@ -45,12 +48,22 @@ test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, contex
   await expect(saved.locator('[data-earned="true"]')).toHaveCount(0);
 });
 
-test("Die Bahntafel übernimmt eine bestehende Sitzungsbestmarke", async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("restwert:hof:bestmarke", "2"));
+test("Die lange Bahn lässt Bestmarken und Sterne des alten Hofs im Speicher", async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("restwert:hof:bestmarke", "2");
+    localStorage.setItem("restwert:club:hof:2:x", "1");
+  });
   await page.goto("/examples/restwert/");
   const card = page.locator("#bahninfo");
-  await expect(card).toContainText("Bestmarke 2");
-  await expect(card.locator('[data-earned="true"]')).toHaveCount(2);
+  await expect(card).toBeVisible();
+  await expect(card).not.toContainText("Bestmarke 2");
+  await expect(card.locator('[data-earned="true"]')).toHaveCount(0);
+  expect(
+    await page.evaluate(() => [
+      sessionStorage.getItem("restwert:hof:bestmarke"),
+      localStorage.getItem("restwert:club:hof:2:x"),
+    ]),
+  ).toEqual(["2", "1"]);
 });
 
 test("Das Comic-Ladebild bleibt bis zum Eintreffen der Spielmodelle sichtbar", async ({ page }) => {

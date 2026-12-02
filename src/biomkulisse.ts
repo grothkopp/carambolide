@@ -11,7 +11,6 @@ const places: Record<string, Setting> = {
       ["windPump", 52, 48, 7.8, -0.22],
       ["windSock", 88, 39, 6.8],
       ["bluff", 227, 15, 13, 0.4],
-      ["tyres", 295, 36, 7],
     ],
     south: [
       ["rocks", 12, 4, 9],
@@ -31,14 +30,9 @@ const places: Record<string, Setting> = {
     north: [
       ["shed", 38, 29, 7.8, 0.1],
       ["conveyor", 90, 26, 7],
-      ["barrels", 227, 26, 8],
       ["crane", 284, 29, 8.6, -0.25],
     ],
-    south: [
-      ["rocks", 14, 8, 10, 0.33],
-      ["tyres", 262, 8, 8],
-      ["barrels", 297, 4, 7],
-    ],
+    south: [["rocks", 14, 8, 10, 0.33]],
     distant: [
       ["bluff", 18, -224, 17],
       ["conveyor", 112, -135, 12],

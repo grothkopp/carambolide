@@ -4,11 +4,11 @@ The pull gesture may start anywhere on the sand. The nose and strength arrow fol
 
 Loose scrap reacts to each new pass individually. A central hit carries the piece forward, a glancing hit pushes it aside, and both leave the car’s trajectory intact.
 
-The club board opens at the game URL. The query parameter `bahn=<id>` starts any course in `bahnen.json` directly. Keep each course’s best completed score and earned contract in browser local storage. Finishing, reaching the course par and clearing the contract each grant a star. Awards accumulate across rounds. Read legacy session records on first use and keep an in-memory score when storage is unavailable.
+The club board opens at the game URL. The query parameter `bahn=<id>` starts any course in `bahnen.json` directly. Keep each course’s best completed score and earned contract in browser local storage. Finishing, reaching the course par and clearing the contract each grant a star. Awards accumulate across rounds. The long courses have a separate score namespace. Earlier short-course results stay with the earlier build. Keep an in-memory score when storage is unavailable.
 
 The top-right menu holds restart and sound. Restart is available even while rolling or towing. A touch on the sand dismisses the open menu before the next pull.
 
-Course layouts in `bahnen.json` place starts, parking bays, wrecks, scrap and bank segments relative to the driving baseline at 60% of the field height. Blender reads the same data for the ground markings.
+Each course starts at the first point in `anfahrtslinien.json`. Its approach opens directly into the final courtyard through the gate in `anfahrten.ts`. Drawing and collision use the same wall endpoints. Keep oil drums, cones, loose tyres and crates out of the baked ground so they can break in either renderer. The yard entrance, parking bay, wrecks, scrap and local banks in `bahnen.json` use the driving baseline at 60% of field height. The course par covers the entire drive from the tee.
 
 Compose the phone loading illustration and the club map in 9:16 portrait. Map stops follow the landmarks in each orientation.
 

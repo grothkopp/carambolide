@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { collectErrors, pose, touchShot } from "./spieltest";
 
@@ -11,6 +12,7 @@ for (const trip of trips) {
   test(trip.name + " über den Holzweg in zwei Zügen abschließen", async ({ page }, info) => {
     const errors = collectErrors(page);
     await page.goto("/examples/restwert/");
+    await imZielhof(page);
     await page.getByRole("button", { name: "Welten", exact: true }).tap();
     const atlas = page.locator("#weltatlas");
     await atlas.getByRole("combobox").selectOption({ label: "Dschungel" });
@@ -47,6 +49,7 @@ for (const canvas of [false, true]) {
       const errors = collectErrors(page);
       for (const trip of trips.slice(1)) {
         await page.goto("/examples/restwert/?bahn=" + trip.name.toLowerCase());
+        await imZielhof(page);
         await expect(page.locator("#bahn")).toHaveText(trip.name);
         await expect(page.locator("canvas")).toHaveAttribute(
           "data-renderer",

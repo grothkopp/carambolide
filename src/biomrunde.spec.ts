@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import courses from "./bahnen.json" with { type: "json" };
 import { expect, test } from "@playwright/test";
 import { collectErrors, touchShot, pose } from "./spieltest";
@@ -13,6 +14,7 @@ for (const trip of trips) {
   test(trip.name + " vom Weltatlas über das X zur Abholung und zurück", async ({ page }, info) => {
     const errors = collectErrors(page);
     await page.goto("/examples/restwert/");
+    await imZielhof(page);
     await page.getByRole("button", { name: "Welten", exact: true }).tap();
     const atlas = page.locator("#weltatlas");
     await atlas.getByRole("combobox").selectOption({ label: trip.world });
@@ -38,6 +40,7 @@ for (const trip of trips) {
 
 test("Auf dem blauen Eis trägt derselbe Schnipper weiter als auf festem Schnee", async ({ page }) => {
   await page.goto("/examples/restwert/?bahn=raeumhof");
+  await imZielhof(page);
   await expect(page.locator("#bahn")).toHaveText("Räumhof");
   const baseline = (await pose(page)).y + 23;
   const flick = await touchShot(page);

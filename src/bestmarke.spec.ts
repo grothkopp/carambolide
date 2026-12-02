@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { pointerFor } from "./spieltest";
 
@@ -7,6 +8,7 @@ test("Bestmarke zählt nur abgeschlossene Runden und übersteht den Neustart und
   page,
 }, info) => {
   await page.goto("/examples/restwert/?bahn=hof");
+  await imZielhof(page);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const best = page.locator("#best");
   await expect(best).toBeHidden();
@@ -22,17 +24,18 @@ test("Bestmarke zählt nur abgeschlossene Runden und übersteht den Neustart und
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
   }
   for (const [extra, expectedBest] of [
-    [2, 5],
+    [5, 8],
     [0, 3],
     [1, 3],
   ]) {
-    for (let i = 0; i < extra; i++) await flick(0, 89);
+    for (let i = 0; i < extra; i++) await flick(0, 4);
     await flick(58, 0);
-    if (expectedBest === 5) await expect(best).toBeHidden();
+    if (expectedBest === 8) await expect(best).toBeHidden();
     await flick(0, -42);
     await flick(0, 32);
     await expect(page.getByRole("status")).toContainText(`${3 + extra} Schnipper`);
     await expect(best).toHaveText(`Bestmarke ${expectedBest}`);
+    await expect(page.locator("#stern-par")).toHaveAccessibleName(extra === 5 ? /offen/ : /verdient/);
     await expect(best).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("dialog", { name: /Abgeholt|Neue Bestmarke/ })).toBeInViewport({ ratio: 1 });
     if (extra === 0) await page.screenshot({ path: info.outputPath("bestmarke.png") });

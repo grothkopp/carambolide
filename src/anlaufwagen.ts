@@ -1,0 +1,35 @@
+import type { Blechspuren } from "./blechspuren";
+import { groundAngle } from "./blechspuren";
+import { fieldHeight } from "./bildraum";
+import type Phaser from "phaser";
+
+export function aufAnfahrt(x: number, y: number, height: number) {
+  return x < -22 || y > height - 3 || y < -12;
+}
+
+export function anlaufwagen(scene: Phaser.Scene, wear: Blechspuren) {
+  const car = wear.car;
+  const sprite = scene.add.image(0, 0, "anlaufwagen", 0).setScale(0.5).setDepth(3);
+  const bar = scene.add.image(0, 0, "blechspuren", 0).setDepth(3.1);
+  const shadow = scene.add.ellipse(0, 0, 31, 13, 0x413332, 0.31).setDepth(2.85);
+  function draw() {
+    const out = aufAnfahrt(car.x, car.y, fieldHeight(scene));
+    const webgl = scene.game.canvas.dataset.renderer === "comic-webgl";
+    car.setAlpha(out || webgl ? 0 : 1);
+    wear.bar.setAlpha(out || webgl ? 0 : 1);
+    wear.loose.setAlpha(!webgl || aufAnfahrt(wear.loose.x, wear.loose.y, fieldHeight(scene)) ? 1 : 0);
+    sprite.setVisible(out);
+    bar.setVisible(out && wear.stage < 2);
+    shadow.setVisible(out);
+    if (!out) return;
+    const a = groundAngle(car.rotation);
+    const frame = (64 + Math.round((a * 64) / (2 * Math.PI))) % 64;
+    sprite.setPosition(car.x, car.y - car.altitude).setFrame(frame);
+    bar
+      .setPosition(car.x + 16 * Math.cos(a), car.y - 0.78 * 16 * Math.sin(a) - car.altitude)
+      .setFrame(64 * wear.stage + frame);
+    shadow.setPosition(car.x + 3, car.y + 2).setRotation(car.rotation);
+  }
+  scene.events.on("prerender", draw);
+  scene.events.once("shutdown", () => scene.events.off("prerender", draw));
+}

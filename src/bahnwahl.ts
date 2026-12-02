@@ -1,3 +1,5 @@
+import { ladeAnfahrtsbild } from "./anfahrtsbild";
+import { loadKleinteile } from "./kleinteile";
 import type { PickupZone } from "./abschlepper";
 import type { ReliefSprite } from "./relief";
 import { Clubrunde } from "./clubrunde";
@@ -22,9 +24,11 @@ import courses from "./bahnen.json";
 import { ClubBoard } from "./clubhaus";
 import { ClubScores, type CourseId } from "./bestmarke";
 export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
+  ladeAnfahrtsbild(loader);
   loader.on("progress", (fraction: number) => {
     document.querySelector("progress")!.value = fraction;
   });
+  loadKleinteile(loader);
   loadWoodFrames(loader);
   loader.binary("holztransport", woodYards);
   loadRampFrames(loader);

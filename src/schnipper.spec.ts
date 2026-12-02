@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { collectErrors, pointerFor, pose, sampleRoad } from "./spieltest";
 
@@ -68,6 +69,7 @@ test("Voller Auszug hinterlässt zwei Reifenspuren, die über vier Schnipper ver
   const x = box.x + box.width / 2,
     y = box.y + box.height / 2;
   const point = await pointerFor(page, false, x, y);
+  await imZielhof(page);
   const start = await pose(page);
   const sand = await sampleRoad(page, start.y);
   const asphalt = await sampleRoad(page, start.y, 131);
@@ -109,7 +111,9 @@ test("Voller Auszug hinterlässt zwei Reifenspuren, die über vier Schnipper ver
   }
 });
 
-test("Bande, Aus und erneuter Versuch zählen je einen gültigen Schnipper", async ({ page }, info) => {
+test("Bande, befestigter Südrand und erneuter Versuch zählen je einen gültigen Schnipper", async ({
+  page,
+}, info) => {
   await page.setViewportSize({ width: 960, height: 600 });
   await page.goto("/examples/restwert/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
@@ -124,6 +128,7 @@ test("Bande, Aus und erneuter Versuch zählen je einen gültigen Schnipper", asy
     await point("move", x - dx * scale, y - dy * scale);
     await point("end");
   };
+  await imZielhof(page);
   const initial = await pose(page);
   await launch(32, -42.66667);
   await expect(score).toHaveText("1");
@@ -138,11 +143,14 @@ test("Bande, Aus und erneuter Versuch zählen je einen gültigen Schnipper", asy
   await launch(-36, 84);
   await expect(score).toHaveText("2");
   await expect.poll(async () => (await pose(page)).y).toBeGreaterThan(bank.y + 15);
-  await expect(page.locator("#shot-note")).toContainText("Aus");
-  expect(await pose(page)).toEqual(bank);
+  await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
+  const rim = await pose(page);
+  expect(rim.y).toBeGreaterThan(165);
+  expect(rim.y).toBeLessThan(180);
+  await expect(page.locator("#shot-note")).not.toContainText("Aus");
   await launch(0, 0);
   await expect(score).toHaveText("2");
   await launch(-16, 0);
   await expect(score).toHaveText("3");
-  await expect.poll(async () => (await pose(page)).x).toBeLessThan(bank.x - 5);
+  await expect.poll(async () => (await pose(page)).x).toBeLessThan(rim.x - 5);
 });

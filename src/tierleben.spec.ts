@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { pointerFor, pose } from "./spieltest";
 
@@ -12,6 +13,7 @@ for (const [id, species] of [
     "Ein Schnipper scheucht " + species + " auf, ein Neustart bringt das Tier zurück",
     async ({ page }) => {
       await page.goto("/examples/restwert/?bahn=" + id);
+      await imZielhof(page);
       await expect(page.locator("#ladebild")).toBeHidden();
       const scene = "window.game.scene.getScenes(true)[0]";
       const animal = scene + ".children.getByName('wildtier')";
@@ -43,6 +45,7 @@ test("Ohne WebGL hüpft der Schneehase im Canvas vor der Motorhaube weg", async 
       return type.includes("webgl")?null:original.call(this,type,...args);
     };`);
   await page.goto("/examples/restwert/?bahn=raeumhof");
+  await imZielhof(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "canvas");
   const hare = "window.game.scene.getScenes(true)[0].children.getByName('wildtier')";
   await expect.poll(() => page.evaluate(hare + ".alpha")).toBe(1);

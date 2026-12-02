@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test, type Page } from "@playwright/test";
 import { collectErrors, pointerFor, pose, sampleRoad } from "./spieltest";
 
@@ -39,7 +40,7 @@ for (const [width, height, touch] of [
     test("Parkfeld überrollen, anhalten, abgeholt werden und neu starten", async ({ page }, info) => {
       const errors = collectErrors(page);
       await page.goto("/examples/restwert/?bahn=hof");
-      await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
+      await imZielhof(page);
       const start = await pose(page);
       const heap = () =>
         page.evaluate(

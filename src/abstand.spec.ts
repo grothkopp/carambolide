@@ -1,3 +1,4 @@
+import { zurQuerlinie } from "./hofprobe";
 import { expect, test, type Page } from "@playwright/test";
 import { pointerFor, pose } from "./spieltest";
 
@@ -28,6 +29,7 @@ for (const [width, height] of [
       await page.goto("/examples/restwert/?bahn=hof");
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
       const pull = Math.min((width * 90) / 320, height * 0.46);
+      const setup = await zurQuerlinie(page, true);
       let point = await pointerFor(page, true, width / 2, height / 2);
       await point("start");
       await point("move", width / 2 + pull + 2, height / 2);
@@ -45,7 +47,7 @@ for (const [width, height] of [
         await page.screenshot({ path: info.outputPath(direction === 1 ? "links.png" : "rechts.png") });
         await point("end");
       }
-      await expect(page.locator("#strokes")).toHaveText("3");
+      await expect(page.locator("#strokes")).toHaveText(String(setup + 3));
       await page.close();
     },
   );

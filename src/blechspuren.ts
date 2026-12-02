@@ -1,3 +1,6 @@
+import { Kleinteile } from "./kleinteile";
+import { yardKleinteile, type SmallProp } from "./kleinteileplan";
+import type { Course } from "./hofplan";
 import type Phaser from "phaser";
 import type { Model } from "./comic-renderer";
 import type { ReliefSprite } from "./relief";
@@ -21,7 +24,11 @@ export class Blechspuren {
   private dropAngle = 0;
   private drop?: Phaser.Tweens.Tween;
   readonly car: ReliefSprite;
-  constructor(car: ReliefSprite) {
+  readonly small: Kleinteile;
+  private readonly impactSound: () => void;
+  constructor(car: ReliefSprite, impactSound: () => void) {
+    this.small = new Kleinteile(car.scene);
+    this.impactSound = impactSound;
     this.car = car;
     const scene = car.scene;
     this.bush = scene.add.image(0, 0, "blechspuren", 128);
@@ -30,18 +37,21 @@ export class Blechspuren {
     scene.events.on("prerender", this.face, this);
     scene.events.once("shutdown", () => scene.events.off("prerender", this.face, this));
   }
-  reset(baseline: number, desert: boolean) {
+  reset(height: number, course: Course, extra: SmallProp[] = []) {
+    const baseline = 0.6 * height;
+    this.small.place([...yardKleinteile(height, course), ...extra]);
     this.stage = 0;
     this.drop?.stop();
     this.snapped = false;
     this.bush
       .setFrame(128)
       .setPosition(118, baseline + 52)
-      .setVisible(desert);
+      .setVisible(!("kulisse" in course) || "pit" in course);
     this.loose.setVisible(false);
     this.bar.setVisible(true);
   }
-  cross(x: number, y: number) {
+  cross(x: number, y: number, speed: number) {
+    if (this.car.altitude < 2 && this.small.cross(x, y, this.car.x, this.car.y, speed)) this.impactSound();
     if (this.snapped || !this.bush.visible || this.car.altitude > 2) return;
     const dx = this.car.x - x,
       dy = this.car.y - y,
@@ -77,9 +87,8 @@ export class Blechspuren {
     });
   }
   private face = () => {
-    if (!this.bar.alpha) return;
     const car = this.car;
-    if (this.bar.visible) {
+    if (this.bar.visible && this.bar.alpha) {
       this.bar.setPosition(
         car.x + 10 * Math.cos(car.rotation),
         car.y + 10 * Math.sin(car.rotation) - car.altitude,
@@ -87,12 +96,12 @@ export class Blechspuren {
       this.bar.setFrame(this.stage * 64 + frame(groundAngle(car.rotation)));
       if (this.bar.depth !== car.depth + 0.1) this.bar.setDepth(car.depth + 0.1);
     }
-    if (this.loose.visible) {
+    if (this.loose.visible && this.loose.alpha) {
       this.loose.setFrame(64 + frame(this.dropAngle));
       this.loose.setDisplayOrigin(24, 24 + 0.74 * this.dropZ);
     }
   };
-  models(body: Model, models: Model[]) {
+  models(body: Model, models: Model[], showBar = true) {
     if (this.bush.visible)
       models.push({
         mesh: this.snapped ? "reisig" : "dornbusch",
@@ -109,7 +118,7 @@ export class Blechspuren {
         z: this.dropZ,
         size: SCALE,
       });
-    else {
+    else if (showBar) {
       const angle = body.angle ?? 0;
       models.push({
         ...body,

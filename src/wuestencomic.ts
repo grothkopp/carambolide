@@ -1,3 +1,4 @@
+import { anlaufwagen, aufAnfahrt } from "./anlaufwagen";
 import { woodImage } from "./holzbild";
 import type { Holztransport } from "./holztransport";
 import { ferryImage } from "./faehrbild";
@@ -27,7 +28,7 @@ const scrapModels: Record<string, string> = {
 
 function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone, wildlife: Model) {
   const car = wear.car;
-  const models: Model[] = [wildlife];
+  const models: Model[] = [wildlife, ...wear.small.models];
   for (const heap of heaps) {
     heap.dust.forEachAlive((p) => {
       models.push({
@@ -69,8 +70,9 @@ function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone, w
     angle: groundAngle(car.rotation),
     size: 7.3,
   };
-  models.push(body);
-  wear.models(body, models);
+  const imHof = !aufAnfahrt(car.x, car.y, fieldHeight(car.scene));
+  if (imHof) models.push(body);
+  wear.models(body, models, imHof);
   return models;
 }
 
@@ -155,6 +157,7 @@ function worldView(
 function sceneMeshes(scene: Phaser.Scene) {
   const keys = [
     "comic-modelle",
+    "kleinteile",
     "biom-modelle",
     "comic-blech",
     "wildtiere",
@@ -177,6 +180,7 @@ export function mountComic(
 ) {
   const car = wear.car,
     scene = car.scene;
+  anlaufwagen(scene, wear);
   const wildlife = new Tierleben(car, tracks);
   wildlife.place(yard.course());
   const fixtures = [
@@ -196,6 +200,7 @@ export function mountComic(
     scene.children.getByName("sand") as Phaser.GameObjects.Image,
 
     ...fixtures,
+
     wildlife.fallback,
     car,
     zone.truck,

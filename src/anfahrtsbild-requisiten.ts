@@ -1,0 +1,186 @@
+import type { Anlauf, Punkt } from "./anfahrten";
+import type { Rechteck, Zufall } from "./anfahrtsbild-gelaende";
+
+export const modelle = [
+  "bluff",
+  "rocks",
+  "crane",
+  "windPump",
+  "conveyor",
+  "shed",
+  "tyres",
+  "barrels",
+  "dornbusch",
+  "bus",
+  "kapokPalm",
+  "timberShed",
+  "jungleLogs",
+  "wurzelbogen",
+  "canopyWinch",
+  "rootFoot",
+  "iceBank",
+  "iceCabin",
+  "icePlow",
+  "windSock",
+  "quayBollards",
+  "harbourLamp",
+  "breakerBow",
+  "iceFloe",
+  "brickWorks",
+  "waterTower",
+  "citySkip",
+  "workbench",
+  "roadTyre",
+  "slatBox",
+  "blueDrum",
+] as const;
+type Modell = (typeof modelle)[number];
+const leitmotiv: Record<string, Modell[]> = {
+  hof: ["shed", "workbench", "tyres"],
+  prallhof: ["bus", "tyres", "barrels"],
+  verladeplatz: ["crane", "bus", "slatBox"],
+  staubtrichter: ["windPump", "bluff", "dornbusch"],
+  kippwerk: ["conveyor", "crane", "rocks"],
+  palmenlager: ["kapokPalm", "timberShed", "jungleLogs"],
+  seilfaehre: ["canopyWinch", "timberShed", "slatBox"],
+  wurzelbogen: ["wurzelbogen", "rootFoot", "kapokPalm"],
+  stauholz: ["jungleLogs", "timberShed", "rootFoot"],
+  kronenwinde: ["canopyWinch", "kapokPalm", "jungleLogs"],
+  raeumhof: ["icePlow", "iceCabin", "windSock"],
+  schlepperkaje: ["quayBollards", "harbourLamp", "blueDrum"],
+  schollenpost: ["iceCabin", "iceFloe", "slatBox"],
+  pressruecken: ["iceBank", "windSock", "icePlow"],
+  eisbrecher: ["breakerBow", "harbourLamp", "quayBollards"],
+  hinterhof: ["brickWorks", "waterTower", "citySkip"],
+};
+const bestand: Record<Anlauf["biom"], Modell[]> = {
+  wueste: ["bluff", "rocks", "dornbusch", "rocks", "dornbusch"],
+  dschungel: ["kapokPalm", "rootFoot", "kapokPalm", "rootFoot"],
+  eis: ["iceBank", "iceFloe", "iceBank"],
+  stadt: ["brickWorks", "citySkip", "slatBox", "workbench"],
+};
+type Objekt = { x: number; y: number; groesse: number; frame: number; radius: number };
+const zellen = [
+  23, 15, 28, 21, 28, 35, 16, 8, 10, 31, 29, 33, 23, 34, 25, 11, 26, 32, 24, 18, 19, 17, 37, 32, 40, 25, 25,
+  12, 6, 7, 6,
+];
+
+function abstand(p: Punkt, a: Punkt, b: Punkt) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+function frei(o: Objekt, b: Anlauf, height: number, andere: Objekt[]) {
+  // The atlas pivot sits under the canopy, so check the crown and the foot separately.
+  const krone = { x: o.x, y: o.y - o.radius * 0.47 },
+    r = o.radius + 2;
+  if (krone.x > -r && krone.x < 320 + r && krone.y > -r && krone.y < height + r) return false;
+  for (let i = 1; i < b.punkte.length; i++)
+    if (abstand(krone, b.punkte[i - 1], b.punkte[i]) < r + b.breite / 2) return false;
+  return andere.every((a) => Math.hypot(a.x - o.x, a.y - o.y) > (a.radius + o.radius) * 0.86);
+}
+
+function schattenAtlas(src: CanvasImageSource) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1536;
+  canvas.height = 1536;
+  const g = canvas.getContext("2d")!;
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = "source-in";
+  g.fillStyle = "#463941";
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+function zeichnen(g: CanvasRenderingContext2D, o: Objekt, atlas: CanvasImageSource) {
+  const sx = (o.frame % 8) * 192,
+    sy = Math.floor(o.frame / 8) * 192;
+  g.drawImage(atlas, sx, sy, 192, 192, -48 * o.groesse, -63.36 * o.groesse, 96 * o.groesse, 96 * o.groesse);
+}
+
+type Stellen = (x: number, y: number, mesh: Modell, groesse: number) => boolean;
+
+function kurvengruppen(bahn: Anlauf, held: Modell[], stelle: Stellen, z: Zufall) {
+  const punkte = bahn.punkte;
+  for (const [i, k] of [0, Math.floor(punkte.length * 0.43), punkte.length - 2].entries()) {
+    const p = punkte[k],
+      next = punkte[k + 1],
+      tangent = Math.atan2(next.y - p.y, next.x - p.x);
+    for (let j = 0; j < 28; j++) {
+      const a = tangent + (j % 2 ? -1 : 1) * (1 + z() * 1.25),
+        dist = bahn.breite / 2 + 25 + z() * 34;
+      const x = p.x + Math.cos(a) * dist,
+        y = p.y + Math.sin(a) * dist;
+      if (!stelle(x, y, held[i], 0.94 + z() * 0.15)) continue;
+      for (let n = 0; n < 8; n++) {
+        const d = (n % 2 ? -1 : 1) * (23 + z() * 28),
+          v = (z() - 0.5) * 27;
+        stelle(
+          x + d * Math.cos(tangent) - v * Math.sin(tangent),
+          y + d * Math.sin(tangent) + v * Math.cos(tangent),
+          held[(i + 1 + (n % 2)) % held.length],
+          0.51 + z() * 0.24,
+        );
+      }
+      break;
+    }
+  }
+}
+
+export function requisitenbild(
+  g: CanvasRenderingContext2D,
+  atlas: CanvasImageSource,
+  r: Rechteck,
+  info: { bahn: Anlauf; height: number; id: string },
+  z: Zufall,
+) {
+  const { bahn, height, id } = info,
+    held = leitmotiv[id],
+    umfeld = bestand[bahn.biom],
+    objekte: Objekt[] = [];
+  function stelle(x: number, y: number, mesh: Modell, groesse: number) {
+    const index = modelle.indexOf(mesh),
+      radius = zellen[index] * groesse;
+    const o = { x, y, groesse, radius, frame: index * 2 + Math.floor(z() * 2) };
+    if (!frei(o, bahn, height, objekte)) return false;
+    objekte.push(o);
+    return true;
+  }
+  kurvengruppen(bahn, held, stelle, z);
+  // Boulder outcrops, palm stands and city backlots grow in pockets with untouched ground between.
+  for (let i = 0; i < (r.w * r.h) / 4100; i++) {
+    const x = r.x + z() * r.w,
+      y = r.y + z() * r.h,
+      a = z() * Math.PI,
+      mesh = umfeld[Math.floor(z() * umfeld.length)];
+    if (!stelle(x, y, mesh, 0.54 + z() * 0.53)) continue;
+    const anzahl = 1 + Math.floor(z() * 4);
+    for (let n = 0; n < anzahl; n++) {
+      const d = (n % 2 ? -1 : 1) * (13 + z() * 28);
+      stelle(
+        x + Math.cos(a) * d,
+        y + Math.sin(a) * d + (z() - 0.5) * 9,
+        umfeld[Math.floor(z() * umfeld.length)],
+        0.38 + z() * 0.31,
+      );
+    }
+  }
+  const schatten = schattenAtlas(atlas);
+  objekte.sort((a, b) => a.y - b.y);
+  for (const o of objekte) {
+    g.save();
+    g.translate(o.x + 1, o.y);
+    g.transform(1, 0, -0.7, 0.53, 0, 0);
+    g.globalAlpha = 0.23;
+    zeichnen(g, o, schatten);
+    g.restore();
+  }
+  for (const o of objekte) {
+    g.save();
+    g.translate(o.x, o.y);
+    zeichnen(g, o, atlas);
+    g.restore();
+  }
+}

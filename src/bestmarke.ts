@@ -30,14 +30,14 @@ export class ClubScores {
     this.remember(id, strokes, target);
     // Separate earned results can merge even when two tabs finish at once.
     try {
-      localStorage.setItem(`restwert:club:${id}:${strokes}:${target ? "x" : "p"}`, "1");
+      localStorage.setItem(`restwert:langbahn:club:${id}:${strokes}:${target ? "x" : "p"}`, "1");
     } catch {
       /* Keep the award in this game if storage is unavailable. */
     }
   }
 
   private readClub(id: CourseId) {
-    const prefix = `restwert:club:${id}:`;
+    const prefix = `restwert:langbahn:club:${id}:`;
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -56,8 +56,8 @@ export class ClubScores {
     this.readClub(id);
     let previous = this.memory.get(id) ?? { best: Infinity, target: false };
     try {
-      const legacy = strokesFrom(sessionStorage.getItem(`restwert:${id}:bestmarke`));
-      const last = sessionStorage.getItem(`restwert:${id}:letzte`) ?? "";
+      const legacy = strokesFrom(sessionStorage.getItem(`restwert:langbahn:${id}:bestmarke`));
+      const last = sessionStorage.getItem(`restwert:langbahn:${id}:letzte`) ?? "";
       const earned = /^Letzte Runde · ([1-9]\d*) Schnipper ★$/.exec(last);
       if (legacy < previous.best) this.save(id, legacy, false);
       if (earned && !previous.target && Number.isFinite(strokesFrom(earned[1])))
@@ -73,7 +73,7 @@ export class ClubScores {
     this.id = id;
     let last = this.last.get(id) ?? "";
     try {
-      last ||= sessionStorage.getItem(`restwert:${id}:letzte`) ?? "";
+      last ||= sessionStorage.getItem(`restwert:langbahn:${id}:letzte`) ?? "";
     } catch {
       /* Use the in-memory round. */
     }
@@ -91,7 +91,7 @@ export class ClubScores {
     this.previous.hidden = false;
     this.previous.textContent = last;
     try {
-      sessionStorage.setItem(`restwert:${this.id}:letzte`, last);
+      sessionStorage.setItem(`restwert:langbahn:${this.id}:letzte`, last);
     } catch {
       /* The current game still shows the round. */
     }

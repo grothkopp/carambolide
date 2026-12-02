@@ -1,3 +1,4 @@
+import { zurQuerlinie } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { collectErrors, pointerFor, pose } from "./spieltest";
 
@@ -24,6 +25,7 @@ for (const [width, height] of [
         await point("start");
         await point("move", x - direction * box.width * 0.3, y);
       };
+      const setup = await zurQuerlinie(page, true);
       await pull(-1);
       await point("end");
       await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
@@ -42,7 +44,7 @@ for (const [width, height] of [
       await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
       expect((await pose(page)).x).toBeGreaterThan(100);
       if (height > width) await expect.poll(position).not.toBe(initialView);
-      await expect(page.locator("#strokes")).toHaveText("2");
+      await expect(page.locator("#strokes")).toHaveText(String(setup + 2));
       expect(errors).toEqual([]);
     });
   });
@@ -54,27 +56,28 @@ test.describe("Orientierungswechsel mit einem Finger", () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/examples/restwert/?bahn=hof");
     await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
+    const initial = await pose(page);
     await page.setViewportSize({ width: 568, height: 320 });
-    await expect.poll(async () => (await pose(page)).y).toBe(108);
+    await expect.poll(async () => (await pose(page)).y).toBe(initial.y - 36);
     await page.setViewportSize({ width: 320, height: 568 });
-    await expect.poll(async () => (await pose(page)).y).toBe(144);
+    await expect.poll(async () => (await pose(page)).y).toBe(initial.y);
     const box = (await page.locator("canvas").boundingBox())!;
     const x = box.x + box.width / 2,
       y = box.y + box.height / 2;
     const point = await pointerFor(page, true, x, y);
     await point("start");
-    await point("move", x - box.width * 0.3, y);
+    await point("move", x - box.width * 0.11, y);
     await point("end");
     await page.setViewportSize({ width: 568, height: 320 });
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
     await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
     await expect(page.locator("footer")).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(320);
-    expect((await pose(page)).x).toBeCloseTo(306);
-    expect((await pose(page)).y).toBeCloseTo(144);
+    expect((await pose(page)).x).toBeCloseTo(initial.x + 360 * ((35.2 - 3) / 87) ** 2, 0);
+    expect((await pose(page)).y).toBeCloseTo(initial.y);
     await expect(page.locator("#strokes")).toHaveText("1");
     await page.getByRole("button", { name: "Spielmenü" }).click();
     await page.getByRole("button", { name: "Runde neu starten" }).click();
-    expect((await pose(page)).y).toBeCloseTo(108);
+    expect((await pose(page)).y).toBeCloseTo(initial.y - 36);
   });
 });

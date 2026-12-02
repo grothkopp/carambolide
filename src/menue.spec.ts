@@ -1,3 +1,4 @@
+import { spieleAnfahrt } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { pointerFor, pose } from "./spieltest";
 
@@ -43,6 +44,7 @@ test("Spielmenü startet während der Fahrt und der Abholung neu", async ({ page
   expect(await page.evaluate(stopped)).toBe(true);
   expect(await pose(page)).toEqual(start);
   await expect(page.locator("#best")).toBeHidden();
+  const approach = await spieleAnfahrt(page, true);
   for (const [dx, dy] of [
     [58, 0],
     [0, -42],
@@ -54,7 +56,7 @@ test("Spielmenü startet während der Fahrt und der Abholung neu", async ({ page
   await expect(page.getByRole("status")).toHaveText("Der Abschlepper kommt.");
   await menu.tap();
   await reset.tap();
-  await expect(page.locator("#best")).toHaveText("Bestmarke 3");
+  await expect(page.locator("#best")).toHaveText(`Bestmarke ${approach + 3}`);
   const truck = "window.game.scene.getScenes(true)[0].children.getByName('abschlepper')";
   expect(await page.evaluate(truck + ".visible")).toBe(false);
   await page.waitForFunction("window.game.scene.getScenes(true)[0].tweens.getTweens().length === 0");

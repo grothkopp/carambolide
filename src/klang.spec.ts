@@ -1,3 +1,4 @@
+import { imZielhof } from "./hofprobe";
 import { expect, test } from "@playwright/test";
 import { collectErrors, pointerFor, pose } from "./spieltest";
 
@@ -8,6 +9,7 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
 }) => {
   const errors = collectErrors(page);
   await page.goto("/examples/restwert/?bahn=hof");
+  await imZielhof(page);
   const ready = "window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')";
   await page.waitForFunction(ready);
   const started = await page.evaluateHandle(() => {
@@ -62,6 +64,7 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
 
 test("Motor dreht bei kräftigem Schnipper höher, wird beim Ausrollen leiser und stoppt", async ({ page }) => {
   await page.goto("/examples/restwert/?bahn=hof");
+  await imZielhof(page);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const box = (await page.locator("canvas").boundingBox())!;
   const scale = box.width / 320,

@@ -1,5 +1,6 @@
 import type { SandTracks } from "./fahrspuren";
 import type Phaser from "phaser";
+import { fieldHeight } from "./bildraum";
 import type { Course } from "./hofplan";
 import type { Model } from "./comic-renderer";
 import type { ReliefSprite } from "./relief";
@@ -45,8 +46,8 @@ export class Tierleben {
   place = (course: Course) => {
     const habitat = "habitat" in course ? course.habitat : course.ground;
     this.animal = Object.hasOwn(animals, habitat) ? animals[habitat as keyof typeof animals] : lizard;
-    this.startX = this.car.x + 42;
-    this.startY = this.car.y + (this.animal === lizard ? 19 : -7);
+    this.startX = course.start[0] + 42;
+    this.startY = fieldHeight(this.car.scene) * 0.6 + course.start[1] + (this.animal === lizard ? 19 : -7);
     this.lastX = this.car.x;
     this.lastY = this.car.y;
     this.phase = "waiting";

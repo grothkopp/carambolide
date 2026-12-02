@@ -66,11 +66,6 @@ export function fixtures(height: number, course: Course): Fixture[] {
       width: 0.34,
       bank: true,
     })),
-    { mesh: "tyres", x: 19, y: h - 44, size: 8.1, length: 3.15, width: 2.0 },
-    { mesh: "barrels", x: 77, y: h - 76, size: 8.3, length: 2.5, width: 1.7 },
-    { mesh: "tyres", x: 288, y: h - 67, size: 9.3, angle: 0.37, length: 3.1, width: 2.1 },
-    { mesh: "tyres", x: 72, y: height + 1, size: 9.4, angle: -0.37, length: 3.1, width: 2.1 },
-    { mesh: "barrels", x: 297, y: h + 33, size: 7.7, length: 2.3, width: 1.6 },
     { mesh: "rocks", x: 9, y: height - 9, size: 15, angle: 0.6, length: 3.7, width: 1.55 },
     { mesh: "rocks", x: 153, y: height + 5, size: 12.4, angle: -0.31, length: 3.7, width: 1.55 },
   ];
@@ -89,10 +84,7 @@ export function scenery(height: number, objects: Fixture[], course?: Course): Mo
   const h = height * 0.6;
   return [
     ...objects,
-    { mesh: "workbench", x: 53, y: h - 61, size: 7.6, angle: -0.13 },
     { mesh: "signage", x: 48, y: h - 72, size: 10.4, angle: -0.13 },
-    { mesh: "cones", x: 280, y: h - 25, size: 7.2, angle: 0.16 },
-    { mesh: "cones", x: 23, y: h - 11, size: 6.4, angle: -0.28 },
     { mesh: "bluff", x: 317, y: height + 11, size: 10.4, angle: 2.3 },
   ];
 }

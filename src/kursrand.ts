@@ -1,0 +1,75 @@
+import type { Anlauf, Punkt } from "./anfahrten";
+import { RAND, UMLAND, WIDTH } from "./bildraum";
+import type { Fixture } from "./hofplan";
+
+export type Wand = { von: Punkt; bis: Punkt; bande: boolean };
+const point = (x: number, y: number) => ({ x, y });
+export function kursrand(bahn: Anlauf, h: number) {
+  const walls: Wand[] = [];
+  function line(points: Punkt[], bande: boolean) {
+    for (let i = 1; i < points.length; i++) walls.push({ von: points[i - 1], bis: points[i], bande });
+  }
+  line(bahn.links, true);
+  line(bahn.rechts, true);
+  line([bahn.links[0], bahn.rechts[0]], true);
+  const { seite, mitte, halb } = bahn.tor;
+  const nw = point(0, 0),
+    ne = point(WIDTH, 0),
+    se = point(WIDTH, h),
+    sw = point(0, h);
+  if (seite === "west") {
+    line([point(0, mitte - halb), nw, ne, se, sw, point(0, mitte + halb)], false);
+  } else {
+    line([point(mitte - halb, h), sw, nw, ne, se, point(mitte + halb, h)], false);
+  }
+  return walls;
+}
+
+// Match the renderer’s 0.78 foreshortening. Both the art and these contact faces use the same endpoints.
+export function wandKoerper(wall: Wand): Fixture {
+  const dx = wall.bis.x - wall.von.x,
+    dy = (wall.bis.y - wall.von.y) / 0.78;
+  return {
+    mesh: "kursrand",
+    x: (wall.von.x + wall.bis.x) / 2,
+    y: (wall.von.y + wall.bis.y) / 2,
+    size: 1,
+    length: Math.hypot(dx, dy),
+    width: 4,
+    angle: Math.atan2(-dy, dx),
+    bank: wall.bande,
+  };
+}
+
+export function ausdehnung(bahn: Anlauf, h: number) {
+  const p = [...bahn.links, ...bahn.rechts, point(0, 0), point(WIDTH, h)];
+  return {
+    left: Math.min(...p.map((v) => v.x)) - 2 * RAND,
+    right: Math.max(...p.map((v) => v.x)) + RAND,
+    top: Math.min(...p.map((v) => v.y)) - UMLAND,
+    bottom: Math.max(...p.map((v) => v.y)) + UMLAND,
+  };
+}
+
+export function streugut(bahn: Anlauf) {
+  const mesh = { wueste: "oilDrum", dschungel: "slatBox", eis: "roadTyre", stadt: "yardCone" } as const;
+  return bahn.punkte.slice(1).flatMap((b, i) => {
+    const a = bahn.punkte[i],
+      dx = b.x - a.x,
+      dy = b.y - a.y,
+      len = Math.hypot(dx, dy);
+    const berth = (i % 2 === 0 ? 1 : -1) * bahn.breite * 0.29;
+    const x = (a.x + b.x) / 2 - (dy / len) * berth,
+      y = (a.y + b.y) / 2 + (dx / len) * berth;
+    return [
+      { mesh: mesh[bahn.biom], x, y, size: 7.8, angle: Math.atan2(-dy, dx) },
+      {
+        mesh: i % 2 === 0 ? ("roadTyre" as const) : ("slatBox" as const),
+        x: x + (dx / len) * 10,
+        y: y + (dy / len) * 10,
+        size: 7,
+        angle: i * 0.74,
+      },
+    ];
+  });
+}

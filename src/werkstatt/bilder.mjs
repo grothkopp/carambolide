@@ -23,12 +23,13 @@ try {
     const { fixtures, scenery } = await import(base + "hofplan.ts");
     const { Sandgrube } = await import(base + "sandgrube.ts");
     const { mechanismSheet, deckPicture, surface } = await import(base + "werkstatt/bildflaeche.ts");
+    const { smallPlates } = await import(base + "werkstatt/kleinteilbilder.ts");
     const { biomUmland } = await import(base + "biomkulisse.ts");
     const { DETAIL, WIDTH, RAND, APRON, BOTTOM, UMLAND } = await import(base + "bildraum.ts");
     const layouts = await (await fetch(base + "bahnen.json")).json();
     const libs = await Promise.all(
-      ["bergehof", "biome", "aussenhoefe", "faehrkai", "holztransport", "packeiskai"].map(async (name) =>
-        (await fetch(base + "assets/" + name + ".bin")).arrayBuffer(),
+      ["bergehof", "biome", "aussenhoefe", "faehrkai", "holztransport", "packeiskai", "kleinteile"].map(
+        async (name) => (await fetch(base + "assets/" + name + ".bin")).arrayBuffer(),
       ),
     );
     const renderer = new ComicRenderer();
@@ -38,6 +39,7 @@ try {
     const pictures = {};
     /** @param {HTMLCanvasElement} canvas */
     const webp = (canvas) => canvas.toDataURL("image/webp", 0.94).split(",")[1];
+    Object.assign(pictures, smallPlates(renderer, tracks, layouts, ids, webp));
     for (const [id, course] of Object.entries(layouts)) {
       if (!course.kulisse || (ids.length && !ids.includes(id))) continue;
       for (const h of [180, 240]) {
