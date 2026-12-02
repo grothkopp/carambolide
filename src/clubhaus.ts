@@ -3,6 +3,7 @@ import { bindAtlas } from "./weltatlas";
 import courses from "./bahnen.json";
 import { campaignStars, isUnlocked, unlockRequirement, type ClubScores, type CourseId } from "./bestmarke";
 import { showCaromRecord, showCaromTotal } from "./carambolage-anzeige";
+import { showPaints } from "./lackiererei-anzeige";
 import hof from "./assets/hof-180.webp";
 import dock from "./assets/verladeplatz-180.webp";
 import prall from "./assets/prall-180.webp";
@@ -50,6 +51,7 @@ export class ClubBoard {
       this.paintPanel({ id, played, unlocked, req, best, flags });
     }
     showCaromTotal(this.board.querySelector(".trickzahl")!);
+    showPaints(this.board, total);
     this.board.querySelector(".gesamt")!.textContent = `★ ${total} / ${max}`;
     this.board
       .querySelector(".gesamt")!

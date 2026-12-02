@@ -1,6 +1,7 @@
 import type { Blechspuren } from "./blechspuren";
 import { groundAngle } from "./blechspuren";
 import { fieldHeight } from "./bildraum";
+import { wagenTextur } from "./wagenlack";
 import type Phaser from "phaser";
 
 export function aufAnfahrt(x: number, y: number, height: number) {
@@ -22,7 +23,9 @@ export function anlaufwagen(scene: Phaser.Scene, wear: Blechspuren) {
     bar.setVisible(out && wear.stage < 2);
     shadow.setVisible(out);
     if (!out) return;
-    const a = groundAngle(car.rotation);
+    const a = groundAngle(car.rotation),
+      key = wagenTextur(scene);
+    if (sprite.texture.key !== key) sprite.setTexture(key);
     const frame = (64 + Math.round((a * 64) / (2 * Math.PI))) % 64;
     sprite.setPosition(car.x, car.y - car.altitude).setFrame(frame);
     bar

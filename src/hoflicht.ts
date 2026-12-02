@@ -3,7 +3,7 @@
 export const vertex = `
 attribute vec3 position, normal, pigment;
 uniform vec2 viewport, heading;
-uniform vec3 origin;
+uniform vec3 origin, lack;
 uniform vec4 hinge;
 uniform float size, stretch, pass, insetX;
 varying highp vec3 shadowCoord;
@@ -30,6 +30,7 @@ void main(){
   if(pass==3.)gl_Position=vec4(shadowCoord.xy*2.-1.,.80-1.6*shadowCoord.z,1.);
   diffuse=dot(n,normalize(vec3(-.86,-.64,1.)));
   colour=pigment;
+  if(lack.r>=0. && pigment.g>pigment.r*2.5 && pigment.b>pigment.r*2.5)colour=lack*min(1.,pigment.g/.847);
 }`;
 export const fragment = `
 precision highp float;

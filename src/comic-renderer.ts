@@ -4,6 +4,7 @@ import { APRON, BOTTOM, DETAIL } from "./bildraum";
 import { vertex, fragment, texture, shadowTarget } from "./hoflicht";
 import { TRACK_HEIGHT, type SandTracks } from "./fahrspuren";
 
+import { lackRGB } from "./lackiererei";
 import { loadMeshes } from "./meshbibliothek";
 
 export type Model = {
@@ -95,6 +96,7 @@ export class ComicRenderer {
         "rampRect",
         "stretch",
         "hinge",
+        "lack",
       ].map((name) => [name, gl.getUniformLocation(this.program, name)!]),
     );
     this.attributes = ["position", "normal", "pigment"].map((name) =>
@@ -133,6 +135,7 @@ export class ComicRenderer {
       gl.vertexAttribPointer(this.attributes[2], 3, gl.UNSIGNED_BYTE, true, 12, base + 9);
       gl.uniform3f(u.origin, model.x, model.y + APRON, model.z ?? 0);
       gl.uniform1f(u.size, model.size);
+      gl.uniform3f(u.lack, model.mesh === "car" ? lackRGB[0] : -1, lackRGB[1], lackRGB[2]);
       gl.uniform4f(
         u.hinge,
         model.hingeX ?? 0,

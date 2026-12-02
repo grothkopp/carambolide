@@ -330,6 +330,45 @@
   outline: 3px solid white;
   outline-offset: 2px;
 }
+#lackiererei {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #665767;
+}
+.lackname {
+  font-size: 12px;
+  color: #d9cbb8;
+}
+.lacke {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lack {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #594d59;
+  border-radius: 50%;
+  background: #241f2b;
+  cursor: pointer;
+}
+.lack canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scale(1.45);
+}
+.lack[aria-checked="true"] {
+  border-color: #ffca60;
+  box-shadow: 0 0 0 2px #ffca60;
+}
+.lack[data-offen="false"] {
+  filter: grayscale(1) brightness(0.55);
+}
 @media (max-width: 640px) and (orientation: portrait) {
   #ladebild {
     background: linear-gradient(#1b9cb4 40%, #302a32 70%);
