@@ -55,18 +55,21 @@ export class YardAudio {
     if (!this.muted && this.scene.cache.audio.exists(key)) this.scene.sound.play(key, { volume });
   }
 
-  fx(kind: "target" | "jump" | "splash" | "pit" | "chain" | "pickup" | "horn" | "finale") {
-    if (this.muted) return;
+  fx(
+    kind: "target" | "jump" | "splash" | "pit" | "chain" | "pickup" | "horn" | "finale" | "carom",
+    step = 0,
+  ) {
+    if (this.muted || (kind === "carom" && step < 2)) return;
     const ctx = (this.scene.sound as { context?: AudioContext }).context;
     if (!ctx || ctx.state !== "running") return;
     try {
-      this.playFx(ctx, kind);
+      this.playFx(ctx, kind, step);
     } catch {
       // Ignore blocked Web Audio playback.
     }
   }
 
-  private playFx(ctx: AudioContext, kind: string) {
+  private playFx(ctx: AudioContext, kind: string, step: number) {
     const now = ctx.currentTime;
     const tone = (type: OscillatorType, freq: [number, number], time: [number, number], vol = 0.08) => {
       const osc = ctx.createOscillator(),
@@ -84,6 +87,11 @@ export class YardAudio {
     if (kind === "target") {
       tone("triangle", [587, 620], [0, 0.11], 0.1);
       tone("triangle", [880, 910], [0.09, 0.18], 0.11);
+    } else if (kind === "carom") {
+      // Each further bank climbs a whole tone, capped an octave and a half up.
+      const f = 523 * 2 ** (Math.min(step - 2, 9) / 6);
+      tone("triangle", [f, f * 1.01], [0, 0.16], 0.09);
+      tone("sine", [f * 1.5, f * 1.5], [0.03, 0.2], 0.05);
     } else if (kind === "jump") tone("triangle", [190, 440], [0, 0.18], 0.07);
     else if (kind === "splash") tone("sine", [390, 110], [0, 0.22], 0.09);
     else if (kind === "pit") tone("sawtooth", [145, 58], [0, 0.19], 0.07);

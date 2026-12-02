@@ -1,6 +1,9 @@
 import type Phaser from "phaser";
 import type { Anlauf } from "./anfahrten";
 import { drawCarHeadlights } from "./stadthof-bild";
+import { caromCall, caromCourse, caromLaunch, caromWord } from "./carambolage";
+import { drawCue, drawGrabRing } from "./zughinweis";
+import { fmt } from "./sprache";
 
 type Biom = Anlauf["biom"];
 type Pose = { x: number; y: number; rotation: number };
@@ -14,7 +17,7 @@ type Spark = {
   size: number;
   color: number;
 };
-type Burst = { text: Phaser.GameObjects.Text; age: number; life: number; y0: number };
+type Burst = { text: Phaser.GameObjects.Text; age: number; life: number; y0: number; size: number };
 type Mote = { x: number; y: number; vx: number; vy: number; size: number };
 
 const INK = 0x292331;
@@ -53,9 +56,10 @@ export class Karambol {
         .setOrigin(0.5)
         .setDepth(3.9)
         .setVisible(false);
-      this.bursts.push({ text, age: 1, life: 1, y0: 0 });
+      this.bursts.push({ text, age: 1, life: 1, y0: 0, size: 1 });
     }
     for (let i = 0; i < 16; i++) this.motes.push({ x: 0, y: 0, vx: 0, vy: 0, size: 1 });
+    scene.events.on("bahnstart", caromCourse);
   }
 
   reset(biom: Biom, car: Pose) {
@@ -102,7 +106,7 @@ export class Karambol {
     }
   }
 
-  private pop(x: number, y: number, word: string, color = "#ffdf78") {
+  private pop(x: number, y: number, word: string, color = "#ffdf78", size = 1) {
     if (this.reduced.matches) return;
     let slot = this.bursts[0];
     for (const b of this.bursts) {
@@ -113,7 +117,8 @@ export class Karambol {
       if (b.age > slot.age) slot = b;
     }
     slot.age = 0;
-    slot.life = 430;
+    slot.size = size;
+    slot.life = 430 * size;
     slot.y0 = y - 10;
     slot.text
       .setText(word)
@@ -136,10 +141,22 @@ export class Karambol {
       const vy = (nx * sa + ny * ca) * speed;
       this.emit([x, y], [vx, vy], 190 + (i % 3) * 55, 1.7 + (i % 2) * 0.7, i % 2 ? 0xfff3c4 : 0xff9d47);
     }
-    if (strength > 0.48) this.pop(x + nx * 8, y + ny * 8, strength > 0.78 ? "BÄM!" : "KLANG!");
+    const chain = caromCall(),
+      word = caromWord(chain, fmt("DOPPELBANDE!", "DOUBLE BANK!"));
+    if (word) {
+      this.ring([x, y], Math.min(12, 4 + chain * 2), 34 + chain * 9, 330, chain > 2 ? 0xff7a59 : 0xffcf61);
+      this.pop(
+        x + nx * 12,
+        y + ny * 12,
+        word,
+        chain > 2 ? "#ff9f6e" : "#ffdf78",
+        Math.min(1.7, 1 + chain * 0.14),
+      );
+    } else if (strength > 0.48) this.pop(x + nx * 8, y + ny * 8, strength > 0.78 ? "BÄM!" : "KLANG!");
   }
 
   launch(car: Pose, power: number) {
+    caromLaunch();
     if (power < 0.5) return;
     const dx = Math.cos(car.rotation),
       dy = Math.sin(car.rotation);
@@ -191,15 +208,9 @@ export class Karambol {
     this.drawMotes(g, dt, car);
     this.drawSparks(g, delta, dt);
     this.updateBursts(delta);
-    if (grabRing && !aiming && !this.reduced.matches) this.drawGrabRing(g, car);
-    if (this.cueActive && !aiming && strokes === 0) this.drawCue(g, car);
-  }
-
-  private drawGrabRing(g: Phaser.GameObjects.Graphics, car: Pose) {
-    const pulse = 0.5 + 0.5 * Math.sin(this.clock * 0.004),
-      radius = 15.5 + pulse * 2.5;
-    g.lineStyle(2.2, INK, 0.24 + pulse * 0.14).strokeCircle(car.x, car.y, radius);
-    g.lineStyle(1.3, 0xffcf61, 0.34 + pulse * 0.22).strokeCircle(car.x, car.y, radius - 0.6);
+    if (this.reduced.matches || aiming) return;
+    if (grabRing) drawGrabRing(g, car, this.clock);
+    if (this.cueActive && strokes === 0) drawCue(g, car, this.clock);
   }
 
   private drawMotes(g: Phaser.GameObjects.Graphics, dt: number, car: Pose) {
@@ -241,29 +252,10 @@ export class Karambol {
       const t = Math.min(1, b.age / b.life);
       const pop = t < 0.22 ? 0.55 + (t / 0.22) * 0.65 : 1.2 - ((t - 0.22) / 0.78) * 0.25;
       b.text
-        .setScale(pop)
+        .setScale(pop * b.size)
         .setY(b.y0 - t * 14)
         .setAlpha(t > 0.65 ? (1 - t) / 0.35 : 1);
       if (t >= 1) b.text.setVisible(false);
     }
-  }
-
-  private drawCue(g: Phaser.GameObjects.Graphics, car: Pose) {
-    if (this.reduced.matches) return;
-    const phase = (this.clock % 1700) / 1700;
-    const pull = 24 + 24 * Math.sin(Math.min(1, phase * 1.25) * Math.PI * 0.5);
-    const fade = phase > 0.8 ? (1 - phase) / 0.2 : 0.9;
-    const bx = -Math.cos(car.rotation),
-      by = -Math.sin(car.rotation);
-    for (let d = 24; d <= pull; d += 6) {
-      const px = car.x + bx * d,
-        py = car.y + by * d;
-      g.fillStyle(INK, fade * 0.8).fillCircle(px, py, 2.2);
-      g.fillStyle(0xffcf61, fade).fillCircle(px, py, 1.3);
-    }
-    const hx = car.x + bx * (pull + 4),
-      hy = car.y + by * (pull + 4);
-    g.lineStyle(2, INK, fade * 0.85).strokeCircle(hx, hy, 5.2);
-    g.lineStyle(1.4, 0xfff1cf, fade).strokeCircle(hx, hy, 4.2);
   }
 }

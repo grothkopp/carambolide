@@ -1,5 +1,6 @@
 import { setText } from "./sprache";
 import { MAX_SPEED } from "./zugpfeil";
+import { caromHit } from "./carambolage";
 import type { travel } from "./fahrweg";
 import type { Course, Fixture } from "./hofplan";
 import type { Holztransport } from "./holztransport";
@@ -92,6 +93,7 @@ export function handleStep(p: YardParts, next: ReturnType<typeof travel>) {
     p.wear.impact(next.normalSpeed);
     p.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
     const strength = next.normalSpeed / MAX_SPEED;
+    if (next.speed > 0) p.audio.fx("carom", caromHit());
     if (next.contact) {
       p.fx.bankHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny, strength);
       p.view.kick(-next.contact.nx, -next.contact.ny, strength);

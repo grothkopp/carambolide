@@ -383,6 +383,9 @@ summary span {
 .ausbeute .offen b {
   color: #655f60;
 }
+#carambolage-ergebnis:not(.offen) b {
+  color: #c2410c;
+}
 #clubrunde-stand {
   color: #ffe2a0;
   font-size: 11px;

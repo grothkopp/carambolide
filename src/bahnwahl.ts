@@ -24,6 +24,7 @@ import biomeUrl from "./assets/biome.bin?url";
 import worlds from "./welten.json";
 import courses from "./bahnen.json";
 import { ClubBoard } from "./clubhaus";
+import { showCaromResult } from "./carambolage-anzeige";
 import { campaignStars, ClubScores, courseOrder, type CourseId } from "./bestmarke";
 export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   ladeAnfahrtsbild(loader);
@@ -157,6 +158,7 @@ export class Bahnwahl {
       badge.querySelector("b")!.textContent = earned ? "★" : "☆";
     }
     this.describeStars();
+    showCaromResult();
     const completed = this.round.record(this.courseId, strokes, target);
     const finale = !completed && !this.nextCourse;
     this.resultDialog.dataset.finale = String(finale);

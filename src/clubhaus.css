@@ -106,9 +106,28 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.gesamt {
+.punktestand {
+  display: flex;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.gesamt,
+.trickzahl {
   color: #ffdc81;
   white-space: nowrap;
+}
+.trickzahl {
+  color: #ff9f6e;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.carambolage-rekord {
+  display: block;
+  margin-top: 2px;
+  color: #ff9f6e;
+  font-size: 13px;
+  font-weight: 650;
 }
 .clublayout {
   display: grid;
@@ -348,9 +367,10 @@
     align-self: end;
     font-size: clamp(18px, 5vw, 30px);
   }
-  .clubkopf .gesamt {
+  .clubkopf .punktestand {
     grid-column: 1;
     grid-row: 2;
+    justify-content: flex-start;
     font-size: 0.8rem;
   }
   .clubkopf #atlas-oeffnen,

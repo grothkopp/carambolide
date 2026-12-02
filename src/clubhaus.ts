@@ -2,6 +2,7 @@ import { fmt, onLanguage, tr } from "./sprache";
 import { bindAtlas } from "./weltatlas";
 import courses from "./bahnen.json";
 import { campaignStars, isUnlocked, unlockRequirement, type ClubScores, type CourseId } from "./bestmarke";
+import { showCaromRecord, showCaromTotal } from "./carambolage-anzeige";
 import hof from "./assets/hof-180.webp";
 import dock from "./assets/verladeplatz-180.webp";
 import prall from "./assets/prall-180.webp";
@@ -48,6 +49,7 @@ export class ClubBoard {
       if (id !== this.selected) continue;
       this.paintPanel({ id, played, unlocked, req, best, flags });
     }
+    showCaromTotal(this.board.querySelector(".trickzahl")!);
     this.board.querySelector(".gesamt")!.textContent = `★ ${total} / ${max}`;
     this.board
       .querySelector(".gesamt")!
@@ -78,6 +80,7 @@ export class ClubBoard {
         : played
           ? fmt("Bestmarke {best}", "Best {best}", { best })
           : tr("Keine Bestmarke");
+    showCaromRecord(this.panel, id);
     this.panel.querySelectorAll<HTMLElement>(".stern").forEach((el, i) => {
       el.dataset.earned = String(flags[i]);
       el.querySelector("b")!.textContent = flags[i] ? "★" : "☆";
