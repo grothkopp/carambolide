@@ -16,7 +16,7 @@ Compose the phone loading illustration and the club map in 9:16 portrait. Map st
 
 The court fills the browser viewport edge to edge. Crop the rendered world around the car and point toward an offscreen parking bay. Size a full pull in CSS pixels from the viewport width, capped by the available height. Leave that drag distance plus finger clearance on all four sides of the car when automatically framing a shot. Keep the HUD, menu and post-pickup dialog over the court.
 
-Open each round with a skippable camera pan from the parking bay to the car. A pull widens the view with its strength. Keep the launch framing through the roll and impact, then return to the resting car after a short pause. Reduced-motion mode skips the opening pan.
+Open each round with a skippable camera pan from the parking bay to the car. Pulling zooms out around the car as a stationary screen focal point (never zooming back in if the player already manually zoomed out, only zooming further out as pull strength grows). If the car was panned close to a screen edge, pulling smoothly nudges the car inward in lockstep with the drag anchor so 100% full power (capped at 270 CSS px on wide desktop windows) is always reachable. Keep the launch framing through the roll and impact, then return to the resting car after a short pause. Reduced-motion mode skips the opening pan.
 
 Two fingers pan and pinch the map around their midpoint. On desktop, scroll the wheel to zoom around the pointer or pan with a secondary drag or Shift and the primary button. Hold the inspected view until the next pull, then ease both position and zoom back into the shot.
 

@@ -2,7 +2,7 @@ import { setText } from "./sprache";
 import type { Anlauf } from "./anfahrten";
 import { abschlag } from "./kurseinrichtung";
 import { bindYard, resizeYard, startGame } from "./hofstart";
-import { isNearCar } from "./steuerung";
+import { createDrag, isNearCar, syncDragAnchor, type DragAnchor } from "./steuerung";
 import { Holztransport } from "./holztransport";
 import { Pendelsteg } from "./pendelsteg";
 import { Eisbrecher } from "./eisbrecher";
@@ -63,7 +63,7 @@ class Yard extends Phaser.Scene {
   readonly note = document.querySelector<HTMLElement>("#shot-note")!;
   private pointer: number | null = null;
   private pullAnywhere = () => false;
-  private drag = { x: 0, y: 0, heading: 0 };
+  private drag: DragAnchor = createDrag(0, 0, 0, { x: 0, y: 0 });
 
   preload() {
     loadCourts(this.load);
@@ -131,12 +131,16 @@ class Yard extends Phaser.Scene {
     const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     if (!this.pullAnywhere() && !isNearCar(this.game.canvas, this.view, this.car, at)) return;
     this.pointer = e.pointerId;
-    this.drag = { x: e.clientX, y: e.clientY, heading: this.car.rotation };
+    this.view.beginAim();
+    this.drag = createDrag(e.clientX, e.clientY, this.car.rotation, this.view.screenOf(this.car));
     this.game.canvas.setPointerCapture(e.pointerId);
   };
 
-  private aim(e: PointerEvent) {
-    const { angle, power } = pullAim(this.game.canvas, this.drag.x - e.clientX, this.drag.y - e.clientY);
+  private aim(clientX: number, clientY: number) {
+    syncDragAnchor(this.drag, this.view.screenOf(this.car));
+    this.drag.curX = clientX;
+    this.drag.curY = clientY;
+    const { angle, power } = pullAim(this.game.canvas, this.drag.x - clientX, this.drag.y - clientY);
     this.view.aim(power);
     this.arrow.setVisible(power > 0);
     this.sight.setVisible(power > 0.04);
@@ -146,15 +150,16 @@ class Yard extends Phaser.Scene {
   }
 
   move = (e: PointerEvent) => {
-    if (this.pointer === e.pointerId) this.aim(e);
+    if (this.pointer === e.pointerId) this.aim(e.clientX, e.clientY);
   };
 
   end = (e: PointerEvent) => {
     if (this.pointer !== e.pointerId) return;
-    const power = this.aim(e);
+    const power = this.aim(e.clientX, e.clientY);
     // With constant drag the stopping distance grows with the square of launch speed.
     this.speed = launchSpeed(power);
     if (this.speed > 0) {
+      this.view.launch();
       this.audio.drive(this.speed / MAX_SPEED);
       this.audio.hit("kies", 0.24 + (0.43 * this.speed) / MAX_SPEED);
       this.ferry.markLie(this.car.x, this.car.y);
@@ -164,6 +169,8 @@ class Yard extends Phaser.Scene {
       for (const heap of this.heaps) heap.beginPass();
       this.tracks.beginShot(this.car, power);
       this.fx.launch(this.car, power);
+    } else {
+      this.view.cancelAim();
     }
     this.pointer = null;
     this.arrow.setVisible(false);
@@ -176,7 +183,7 @@ class Yard extends Phaser.Scene {
 
   abort = () => {
     if (this.pointer === null) return;
-    this.view.aim(0);
+    this.view.cancelAim();
     this.car.rotation = this.drag.heading;
     this.pointer = null;
     this.arrow.setVisible(false);
@@ -184,6 +191,7 @@ class Yard extends Phaser.Scene {
   };
 
   update(_time: number, delta: number) {
+    if (this.pointer !== null && this.arrow.visible) this.aim(this.drag.curX, this.drag.curY);
     this.ferry.tick(delta, this.car, !this.finished && this.speed === 0);
     tickMechanisms(this, delta);
     const grabRing = !this.pullAnywhere() && this.speed === 0 && !this.finished;

@@ -1,15 +1,11 @@
 import type { Anlauf } from "./anfahrten";
 import { ausdehnung } from "./kursrand";
 import { fullPullPixels, launchSpeed } from "./zugpfeil";
+import * as cam from "./hofkamera-zug";
+import type { PullPin } from "./hofkamera-zug";
 import type Phaser from "phaser";
 import type { PickupZone } from "./abschlepper";
-import { APRON, BOTTOM, DETAIL, RAND, UMLAND, WIDTH, fieldHeight } from "./bildraum";
-
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-function crop(center: number, world: number, visible: number) {
-  const room = world - visible;
-  return room < 4 ? room / 2 : clamp(center - visible / 2, 0, room);
-}
+import { APRON, BOTTOM, DETAIL, WIDTH, fieldHeight } from "./bildraum";
 
 type Point = { x: number; y: number };
 type Frame = Point & { width: number };
@@ -19,22 +15,21 @@ export class Hofkamera {
   y = -APRON;
   width = WIDTH;
   height = 0;
+  power = 0;
+  lookAhead = 0;
   private screenW = 0;
   private screenH = 0;
   private since = 0;
   private leftPx = NaN;
   private topPx = NaN;
-  private markerX = NaN;
-  private markerY = NaN;
-  power = 0;
-  lookAhead = 0;
+  private markerPos = { x: NaN, y: NaN };
   private spread = 0;
   private releaseAt = Infinity;
-  private leadX = 0;
-  private leadY = 0;
-  private shakeX = 0;
-  private shakeY = 0;
+  private lead = { x: 0, y: 0 };
+  private shake = { x: 0, y: 0 };
   private look?: Frame;
+  private pull?: PullPin;
+  private shotFloorW = 0;
   private returning = false;
   private readonly marker = document.querySelector<HTMLElement>("#parkzeiger")!;
   private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -44,6 +39,7 @@ export class Hofkamera {
   private bounds!: ReturnType<typeof ausdehnung>;
   private route: Point[] = [];
   private distances: number[] = [];
+
   constructor(scene: Phaser.Scene, car: Phaser.GameObjects.Container, zone: PickupZone, course: Anlauf) {
     this.scene = scene;
     this.car = car;
@@ -53,7 +49,7 @@ export class Hofkamera {
     const measure = () => {
       this.screenW = canvas.clientWidth;
       this.screenH = canvas.clientHeight;
-      this.markerX = NaN;
+      this.markerPos.x = NaN;
       this.update();
     };
     const observer = new ResizeObserver(measure);
@@ -69,43 +65,59 @@ export class Hofkamera {
 
   setCourse(course: Anlauf) {
     this.bounds = ausdehnung(course, fieldHeight(this.scene));
-    this.route = [this.zone.paint, ...[...course.punkte].reverse()];
-    this.distances = [0];
-    for (let i = 1; i < this.route.length; i++) {
-      const a = this.route[i - 1],
-        b = this.route[i];
-      this.distances.push(this.distances[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
-    }
-  }
-
-  private subject(t: number): Point {
-    if (t >= 1) return { x: this.zone.cameraX(this.car.x), y: this.car.y };
-    const distance = this.distances[this.distances.length - 1] * t;
-    const i = Math.max(
-      1,
-      this.distances.findIndex((d) => d >= distance),
-    );
-    const a = this.route[i - 1],
-      b = this.route[i];
-    const f = (distance - this.distances[i - 1]) / (this.distances[i] - this.distances[i - 1] || 1);
-    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+    ({ route: this.route, distances: this.distances } = cam.buildRoute(this.zone.paint, course.punkte));
   }
 
   survey() {
-    this.look = undefined;
+    this.look = this.pull = undefined;
     this.since = performance.now();
     this.releaseAt = Infinity;
-    this.leadX = this.leadY = this.power = this.spread = 0;
+    this.lead.x = this.lead.y = this.power = this.spread = this.shotFloorW = 0;
     this.update();
   }
 
-  aim(power: number) {
+  screenOf(point: Point): Point {
+    const scale = this.width ? this.screenW / this.width : 0;
+    return { x: (point.x - this.x) * scale, y: (point.y - this.y) * scale };
+  }
+
+  beginAim() {
     this.releaseAt = Infinity;
-    this.power = power;
-    if (power <= 0) return;
+    this.power = 0;
     if (this.progress() < 1) this.look = { x: this.x, y: this.y, width: this.width };
     this.since = -Infinity;
+    this.pull = cam.startPullPin(this.car, this, Boolean(this.look));
+    this.returning = !this.pull;
+  }
+
+  aim(power: number) {
+    if (power > 0 && !this.pull) this.beginAim();
+    this.releaseAt = Infinity;
+    this.power = power;
+  }
+
+  launch() {
+    if (!this.pull) return;
+    this.shotFloorW = this.pull.manual ? this.width : 0;
+    this.look = { x: this.x, y: this.y, width: this.width };
+    this.pull = undefined;
     this.returning = true;
+  }
+
+  cancelAim() {
+    this.power = 0;
+    if (!this.pull) return;
+    const { u, v, baseW, manual } = this.pull;
+    this.pull = undefined;
+    if (manual) {
+      const baseH = (baseW * this.screenH) / this.screenW;
+      this.look = { x: this.car.x - u * baseW, y: this.car.y - v * baseH, width: baseW };
+      this.returning = false;
+      this.spread = 0;
+    } else {
+      this.look = { x: this.x, y: this.y, width: this.width };
+      this.returning = true;
+    }
   }
 
   shotStopped() {
@@ -115,8 +127,8 @@ export class Hofkamera {
   kick(nx: number, ny: number, strength: number) {
     if (this.reduced.matches) return;
     const amp = Math.min(4.5, strength * 3.8);
-    this.shakeX += nx * amp;
-    this.shakeY += ny * amp;
+    this.shake.x += nx * amp;
+    this.shake.y += ny * amp;
   }
 
   anchor(point: Point): Frame {
@@ -126,7 +138,9 @@ export class Hofkamera {
 
   inspect(anchor: Frame, point: Point, magnification: number) {
     this.since = -Infinity;
+    this.pull = undefined;
     this.returning = false;
+    this.shotFloorW = 0;
     const width = this.limitWidth(anchor.width / magnification);
     const units = width / this.screenW;
     this.look = { x: anchor.x - point.x * units, y: anchor.y - point.y * units, width };
@@ -134,57 +148,58 @@ export class Hofkamera {
   }
 
   private limitWidth(width: number) {
-    const worldHeight = fieldHeight(this.scene) + APRON + BOTTOM;
-    const aspect = this.screenW / this.screenH;
-    const baseWidth = Math.min(WIDTH, worldHeight * aspect);
-    return clamp(
-      width,
-      baseWidth / 2.5,
-      Math.max(
-        this.bounds.right - this.bounds.left,
-        (this.bounds.bottom - this.bounds.top - 2 * UMLAND + 2 * RAND) * aspect,
-      ),
-    );
-  }
-
-  private viewWidth(normal: number, delta: number) {
-    if (!this.look) return normal;
-    const look = this.look;
-    if (this.returning) {
-      look.width += (normal - look.width) * this.returnBlend(delta);
-      if (Math.abs(normal - look.width) < 0.05) look.width = normal;
-    }
-    return this.limitWidth(look.width);
+    return cam.limitCameraWidth(width, fieldHeight(this.scene), this.screenW, this.screenH, this.bounds);
   }
 
   private returnBlend(delta: number) {
     return this.reduced.matches ? 1 : 1 - Math.exp(-delta / 125);
   }
 
-  private focus(x: number, y: number, normalWidth: number, delta: number) {
-    const look = this.look;
-    if (look && this.returning) {
-      const blend = this.returnBlend(delta);
-      look.x += (x - look.x) * blend;
-      look.y += (y - look.y) * blend;
-      if (look.width === normalWidth && Math.hypot(x - look.x, y - look.y) < 0.1) this.look = undefined;
-    }
-    this.x = this.look?.x ?? x;
-    this.y = this.look?.y ?? y;
-  }
-
   private progress() {
     if (this.reduced.matches) return 1;
-    const t = clamp((performance.now() - this.since - 420) / 2300, 0, 1);
+    const t = cam.clamp((performance.now() - this.since - 420) / 2300, 0, 1);
     return t * t * (3 - 2 * t);
   }
 
   private shotFrame(delta: number) {
-    if (performance.now() >= this.releaseAt) this.power = 0;
+    if (performance.now() >= this.releaseAt) this.power = this.shotFloorW = 0;
     const target = this.power * this.power * (3 - 2 * this.power);
     const blend = this.reduced.matches ? 1 : 1 - Math.exp(-delta / (target < this.spread ? 225 : 95));
     this.spread += (target - this.spread) * blend;
     if (Math.abs(target - this.spread) < 0.001) this.spread = target;
+  }
+
+  private updateNormal(cx: number, cy: number, baseW: number, marginPx: number, delta: number) {
+    const fraction = marginPx / this.screenW;
+    const normalW = cam.normalTargetWidth({
+      cx,
+      bounds: this.bounds,
+      baseW,
+      openW: this.limitWidth(WIDTH + 60),
+      spread: this.spread,
+      fraction,
+      floorW: this.shotFloorW,
+    });
+    const blend = this.returnBlend(delta);
+    if (this.look && this.returning) {
+      this.look.width += (normalW - this.look.width) * blend;
+      if (Math.abs(normalW - this.look.width) < 0.05) this.look.width = normalW;
+    }
+    this.width = this.look ? this.limitWidth(this.look.width) : normalW;
+    this.height = (this.width * this.screenH) / this.screenW;
+    const margin = this.width * fraction;
+    const lead = Math.min((launchSpeed(this.power) ** 2 / 360) * 0.44, this.width * 0.3);
+    this.lead.x += (Math.cos(this.car.rotation) * lead + this.lookAhead - this.lead.x) * blend;
+    this.lead.y += (Math.sin(this.car.rotation) * lead - this.lead.y) * blend;
+    const fx = cam.clamp(cx + this.lead.x - this.width / 2, cx - this.width + margin, cx - margin);
+    const fy = cam.clamp(cy + this.lead.y - this.height / 2, cy - this.height + margin, cy - margin) - APRON;
+    if (this.look && this.returning && cam.blendLook(this.look, { x: fx, y: fy, width: normalW }, blend))
+      this.look = undefined;
+    ({ x: this.x, y: this.y } = cam.clampCameraPos(
+      { x: this.look?.x ?? fx, y: this.look?.y ?? fy, width: this.width, height: this.height },
+      cy,
+      this.bounds,
+    ));
   }
 
   private update(_time = 0, delta = 16) {
@@ -194,74 +209,57 @@ export class Hofkamera {
     const baseW = this.screenW / fit,
       baseH = this.screenH / fit;
     const t = this.progress();
-    const park = this.zone.paint;
-    const subject = this.subject(t);
+    const subject =
+      t >= 1
+        ? { x: this.zone.cameraX(this.car.x), y: this.car.y }
+        : cam.routePoint(this.route, this.distances, t);
     const cx = subject.x,
       cy = subject.y + APRON;
     this.shotFrame(delta);
     const marginPx = fullPullPixels(this.screenW, this.screenH) + Math.min(10, this.screenH * 0.025);
-    const fraction = marginPx / this.screenW;
-    // Leave the entire pull on screen, even where the painted outskirts end.
-    const safeWidth = Math.min(cx - this.bounds.left, this.bounds.right - cx) / fraction;
-    const openWidth = this.limitWidth(WIDTH + 60);
-    const normalWidth = Math.min(safeWidth, baseW + (openWidth - baseW) * this.spread);
-    this.width = this.viewWidth(normalWidth, delta);
-    this.height = (this.width * this.screenH) / this.screenW;
+    if (this.pull) this.applyPull(baseW, marginPx, delta);
+    else this.updateNormal(cx, cy, baseW, marginPx, delta);
+    cam.decayShake(this.shake, delta);
     const zoom = baseW / this.width;
-    const margin = this.width * fraction;
-    const lead = Math.min((launchSpeed(this.power) ** 2 / 360) * 0.44, this.width * 0.3);
-    const blend = this.returnBlend(delta);
-    this.leadX += (Math.cos(this.car.rotation) * lead + this.lookAhead - this.leadX) * blend;
-    this.leadY += (Math.sin(this.car.rotation) * lead - this.leadY) * blend;
-    const frameX = clamp(cx + this.leadX - this.width / 2, cx - this.width + margin, cx - margin);
-    const frameY = clamp(cy + this.leadY - this.height / 2, cy - this.height + margin, cy - margin);
-    this.focus(frameX, frameY - APRON, normalWidth, delta);
-    const rightmost = this.bounds.right - this.width;
-    this.x =
-      rightmost < this.bounds.left
-        ? (this.bounds.left + rightmost) / 2
-        : clamp(this.x, this.bounds.left, rightmost);
-    this.y = clamp(
-      this.y,
-      Math.min(this.bounds.top, cy - this.height / 2),
-      Math.max(this.bounds.bottom - this.height, cy - this.height / 2),
-    );
-    if (this.shakeX || this.shakeY) {
-      const decay = Math.exp(-delta / 65);
-      this.shakeX = Math.abs(this.shakeX * decay) < 0.05 ? 0 : -this.shakeX * decay;
-      this.shakeY = Math.abs(this.shakeY * decay) < 0.05 ? 0 : -this.shakeY * decay;
+    this.project(zoom, cam.crop(cx, WIDTH, baseW), cam.crop(cy, world, baseH), fit);
+    const mx = (this.zone.paint.x - this.x) * fit * zoom,
+      my = (this.zone.paint.y - this.y) * fit * zoom;
+    if (mx !== this.markerPos.x || my !== this.markerPos.y) {
+      this.markerPos = { x: mx, y: my };
+      cam.placeParkMarker(this.marker, mx, my, this.screenW, this.screenH);
     }
-    const left = crop(cx, WIDTH, baseW),
-      top = crop(cy, world, baseH);
-    this.project(zoom, left, top, fit);
-    this.showMarker((park.x - this.x) * fit * zoom, (park.y - this.y) * fit * zoom);
+  }
+
+  private applyPull(baseW: number, marginPx: number, delta: number) {
+    const f = cam.solvePullFrame(this.pull!, {
+      car: this.car,
+      bounds: this.bounds,
+      baseW,
+      openW: this.limitWidth(WIDTH + 60),
+      power: this.power,
+      spread: this.spread,
+      screenW: this.screenW,
+      screenH: this.screenH,
+      marginPx,
+      blend: this.returnBlend(delta),
+      limitW: (w) => this.limitWidth(w),
+    });
+    this.x = f.x;
+    this.y = f.y;
+    this.width = f.width;
+    this.height = f.height;
   }
 
   private project(zoom: number, left: number, top: number, fit: number) {
     const camera = this.scene.cameras.main;
     if (camera.zoom !== DETAIL * zoom) camera.setZoom(DETAIL * zoom);
-    const sx = this.x - left / zoom + this.shakeX,
-      sy = this.y - top / zoom + this.shakeY;
+    const sx = this.x - left / zoom + this.shake.x,
+      sy = this.y - top / zoom + this.shake.y;
     if (sx !== camera.scrollX || sy !== camera.scrollY) camera.setScroll(sx, sy);
     if (left * fit !== this.leftPx || top * fit !== this.topPx) {
       this.leftPx = left * fit;
       this.topPx = top * fit;
       this.scene.game.canvas.style.objectPosition = `${(-this.leftPx).toFixed(2)}px ${(-this.topPx).toFixed(2)}px`;
     }
-  }
-
-  private showMarker(px: number, py: number) {
-    if (px === this.markerX && py === this.markerY) return;
-    this.markerX = px;
-    this.markerY = py;
-    const marker = this.marker;
-    const outside = px < 12 || px > this.screenW - 12 || py < 12 || py > this.screenH - 12;
-    if (marker.hidden === outside) marker.hidden = !outside;
-    if (!outside) return;
-    const mx = clamp(px, 25, this.screenW - 25),
-      my = clamp(py, 74, this.screenH - 72);
-    marker.style.left = mx + "px";
-    marker.style.top = my + "px";
-    marker.style.setProperty("--richtung", Math.atan2(py - my, px - mx) + "rad");
   }
 }

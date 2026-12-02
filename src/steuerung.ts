@@ -10,6 +10,32 @@ export function readPullAnywhere(): boolean {
   }
 }
 
+export type DragAnchor = {
+  x: number;
+  y: number;
+  heading: number;
+  carX: number;
+  carY: number;
+  curX: number;
+  curY: number;
+};
+
+export function createDrag(
+  clientX: number,
+  clientY: number,
+  heading: number,
+  carAt: { x: number; y: number },
+): DragAnchor {
+  return { x: clientX, y: clientY, heading, carX: carAt.x, carY: carAt.y, curX: clientX, curY: clientY };
+}
+
+export function syncDragAnchor(drag: DragAnchor, carAt: { x: number; y: number }) {
+  drag.x += carAt.x - drag.carX;
+  drag.y += carAt.y - drag.carY;
+  drag.carX = carAt.x;
+  drag.carY = carAt.y;
+}
+
 export function isNearCar(
   canvas: HTMLCanvasElement,
   view: { x: number; y: number; width: number },

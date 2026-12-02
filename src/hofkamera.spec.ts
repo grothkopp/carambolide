@@ -157,7 +157,7 @@ test("Eine Pinch-Geste zoomt und schiebt denselben Kartenpunkt ohne Schnipper", 
   const flick = await pointerFor(page, true, 211, 340);
   await flick("start");
   await flick("move", 205, 340);
-  await expect.poll(async () => (await view(page)).width).toBeLessThan(home.width * 1.03);
+  await expect.poll(async () => (await view(page)).width).toBeGreaterThan(home.width * 1.9);
   await flick("end");
   await expect(page.locator("#strokes")).toHaveText("1");
 });

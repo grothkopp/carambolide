@@ -149,3 +149,64 @@ test("Nach der letzten Bahn erscheint das Finale und führt ins Menü statt im K
   await expect(page.locator("#weltatlas h3")).toHaveText("Unter der Hochbahn");
   expect(errors).toEqual([]);
 });
+
+test("Beim Ziehen bleibt der Wagen als Zoom-Fokuspunkt fix, manueller Rauszoom bleibt erhalten und Vollauszug gelingt auch am Rand", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
+  const getView = () =>
+    page.evaluate(
+      `(() => { const { view } = window.game.scene.getScenes(true)[0]; return { x: view.x, y: view.y, width: view.width, power: view.power }; })()`,
+    ) as Promise<{ x: number; y: number; width: number; power: number }>;
+
+  // 1. Pulling from standard view zooms out while keeping the car's screen pixel position pinned.
+  const baseView = await getView();
+  const pinStart = await carScreen(page);
+  const pull = await pointerFor(page, true, pinStart.x, pinStart.y);
+  await pull("start");
+  await pull("move", pinStart.x - 50, pinStart.y);
+  await expect.poll(async () => (await getView()).width).toBeGreaterThan(baseView.width + 20);
+  const midPin = await carScreen(page);
+  expect(Math.hypot(midPin.x - pinStart.x, midPin.y - pinStart.y)).toBeLessThan(1.5);
+  await pull("move", pinStart.x - 108, pinStart.y);
+  await expect.poll(async () => (await getView()).width).toBeGreaterThan(310);
+  const fullPin = await carScreen(page);
+  expect(Math.hypot(fullPin.x - pinStart.x, fullPin.y - pinStart.y)).toBeLessThan(1.5);
+  expect((await getView()).power).toBeCloseTo(1, 2);
+  await pull("cancel");
+
+  // 2. Manual zoom-out via wheel stays preserved on gentle pull and only zooms further out on strong pull.
+  const carCenter = await carScreen(page);
+  await page.mouse.move(carCenter.x, carCenter.y);
+  await page.mouse.wheel(0, 260);
+  await expect.poll(async () => (await getView()).width).toBeGreaterThan(baseView.width * 1.25);
+  const zoomedW = (await getView()).width;
+  const carZoomed = await carScreen(page);
+  const gentle = await pointerFor(page, true, carZoomed.x, carZoomed.y);
+  await gentle("start");
+  await gentle("move", carZoomed.x - 18, carZoomed.y);
+  await page.waitForTimeout(150);
+  expect((await getView()).width).toBeGreaterThanOrEqual(zoomedW - 1);
+  await gentle("move", carZoomed.x - 108, carZoomed.y);
+  await expect.poll(async () => (await getView()).width).toBeGreaterThan(Math.max(zoomedW, 310));
+  await gentle("cancel");
+  await expect.poll(async () => (await getView()).width).toBeCloseTo(zoomedW, 0);
+
+  // 3. Even after panning the car close to the left screen edge, dragging left still reaches 100% power.
+  const carBeforeEdge = await carScreen(page);
+  const panStart = { x: 320, y: 120 };
+  const pan = await pointerFor(page, true, panStart.x, panStart.y);
+  await pan("start");
+  await pan("move", panStart.x - (carBeforeEdge.x - 42), panStart.y);
+  await pan("end");
+  const edgeCar = await carScreen(page);
+  expect(edgeCar.x).toBeLessThan(70);
+  const edgePull = await pointerFor(page, true, edgeCar.x, edgeCar.y);
+  await edgePull("start");
+  await edgePull("move", 4, edgeCar.y);
+  await expect.poll(async () => (await getView()).power).toBeGreaterThan(0.95);
+  await edgePull("cancel");
+  expect(errors).toEqual([]);
+});

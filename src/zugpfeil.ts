@@ -11,7 +11,7 @@ export function launchSpeed(power: number) {
   return 360 * power + (MAX_SPEED - 360) * Math.max(0, 4 * power - 3);
 }
 export function fullPullPixels(width: number, height: number) {
-  return Math.min((width * MAX_PULL) / WIDTH, height * 0.46);
+  return Math.min((width * MAX_PULL) / WIDTH, height * 0.46, 270);
 }
 
 export function pullAim(canvas: HTMLCanvasElement, dx: number, dy: number) {
