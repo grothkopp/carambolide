@@ -1,4 +1,4 @@
-# Restwert
+# Carambolide
 
 Schnippe deinen Schrottwagen durch einen Wüstenhof, spiele über die Leitplanke und bringe ihn mit möglichst wenigen Zügen im gelb markierten Abholfeld zum Stehen.
 

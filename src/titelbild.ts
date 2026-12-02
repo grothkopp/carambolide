@@ -6,7 +6,7 @@ const duration = 2400;
 class TitleCard extends Phaser.Loader.File {
   private readonly until: number;
   constructor(loader: Phaser.Loader.LoaderPlugin, until: number) {
-    super(loader, { type: "title", key: "carambolet-title", cache: false });
+    super(loader, { type: "title", key: "carambolide-title", cache: false });
     this.until = until;
   }
   override load() {

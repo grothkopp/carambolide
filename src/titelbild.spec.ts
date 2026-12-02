@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("A cached launch shows the Carambolet title and advances the loading bar before the board opens", async ({
+test("A cached launch shows the Carambolide title and advances the loading bar before the board opens", async ({
   page,
 }) => {
   await page.goto("/examples/restwert/");
-  await expect(page.getByRole("dialog", { name: "Carambolet" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Carambolide" })).toBeVisible();
   await page.addInitScript(() => {
     const samples: number[] = [];
     let firstPaint: number | undefined;
@@ -26,10 +26,11 @@ test("A cached launch shows the Carambolet title and advances the loading bar be
     requestAnimationFrame(observe);
   });
   await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveTitle("Carambolide");
   const title = page.locator("#ladebild");
-  await expect(title.locator("b")).toHaveText("Carambolet");
+  await expect(title.locator("b")).toHaveText("Carambolide");
   await expect(title).toHaveAttribute("data-steady", "true");
   expect(Number(await title.getAttribute("data-duration"))).toBeGreaterThanOrEqual(2250);
   expect(Number(await title.getAttribute("data-advanced"))).toBeGreaterThan(3);
-  await expect(page.getByRole("dialog", { name: "Carambolet" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Carambolide" })).toBeVisible();
 });

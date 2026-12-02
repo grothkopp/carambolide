@@ -5,7 +5,7 @@ import { pointerFor, pose } from "./spieltest";
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, context }) => {
   await page.goto("/examples/restwert/");
-  const board = page.getByRole("dialog", { name: "Carambolet" });
+  const board = page.getByRole("dialog", { name: "Carambolide" });
   await expect(board).toBeVisible();
   const info = board.locator("#bahninfo");
   const play = board.getByRole("button", { name: "Bahn spielen" });
