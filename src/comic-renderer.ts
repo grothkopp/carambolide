@@ -19,11 +19,13 @@ export type Model = {
   hingeZ?: number;
 };
 
-type Floor = Model & { clipWidth?: number; landscape?: number; ramp?: number[] };
+type Floor = Model & { clipWidth?: number; landscape?: number; mood?: number; ramp?: number[] };
 
 export function yardFloor(course: Course, height: number, suffix = ""): Floor {
   const habitat = "habitat" in course ? course.habitat : course.ground;
   const wet = habitat === "groundIce" || habitat === "groundJungle" || habitat === "groundCity";
+  const mood =
+    habitat === "groundJungle" ? 1 : habitat === "groundIce" ? 2 : habitat === "groundCity" ? 3 : 0;
   const ramp = course.ground === "groundPressruecken" && "ramp" in course ? course.ramp : undefined;
   return {
     mesh: course.ground + height + suffix,
@@ -31,6 +33,7 @@ export function yardFloor(course: Course, height: number, suffix = ""): Floor {
     y: 0,
     size: 6,
     landscape: wet ? 2 : 1,
+    mood,
     ramp: ramp ? [ramp.foot, height * 0.6 - ramp.lane, ramp.lip, height * 0.6 + ramp.lane] : undefined,
   };
 }
@@ -88,6 +91,7 @@ export class ComicRenderer {
         "trackHeight",
         "yardHeight",
         "landscape",
+        "mood",
         "rampRect",
         "stretch",
         "hinge",
@@ -170,6 +174,7 @@ export class ComicRenderer {
   private setFloor(ground: Floor | null, height: number) {
     const gl = this.gl!;
     gl.uniform1f(this.uniforms.landscape, ground?.landscape ?? 0);
+    gl.uniform1f(this.uniforms.mood, ground?.mood ?? 0);
     gl.uniform1f(this.uniforms.yardHeight, height);
     gl.uniform4fv(this.uniforms.rampRect, ground?.ramp ?? [-100, -100, -100, -100]);
   }

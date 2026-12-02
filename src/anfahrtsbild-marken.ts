@@ -77,44 +77,72 @@ export function fernStrasse(scene: Phaser.Scene, bahn: Anlauf, park: Punkt, heig
   return g;
 }
 
-export function bodenSpuren(g: Stift, biom: Biom, feld: number, z: Zufall, linie: string) {
-  if (biom === "stadt") {
-    g.strokeStyle = linie;
-    g.lineWidth = 0.85;
-    for (let i = 0; i < feld; i += 16) {
-      g.beginPath();
-      g.moveTo(0, i);
-      g.lineTo(feld, i);
-      g.stroke();
-    }
-    for (let i = 0; i < feld; i += 32) {
-      g.beginPath();
-      g.moveTo(i, 0);
-      g.lineTo(i, feld);
-      g.stroke();
-    }
-    g.fillStyle = "rgba(41, 35, 49, 0.24)";
-    for (const [mx, my] of [
-      [48, 80],
-      [176, 208],
-    ]) {
-      g.beginPath();
-      g.arc(mx, my, 4.5, 0, Math.PI * 2);
-      g.fill();
-    }
-    return;
+function stadtBoden(g: Stift, feld: number, linie: string) {
+  g.strokeStyle = linie;
+  g.lineWidth = 0.85;
+  for (let i = 0; i < feld; i += 16) {
+    g.beginPath();
+    g.moveTo(0, i);
+    g.lineTo(feld, i);
+    g.stroke();
   }
-  if (biom !== "wueste" && biom !== "eis") return;
-  g.strokeStyle = biom === "eis" ? "rgba(116, 162, 180, 0.35)" : "rgba(150, 96, 62, 0.22)";
-  g.lineWidth = 0.7;
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < feld; i += 32) {
+    g.beginPath();
+    g.moveTo(i, 0);
+    g.lineTo(i, feld);
+    g.stroke();
+  }
+  g.fillStyle = "rgba(15, 17, 27, 0.55)";
+  for (const [mx, my] of [
+    [48, 80],
+    [176, 208],
+  ]) {
+    g.beginPath();
+    g.arc(mx, my, 4.5, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function dschungelBoden(g: Stift, feld: number, z: Zufall) {
+  g.fillStyle = "rgba(164, 204, 88, 0.13)";
+  for (let i = 0; i < 14; i++) {
+    g.beginPath();
+    g.ellipse(z() * feld, z() * feld, 11 + z() * 14, 7 + z() * 10, z() * Math.PI, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let i = 0; i < 36; i++) {
     const cx = z() * feld,
       cy = z() * feld,
-      a = z() * Math.PI;
+      base = z() * Math.PI * 2;
+    g.fillStyle = i % 3 === 0 ? "#2e542a" : "#3f6e36";
+    for (let l = 0; l < 5; l++) {
+      const a = base + l * 1.22 + (z() - 0.5) * 0.35;
+      g.beginPath();
+      g.ellipse(cx + Math.cos(a) * 3.8, cy + Math.sin(a) * 3.1, 4.4, 1.35, a, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (i % 8 === 0) {
+      g.fillStyle = "#f2b84b";
+      g.beginPath();
+      g.arc(cx, cy, 1.2, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+}
+
+export function bodenSpuren(g: Stift, biom: Biom, feld: number, z: Zufall, linie: string) {
+  if (biom === "stadt") return stadtBoden(g, feld, linie);
+  if (biom === "dschungel") return dschungelBoden(g, feld, z);
+  g.strokeStyle = biom === "eis" ? "rgba(96, 148, 174, 0.42)" : "rgba(150, 96, 62, 0.22)";
+  g.lineWidth = biom === "eis" ? 0.9 : 0.7;
+  for (let i = 0; i < 18; i++) {
+    const cx = z() * feld,
+      cy = z() * feld,
+      a = biom === "eis" ? -0.25 + z() * 0.5 : z() * Math.PI;
     g.beginPath();
     g.moveTo(cx, cy);
-    g.lineTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 10);
-    g.lineTo(cx + Math.cos(a + 0.5) * 24, cy + Math.sin(a + 0.5) * 16);
+    g.lineTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 10);
+    g.lineTo(cx + Math.cos(a + 0.45) * 28, cy + Math.sin(a + 0.45) * 16);
     g.stroke();
   }
 }

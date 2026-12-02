@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import type { Anlauf } from "./anfahrten";
+import { drawCarHeadlights } from "./stadthof-bild";
 
 type Biom = Anlauf["biom"];
 type Pose = { x: number; y: number; rotation: number };
@@ -27,7 +28,7 @@ const MOTE_COLOR: Record<Biom, number> = {
   wueste: 0xf7cfa0,
   dschungel: 0xcbe07e,
   eis: 0xffffff,
-  stadt: 0xd4cbc6,
+  stadt: 0xffdf8e,
 };
 
 export class Karambol {
@@ -164,30 +165,26 @@ export class Karambol {
     }
   }
 
-  smash(x: number, y: number, label = "CRUNCH!") {
-    const color = DUST_COLOR[this.biom];
-    for (let i = 0; i < 7; i++) {
-      const a = (i * Math.PI * 2) / 7;
-      this.emit([x, y], [Math.cos(a) * 44, Math.sin(a) * 44], 260, 2, i % 2 ? 0xffcf61 : color);
+  private ring(pos: [number, number], count: number, speed: number, life: number, color: number) {
+    for (let i = 0; i < count; i++) {
+      const a = (i * Math.PI * 2) / count;
+      this.emit(pos, [Math.cos(a) * speed, Math.sin(a) * speed], life, 2.2, color);
     }
+  }
+
+  smash(x: number, y: number, label = "CRUNCH!") {
+    this.ring([x, y], 7, 44, 260, DUST_COLOR[this.biom]);
     this.pop(x, y, label, label.includes("★") ? "#ffcf61" : "#fff1cf");
   }
 
   hazard(x: number, y: number, water: boolean, traffic: boolean) {
     const color = water ? 0x9ce3f0 : traffic ? 0xff8c42 : DUST_COLOR[this.biom];
-    for (let i = 0; i < 10; i++) {
-      const a = (i * Math.PI * 2) / 10;
-      const spd = 28 + (i % 3) * 16;
-      this.emit([x, y], [Math.cos(a) * spd, Math.sin(a) * spd], 310, 2.2, color);
-    }
+    this.ring([x, y], 10, 40, 310, color);
     this.pop(x, y, water ? "SPLASH!" : traffic ? "HONK!" : "KRACH!", water ? "#b9f4ff" : "#ff9b70");
   }
 
   chain(x: number, y: number) {
-    for (let i = 0; i < 10; i++) {
-      const a = (i * Math.PI * 2) / 10;
-      this.emit([x, y], [Math.cos(a) * 56, Math.sin(a) * 56], 360, 2.4, i % 2 ? 0xffcf61 : 0xe8b578);
-    }
+    this.ring([x, y], 10, 56, 360, 0xffcf61);
     this.pop(x, y, "KRAWUMM!", "#ffcf61");
   }
 
@@ -196,6 +193,7 @@ export class Karambol {
     const dt = delta / 1000;
     const g = this.g;
     g.clear();
+    if (this.biom === "stadt") drawCarHeadlights(g, car);
     this.drawMotes(g, dt, car);
     this.drawSparks(g, delta, dt);
     this.updateBursts(delta);

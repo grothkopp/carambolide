@@ -9,23 +9,24 @@ export type Zufall = () => number;
 export type Rechteck = { x: number; y: number; w: number; h: number };
 const farben = {
   wueste: ["#f1ae72", "#dfa16b", "#f7ba81", "#cd8e63"],
-  dschungel: ["#7f995b", "#758b53", "#8eaa60", "#6a8853"],
-  eis: ["#d9e8ed", "#c5dbe2", "#e7f2f1", "#abc7d4"],
-  stadt: ["#958b8e", "#8a8084", "#9f9598", "#80777c"],
+  dschungel: ["#51783f", "#436634", "#628b47", "#38582e"],
+  eis: ["#d9eaf0", "#c3dce6", "#eaf5f7", "#9ec1d2"],
+  stadt: ["#2d3145", "#242839", "#363b52", "#1e2131"],
 };
 const weg = {
   wueste: ["#e3a56d", "#eebc82", "#c88d60", "#f7d6a6"],
-  dschungel: ["#84915e", "#c1a06c", "#94784e", "#ddbe87"],
-  eis: ["#e6f0ed", "#bccbd0", "#aabfc7", "#d7e3e5"],
-  stadt: ["#aba3a0", "#7a7582", "#686470", "#d8d0c4"],
+  dschungel: ["#65763a", "#a47e52", "#755234", "#caa16b"],
+  eis: ["#edf6f7", "#b5cad4", "#8daab8", "#dfeef2"],
+  stadt: ["#4b536b", "#1c2030", "#131623", "#f0d47e"],
 };
 const asphalt = ["#c98c63", "#484067", "#383254", "#e3dac8"];
 
 export function strassenStil(bahn: Anlauf, course: Course) {
   const befestigt = !("kulisse" in course);
+  const breite = befestigt ? 46 : bahn.biom === "dschungel" ? bahn.breite * 0.58 : bahn.breite * 0.74;
   return {
     f: befestigt ? asphalt : weg[bahn.biom],
-    breite: befestigt ? 46 : bahn.breite * 0.74,
+    breite,
     dashes: befestigt || bahn.biom === "stadt",
     grund: farben[bahn.biom][0],
   };

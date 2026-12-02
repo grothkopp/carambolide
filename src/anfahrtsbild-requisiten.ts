@@ -141,6 +141,25 @@ function kurvengruppen(bahn: Anlauf, held: Modell[], stelle: Stellen, z: Zufall)
   }
 }
 
+function zeichneAlle(g: CanvasRenderingContext2D, objekte: Objekt[], atlas: CanvasImageSource) {
+  const schatten = schattenAtlas(atlas);
+  objekte.sort((a, b) => a.y - b.y);
+  for (const o of objekte) {
+    g.save();
+    g.translate(o.x + 1, o.y);
+    g.transform(1, 0, -0.7, 0.53, 0, 0);
+    g.globalAlpha = 0.23;
+    zeichnen(g, o, schatten);
+    g.restore();
+  }
+  for (const o of objekte) {
+    g.save();
+    g.translate(o.x, o.y);
+    zeichnen(g, o, atlas);
+    g.restore();
+  }
+}
+
 export function requisitenbild(
   g: CanvasRenderingContext2D,
   atlas: CanvasImageSource,
@@ -152,6 +171,7 @@ export function requisitenbild(
     held = leitmotiv[id],
     umfeld = bestand[bahn.biom],
     objekte: Objekt[] = [];
+  if (bahn.biom === "stadt") return;
   function stelle(x: number, y: number, mesh: Modell, groesse: number) {
     const index = modelle.indexOf(mesh),
       radius = zellen[index] * groesse;
@@ -166,8 +186,7 @@ export function requisitenbild(
     return true;
   }
   kurvengruppen(bahn, held, stelle, z);
-  // Boulder outcrops, palm stands and city backlots grow in pockets with untouched ground between.
-  const dichte = bahn.biom === "stadt" ? 5400 : 4100;
+  const dichte = bahn.biom === "dschungel" ? 3100 : 4100;
   for (let i = 0; i < (r.w * r.h) / dichte; i++) {
     const x = r.x + z() * r.w,
       y = r.y + z() * r.h,
@@ -185,20 +204,5 @@ export function requisitenbild(
       );
     }
   }
-  const schatten = schattenAtlas(atlas);
-  objekte.sort((a, b) => a.y - b.y);
-  for (const o of objekte) {
-    g.save();
-    g.translate(o.x + 1, o.y);
-    g.transform(1, 0, -0.7, 0.53, 0, 0);
-    g.globalAlpha = 0.23;
-    zeichnen(g, o, schatten);
-    g.restore();
-  }
-  for (const o of objekte) {
-    g.save();
-    g.translate(o.x, o.y);
-    zeichnen(g, o, atlas);
-    g.restore();
-  }
+  zeichneAlle(g, objekte, atlas);
 }

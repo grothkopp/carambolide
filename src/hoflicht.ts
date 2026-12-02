@@ -33,7 +33,7 @@ void main(){
 }`;
 export const fragment = `
 precision highp float;
-uniform float pass, apron, trackHeight, yardHeight, landscape;
+uniform float pass, apron, trackHeight, yardHeight, landscape, mood;
 uniform vec4 rampRect;
 uniform sampler2D shadows, tread;
 varying highp vec3 shadowCoord;
@@ -61,16 +61,21 @@ void main(){
   }
   float shade=(shadowAt(vec2(-.65,-.65))+shadowAt(vec2(.65,-.65))+shadowAt(vec2(-.65,.65))+shadowAt(vec2(.65,.65)))*.25;
   float sun=smoothstep(-.05,.72,diffuse);
-  vec3 lit=base*(vec3(.67,.66,.76)+sun*vec3(.36,.33,.23));
-  vec4 surface=vec4(mix(lit,base*vec3(.59,.53,.64),shade*.85),1.);
+  vec3 amb=vec3(.67,.66,.76), key=vec3(.36,.33,.23), shc=vec3(.59,.53,.64);
+  if(mood>.5 && mood<1.5){amb=vec3(.58,.69,.63);key=vec3(.42,.36,.20);shc=vec3(.44,.55,.52);}
+  else if(mood>=1.5 && mood<2.5){amb=vec3(.63,.74,.87);key=vec3(.36,.35,.23);shc=vec3(.49,.61,.74);}
+  else if(mood>=2.5){amb=vec3(.46,.51,.72);key=vec3(.34,.35,.44);shc=vec3(.28,.30,.46);}
+  vec3 lit=base*(amb+sun*key);
+  vec4 surface=vec4(mix(lit,base*shc,shade*.85),1.);
   if(pass==4. && landscape>0.){
     vec2 p=groundUV-vec2(0.,apron);
     vec2 edge=min(p,vec2(320.,yardHeight)-p);
     float weather=3.*sin(p.x*.095+p.y*.021)+2.5*sin(p.y*.126+p.x*.03);
     float keep=landscape<1.5 ? smoothstep(5.,40.,min(edge.x,edge.y)+weather) : 0.;
     if(all(greaterThanEqual(p,rampRect.xy)) && all(lessThanEqual(p,rampRect.zw)))keep=1.;
-    float shadow=shade*.32;
-    vec4 receiver=vec4(mark.rgb*mark.a,mark.a)*(1.-shadow)+vec4(vec3(.20,.15,.22)*shadow,shadow);
+    float shadow=shade*(mood>=2.5 ? .46 : .32);
+    vec3 shadowTint=mood>=2.5 ? vec3(.06,.07,.14) : vec3(.20,.15,.22);
+    vec4 receiver=vec4(mark.rgb*mark.a,mark.a)*(1.-shadow)+vec4(shadowTint*shadow,shadow);
     surface=mix(receiver,surface,keep);
   }
   gl_FragColor=surface;

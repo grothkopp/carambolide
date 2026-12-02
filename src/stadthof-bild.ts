@@ -103,14 +103,18 @@ export function drawVans(g: Phaser.GameObjects.Graphics, x: number, height: numb
     if (vy < -520 || vy > height + 520) continue;
     const [body, roof] =
       VAN_COLORS[(((i - shift) % VAN_COLORS.length) + VAN_COLORS.length) % VAN_COLORS.length];
-    g.fillStyle(INK, 0.32).fillRoundedRect(x - 8, vy - 14, 21, 32, 3);
+    g.fillStyle(0xffeaad, 0.14).fillTriangle(x - 6, vy + 14, x - 18, vy + 52, x + 2, vy + 52);
+    g.fillStyle(0xffeaad, 0.14).fillTriangle(x + 6, vy + 14, x - 2, vy + 52, x + 18, vy + 52);
+    g.fillStyle(0xff5242, 0.24).fillCircle(x - 5, vy - 17, 6);
+    g.fillCircle(x + 5, vy - 17, 6);
+    g.fillStyle(INK, 0.45).fillRoundedRect(x - 8, vy - 14, 21, 32, 3);
     g.fillStyle(INK).fillRoundedRect(x - 10, vy - 18, 20, 34, 3);
     g.fillStyle(body).fillRoundedRect(x - 8.5, vy - 16.5, 17, 31, 2);
     g.fillStyle(roof).fillRect(x - 7, vy - 15, 14, 19);
-    g.fillStyle(0x3a4d57).fillRect(x - 7, vy + 5, 14, 5);
-    g.fillStyle(0xffeb88).fillRect(x - 7, vy + 12, 4, 2.5);
+    g.fillStyle(0x283645).fillRect(x - 7, vy + 5, 14, 5);
+    g.fillStyle(0xfff4bd).fillRect(x - 7, vy + 12, 4, 2.5);
     g.fillRect(x + 3, vy + 12, 4, 2.5);
-    g.fillStyle(0xd94e3f).fillRect(x - 7, vy - 16, 4, 2);
+    g.fillStyle(0xff4a3a).fillRect(x - 7, vy - 16, 4, 2);
     g.fillRect(x + 3, vy - 16, 4, 2);
   }
 }
@@ -121,18 +125,44 @@ export function drawBoxcars(
   ys: number[],
 ) {
   const { x, base, height, danger, pulse } = state;
+  const lamp = danger ? (pulse ? 0xff4b3e : 0x702220) : 0xffcf61;
   for (const ly of [base - 23, base + 23]) {
+    if (!danger || pulse) g.fillStyle(lamp, 0.24).fillCircle(133, ly, 12);
     g.fillStyle(INK).fillCircle(133, ly, 4.5);
-    g.fillStyle(danger ? (pulse ? 0xff4b3e : 0x702220) : 0xffcf61).fillCircle(133, ly, 2.8);
+    g.fillStyle(lamp).fillCircle(133, ly, 2.8);
   }
   for (const y of ys) {
     if (y < -520 || y > height + 520) continue;
-    g.fillStyle(INK, 0.36).fillRect(x - 10, y - 21, 24, 48);
+    g.fillStyle(INK, 0.48).fillRect(x - 10, y - 21, 24, 48);
     g.fillStyle(INK).fillRect(x - 13, y - 29, 26, 52);
-    g.fillStyle(0x9a3d33).fillRect(x - 11.5, y - 27.5, 23, 49);
-    g.fillStyle(0xc55c47).fillRect(x - 10, y - 27.5, 20, 43);
-    g.fillStyle(0x702d26);
+    g.fillStyle(0x88352d).fillRect(x - 11.5, y - 27.5, 23, 49);
+    g.fillStyle(0xb65242).fillRect(x - 10, y - 27.5, 20, 43);
+    g.fillStyle(0x5c2420);
     for (let ry = y - 24; ry < y + 18; ry += 8) g.fillRect(x - 9, ry, 18, 1.5);
+  }
+}
+
+export function drawCarHeadlights(
+  g: Phaser.GameObjects.Graphics,
+  car: { x: number; y: number; rotation: number },
+) {
+  const fx = Math.cos(car.rotation),
+    fy = Math.sin(car.rotation);
+  const nx = -fy,
+    ny = fx;
+  for (const [dist, radius, alpha] of [
+    [16, 7.5, 0.14],
+    [26, 11.5, 0.1],
+    [38, 15.5, 0.065],
+    [52, 19.5, 0.035],
+  ] as const) {
+    g.fillStyle(0xffe8a8, alpha).fillCircle(car.x + fx * dist, car.y + fy * dist, radius);
+  }
+  for (const side of [-4.2, 4.2]) {
+    const ox = car.x + fx * 10 + nx * side,
+      oy = car.y + fy * 10 + ny * side;
+    g.fillStyle(0xfff5d6, 0.13).fillCircle(ox + fx * 12, oy + fy * 12, 6.5);
+    g.fillStyle(0xfff8dc, 0.92).fillCircle(ox, oy, 1.7);
   }
 }
 

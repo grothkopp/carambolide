@@ -7,7 +7,9 @@ import { anlaufBoden, strassenStil, umlandMuster, zufall, type Rechteck } from "
 import { fernStrasse } from "./anfahrtsbild-marken";
 import { requisitenbild } from "./anfahrtsbild-requisiten";
 import { wandbild, type Wand } from "./anfahrtsbild-wand";
+import { dschungelWelt, eisWelt } from "./naturwelt";
 import { fernKorridor, korridorFuer } from "./stadtkorridor";
+import { stadtWelt } from "./stadtwelt";
 import requisiten from "./assets/anfahrtsbild-requisiten.webp";
 import wagen from "./assets/anfahrtsbild-wagen.webp";
 
@@ -21,10 +23,10 @@ export function ladeAnfahrtsbild(loader: Phaser.Loader.LoaderPlugin) {
 
 function ausschnitt(waende: Wand[]): Rechteck {
   const punkte = waende.flatMap(({ von, bis }) => [von, bis]);
-  const x = Math.floor(Math.min(...punkte.map((p) => p.x))) - 128;
-  const y = Math.floor(Math.min(...punkte.map((p) => p.y))) - 128;
-  const w = Math.ceil(Math.max(...punkte.map((p) => p.x))) - x + 128;
-  const h = Math.ceil(Math.max(...punkte.map((p) => p.y))) - y + 128;
+  const x = Math.floor(Math.min(...punkte.map((p) => p.x))) - 168;
+  const y = Math.floor(Math.min(...punkte.map((p) => p.y))) - 210;
+  const w = Math.ceil(Math.max(...punkte.map((p) => p.x))) - x + 168;
+  const h = Math.ceil(Math.max(...punkte.map((p) => p.y))) - y + 168;
   return { x, y, w, h };
 }
 
@@ -68,7 +70,11 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   anlaufBoden(boden.texture.context, r, muster.canvas, { bahn, course, height, korridor });
   flussbild(boden.texture.context, lauf, bahn.biom, r, z);
   const atlas = scene.textures.get("anlaufrequisiten").getSourceImage() as HTMLImageElement;
-  requisitenbild(boden.texture.context, atlas, r, { bahn, height, id, lauf, torY: park.y, korridor }, z);
+  const info = { bahn, height, id, lauf, torY: park.y, korridor };
+  requisitenbild(boden.texture.context, atlas, r, info, z);
+  if (bahn.biom === "stadt") stadtWelt(boden.texture.context, r, info, z);
+  else if (bahn.biom === "dschungel") dschungelWelt(boden.texture.context, r, info, z);
+  else if (bahn.biom === "eis") eisWelt(boden.texture.context, r, info, z);
   boden.texture.refresh();
   const mauer = landschaft(scene, r, "anlauf-waende", 2.7);
   wandbild(mauer.texture.context, waende, bahn.biom, korridor);
