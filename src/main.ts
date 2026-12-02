@@ -9,7 +9,7 @@ import { Eisbrecher } from "./eisbrecher";
 import { Sandgrube } from "./sandgrube";
 import { Stadthof } from "./stadthof";
 import { Karambol } from "./karambol";
-import { busyMechanisms, handleStep, placeMechanisms, tickMechanisms, triggerTarget } from "./hofablauf";
+import { bam, busyMechanisms, handleStep, placeMechanisms, tickMechanisms, triggerTarget } from "./hofablauf";
 import { wasserkontakt } from "./wasserkontakt";
 import { wasserlauf } from "./wasserlauf";
 import { Fahrgrund } from "./fahrgrund";
@@ -79,10 +79,7 @@ class Yard extends Phaser.Scene {
     this.city = new Stadthof(this, this.tracks);
     this.fx = new Karambol(this);
     this.zone = new PickupZone(this);
-    const clang = () => {
-      this.audio.hit("blech", 0.78);
-      this.fx.smash(this.car.x, this.car.y);
-    };
+    const clang = (weich?: boolean) => bam(this, weich);
     this.target = new ScrapHeap(this, () => triggerTarget(this), true);
     this.heaps = [new ScrapHeap(this, clang), this.target];
     this.car = new ReliefSprite(this, 0, 0, "kombi").setName("wagen");
@@ -106,6 +103,7 @@ class Yard extends Phaser.Scene {
   onPullMode = (read: () => boolean) => {
     this.pullAnywhere = read;
   };
+  refund = () => (this.counter.textContent = String((this.strokes = Math.max(0, this.strokes - 1))));
   resize = () => resizeYard(this, this.strokes, this.abort, () => this.placeCourse());
 
   private placeCourse() {
@@ -210,7 +208,7 @@ class Yard extends Phaser.Scene {
     this.finished = true;
     this.audio.fx(this.selection.isFinal ? "finale" : "pickup");
     this.fx.smash(this.car.x, this.car.y, "★");
-    this.selection.pickup(this.zone, this.car, this.strokes, this.target.cleared, this.note);
+    this.selection.pickup(this.zone, this.car, Math.max(1, this.strokes), this.target.cleared, this.note);
   }
 
   restart = () => {

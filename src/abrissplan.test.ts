@@ -1,0 +1,26 @@
+import { expect, test } from "vitest";
+import { anlauf } from "./anfahrten";
+import courses from "./bahnen.json" with { type: "json" };
+import { reihe, schneise, sperre } from "./abrissplan";
+
+const ids = Object.keys(courses);
+
+test("every course offers one row of six in a straight line", () => {
+  for (const id of ids) {
+    const p = reihe(anlauf(id, 180));
+    expect(p, id).toHaveLength(6);
+    const dx = p[1].x - p[0].x,
+      dy = p[1].y - p[0].y;
+    expect(Math.hypot(dx, dy), id).toBeCloseTo(9);
+    expect((p[5].x - p[0].x) * dy - (p[5].y - p[0].y) * dx, id).toBeCloseTo(0);
+  }
+});
+
+test("desert and city block the first leg, jungle and ice overgrow it", () => {
+  for (const id of ids) {
+    const bahn = anlauf(id, 180),
+      hart = bahn.biom === "wueste" || bahn.biom === "stadt";
+    expect(sperre(bahn), id).toHaveLength(hart ? 6 : 0);
+    expect(schneise(bahn).length > 10, id).toBe(!hart);
+  }
+});

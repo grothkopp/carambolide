@@ -155,7 +155,8 @@ for (const offset of [-1, 1]) {
       const end = await pose(page);
       expect(await banks()).toBeGreaterThanOrEqual(2);
       expect(Math.hypot(end.x - exit.x, end.y - exit.y)).toBeLessThan(33);
-      await expect(page.locator("#strokes")).toHaveText("1");
+      const frei = await page.locator("#shot-note", { hasText: "KAPUTT!" }).count();
+      await expect(page.locator("#strokes")).toHaveText(String(1 - frei));
     },
   );
 }

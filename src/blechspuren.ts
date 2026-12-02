@@ -1,5 +1,14 @@
 import { Kleinteile } from "./kleinteile";
-import { yardKleinteile, type SmallProp } from "./kleinteileplan";
+import { yardKleinteile } from "./kleinteileplan";
+import { Kaputtreihe } from "./kaputtreihe";
+import { Dickicht } from "./dickicht";
+import { sperre } from "./abrissplan";
+import { streugut } from "./kursrand";
+import type { Anlauf } from "./anfahrten";
+import { Blechteile } from "./blechteile";
+import { Kleintiere } from "./kleintiere";
+import { schaden, schadenHit, schadenReset } from "./wagenschaden";
+import { MAX_SPEED } from "./zugpfeil";
 import type { Course } from "./hofplan";
 import type Phaser from "phaser";
 import type { Model } from "./comic-renderer";
@@ -25,9 +34,17 @@ export class Blechspuren {
   private drop?: Phaser.Tweens.Tween;
   readonly car: ReliefSprite;
   readonly small: Kleinteile;
-  private readonly impactSound: () => void;
-  constructor(car: ReliefSprite, impactSound: () => void) {
+  readonly reihe: Kaputtreihe;
+  readonly dickicht: Dickicht;
+  readonly teile: Blechteile;
+  readonly tiere: Kleintiere;
+  private readonly impactSound: (weich?: boolean) => void;
+  constructor(car: ReliefSprite, impactSound: (weich?: boolean) => void) {
     this.small = new Kleinteile(car.scene);
+    this.reihe = new Kaputtreihe(car.scene);
+    this.dickicht = new Dickicht(car.scene);
+    this.teile = new Blechteile(car.scene);
+    this.tiere = new Kleintiere(car.scene, car);
     this.impactSound = impactSound;
     this.car = car;
     const scene = car.scene;
@@ -37,9 +54,14 @@ export class Blechspuren {
     scene.events.on("prerender", this.face, this);
     scene.events.once("shutdown", () => scene.events.off("prerender", this.face, this));
   }
-  reset(height: number, course: Course, extra: SmallProp[] = []) {
+  reset(height: number, course: Course, bahn: Anlauf) {
     const baseline = 0.6 * height;
-    this.small.place([...yardKleinteile(height, course), ...extra]);
+    this.small.place([...yardKleinteile(height, course), ...streugut(bahn), ...sperre(bahn)]);
+    this.reihe.place(bahn);
+    this.dickicht.place(bahn);
+    this.teile.reset();
+    this.tiere.place(bahn);
+    schadenReset();
     this.stage = 0;
     this.drop?.stop();
     this.snapped = false;
@@ -51,7 +73,7 @@ export class Blechspuren {
     this.bar.setVisible(true);
   }
   cross(x: number, y: number, speed: number) {
-    if (this.car.altitude < 2 && this.small.cross(x, y, this.car.x, this.car.y, speed)) this.impactSound();
+    if (this.car.altitude < 2) this.wreck(x, y, speed);
     if (this.snapped || !this.bush.visible || this.car.altitude > 2) return;
     const dx = this.car.x - x,
       dy = this.car.y - y,
@@ -64,7 +86,23 @@ export class Blechspuren {
     this.snapped = true;
     this.bush.setFrame(129);
   }
+  private wreck(x: number, y: number, speed: number) {
+    const { x: toX, y: toY } = this.car;
+    for (let n = this.small.cross(x, y, toX, toY, speed); n > 0; n--) {
+      this.impactSound();
+      this.dent(0.1);
+    }
+    for (let n = this.reihe.cross(x, y, toX, toY, speed); n > 0; n--) this.impactSound(this.reihe.weich);
+    if (this.dickicht.cross(x, y, toX, toY)) this.impactSound(true);
+  }
+  get beulen() {
+    return schaden.stufe;
+  }
+  dent(strength: number) {
+    this.teile.drop(schadenHit(strength), this.car);
+  }
   impact(normalSpeed: number) {
+    this.dent(normalSpeed / MAX_SPEED);
     if (normalSpeed < 120 || this.stage >= 2) return;
     if (++this.stage === 1) return;
     const car = this.car,
@@ -88,6 +126,7 @@ export class Blechspuren {
   }
   private face = () => {
     const car = this.car;
+    this.teile.smoke(car);
     if (this.bar.visible && this.bar.alpha) {
       this.bar.setPosition(
         car.x + 10 * Math.cos(car.rotation),

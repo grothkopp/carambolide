@@ -1,6 +1,8 @@
 import { setText } from "./sprache";
 import { MAX_SPEED } from "./zugpfeil";
 import { caromHit } from "./carambolage";
+import { abrissHit, abrissLaunch } from "./abriss";
+import { showKaputt } from "./abriss-anzeige";
 import type { travel } from "./fahrweg";
 import type { Course, Fixture } from "./hofplan";
 import type { Holztransport } from "./holztransport";
@@ -34,6 +36,7 @@ export type YardParts = {
   city: Stadthof;
   job: HTMLElement;
   note: HTMLElement;
+  refund: () => void;
 };
 
 export function busyMechanisms(p: YardParts) {
@@ -52,9 +55,31 @@ export function placeMechanisms(p: YardParts, course: Course, objects: Fixture[]
   ];
   setText(p.note, hints.find(Boolean) ?? "");
   setText(p.job, "X abräumen für ★.");
+  abrissLaunch();
+  showKaputt(0);
+}
+
+function wrecked(p: YardParts) {
+  const hit = abrissHit();
+  showKaputt(hit.stufe);
+  p.audio.fx("carom", hit.stufe + 1);
+  if (hit.kaputt) {
+    p.refund();
+    p.audio.fx("kaputt");
+    p.view.kick(0, 1, 0.9);
+    setText(p.note, "KAPUTT! Der Schnipper geht aufs Haus.");
+  }
+  return hit;
+}
+
+export function bam(p: YardParts, weich = false) {
+  const hit = wrecked(p);
+  p.audio.hit(weich ? "kies" : "blech", weich ? 0.5 : 0.78);
+  p.fx.smash(p.car.x, p.car.y, hit.wort, hit.kaputt ? 1.7 : 1);
 }
 
 export function triggerTarget(p: YardParts) {
+  wrecked(p);
   p.audio.hit("blech", 0.78);
   p.audio.fx("target");
   setText(p.job, "X geräumt.");
@@ -108,5 +133,8 @@ export function handleStep(p: YardParts, next: ReturnType<typeof travel>) {
     p.fx.chain(p.car.x, p.car.y);
     p.view.kick(1, 0, 0.85);
   }
-  if (next.event === "solid") p.audio.hit("blech", 0.38 + (0.4 * next.speed) / MAX_SPEED);
+  if (next.event === "solid") {
+    p.audio.hit("blech", 0.38 + (0.4 * next.speed) / MAX_SPEED);
+    p.wear.dent(0.45);
+  }
 }

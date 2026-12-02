@@ -58,10 +58,10 @@ export class Kleinteile {
 
   cross(x: number, y: number, toX: number, toY: number, speed: number) {
     const distance = Math.hypot(toX - x, toY - y);
-    if (!distance) return false;
+    if (!distance) return 0;
     const dx = (toX - x) / distance,
       dy = (toY - y) / distance;
-    let hit = false;
+    let hit = 0;
     for (const [prop, image] of this.whole) {
       const px = prop.x - x,
         py = prop.y - y;
@@ -91,7 +91,7 @@ export class Kleinteile {
           lift: kick * (5 + 6 * i),
         });
       }
-      hit = true;
+      hit++;
     }
     return hit;
   }

@@ -1,0 +1,168 @@
+import type Phaser from "phaser";
+import { LACKE, lackId } from "./lackiererei";
+import { schaden } from "./wagenschaden";
+
+type Stift = CanvasRenderingContext2D;
+type Wagen = { x: number; y: number; rotation: number; altitude: number };
+const TINTE = "#292331",
+  FELD = 48;
+
+function platte(g: Stift, farbe: string, ecken: number[][]) {
+  g.fillStyle = farbe;
+  g.beginPath();
+  for (const [x, y] of ecken) g.lineTo(x, y);
+  g.closePath();
+  g.fill();
+  g.stroke();
+}
+
+function tuer(g: Stift, lack: string) {
+  platte(g, lack, [
+    [-13, -7],
+    [12, -8],
+    [14, 7],
+    [-12, 8],
+  ]);
+  platte(g, "#33485c", [
+    [-9, -5],
+    [8, -5.6],
+    [9, 0],
+    [-9, 0.5],
+  ]);
+  platte(g, "#d8d2c0", [
+    [5, 3],
+    [10, 3],
+    [10, 5],
+    [5, 5],
+  ]);
+}
+
+const teile = [
+  (g: Stift) => {
+    for (const [r, farbe] of [
+      [7, "#b9bcc4"],
+      [4.4, "#7f8591"],
+      [1.6, "#d9dce2"],
+    ] as const) {
+      g.fillStyle = farbe;
+      g.beginPath();
+      g.ellipse(0, 0, r, r * 0.78, 0, 0, 7);
+      g.fill();
+      g.stroke();
+    }
+  },
+  tuer,
+  (g: Stift) => {
+    platte(g, "#8b8f99", [
+      [-15, -2.2],
+      [12, -2.2],
+      [12, 2.2],
+      [-15, 2.2],
+    ]);
+    platte(g, "#a8553c", [
+      [12, -3.2],
+      [17, -3.2],
+      [17, 3.2],
+      [12, 3.2],
+    ]);
+  },
+  tuer,
+  (g: Stift, lack: string) => {
+    platte(g, lack, [
+      [-15, -9],
+      [13, -8],
+      [16, 6],
+      [-13, 9],
+    ]);
+    g.beginPath();
+    for (const [x, y] of [
+      [-10, 3],
+      [-3, -4],
+      [2, 3],
+      [9, -3],
+    ])
+      g.lineTo(x, y);
+    g.stroke();
+  },
+];
+
+function textur(scene: Phaser.Scene) {
+  const key = "blechteile-" + lackId();
+  if (scene.textures.exists(key)) return key;
+  const lack = LACKE.find((l) => l.id === lackId())!.farbe.replace("#18d8c6", "#16b3a5");
+  const flaeche = scene.textures.createCanvas(key, FELD * teile.length, FELD)!,
+    g = flaeche.context;
+  g.strokeStyle = TINTE;
+  g.lineWidth = 1.6;
+  g.lineJoin = "round";
+  for (const [i, male] of teile.entries()) {
+    g.setTransform(1, 0, 0, 0.82, FELD * (i + 0.5), FELD / 2);
+    male(g, lack);
+    flaeche.add(i, 0, FELD * i, 0, FELD, FELD);
+  }
+  flaeche.refresh();
+  return key;
+}
+
+export class Blechteile {
+  readonly liegen: Phaser.GameObjects.Image[] = [];
+  private readonly rauch: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly scene: Phaser.Scene;
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+    const qualm = scene.textures.createCanvas("qualm", 12, 12)!;
+    qualm.context.fillStyle = "#4a4450";
+    qualm.context.arc(6, 6, 6, 0, 7);
+    qualm.context.fill();
+    qualm.refresh();
+    this.rauch = scene.add
+      .particles(0, 0, "qualm", {
+        emitting: false,
+        frequency: 190,
+        lifespan: { min: 700, max: 1100 },
+        speedY: { min: -30, max: -16 },
+        speedX: { min: -5, max: 9 },
+        scale: { start: 0.2, end: 0.8 },
+        alpha: { start: 0.5, end: 0 },
+      })
+      .setDepth(3.3);
+  }
+
+  reset() {
+    this.scene.tweens.killTweensOf(this.liegen);
+    for (const teil of this.liegen) teil.destroy();
+    this.liegen.length = 0;
+    this.rauch.killAll();
+    this.rauch.emitting = false;
+  }
+
+  drop(stufe: number, car: Wagen) {
+    if (stufe < 2) return;
+    const seite = stufe % 2 ? 1 : -1,
+      dx = Math.cos(car.rotation),
+      dy = Math.sin(car.rotation);
+    const teil = this.scene.add
+      .image(car.x, car.y, textur(this.scene), stufe - 2)
+      .setScale(0.38)
+      .setDepth(2.7)
+      .setFlipY(seite < 0);
+    this.liegen.push(teil);
+    this.scene.tweens.add({
+      targets: teil,
+      x: car.x - dx * 9 - dy * seite * 15,
+      y: car.y - dy * 9 + dx * seite * 15,
+      angle: (car.rotation * 180) / Math.PI + seite * (60 + 25 * stufe),
+      duration: 460,
+      ease: "Cubic.Out",
+    });
+  }
+
+  smoke(car: Wagen) {
+    this.rauch.emitting = schaden.stufe >= 5;
+    if (!this.rauch.emitting) return;
+    this.rauch.setPosition(
+      car.x + 11 * Math.cos(car.rotation),
+      car.y + 11 * Math.sin(car.rotation) - car.altitude - 7,
+    );
+  }
+}

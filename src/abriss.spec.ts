@@ -1,0 +1,70 @@
+import { expect, test, type Page } from "./deutscher-spieltest";
+import { anlauf } from "./anfahrten";
+import { reihe } from "./abrissplan";
+import { collectErrors, touchShot } from "./spieltest";
+
+const yard = "window.game.scene.getScenes(true)[0]";
+test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
+
+async function open(page: Page, id: string) {
+  await page.goto("/examples/restwert/?bahn=" + id);
+  await page.waitForFunction(
+    "((s) => s?.view?.height > 0 && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
+  );
+  return page.evaluate<number>(`${yard}.ground.height`);
+}
+
+test("Sechs Dinge in einem Schnipper buchstabieren KAPUTT und geben den Schnipper zurück", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const height = await open(page, "hof");
+  const bahn = anlauf("hof", height);
+  const flick = await touchShot(page);
+  const [tee, bend] = bahn.punkte;
+  await flick(tee.x + 0.55 * (bend.x - tee.x), tee.y + 0.55 * (bend.y - tee.y));
+  await expect(page.locator("#strokes")).toHaveText("1");
+  await expect(page.locator("#kaputt")).toHaveAttribute("data-stufe", "2");
+  await expect(page.locator("#kaputt i.an")).toHaveCount(2);
+
+  const pfosten = reihe(bahn),
+    dx = (pfosten[5].x - pfosten[0].x) / 45,
+    dy = (pfosten[5].y - pfosten[0].y) / 45;
+  expect(await page.evaluate(`${yard}.wear.reihe.heil`)).toBe(6);
+  await page.evaluate(
+    `${yard}.car.setPosition(${pfosten[0].x - 28 * dx},${pfosten[0].y - 28 * dy}); ${yard}.view.shotStopped(); void 0`,
+  );
+  await page.waitForTimeout(900);
+  await flick(pfosten[5].x + 40 * dx, pfosten[5].y + 40 * dy);
+  expect(await page.evaluate(`${yard}.wear.reihe.heil`)).toBe(0);
+  await expect(page.locator("#kaputt")).toHaveAttribute("data-stufe", "6");
+  await expect(page.locator("#shot-note")).toHaveText("KAPUTT! Der Schnipper geht aufs Haus.");
+  await expect(page.locator("#strokes")).toHaveText("1");
+
+  await flick(pfosten[5].x + 44 * dx, pfosten[5].y + 44 * dy);
+  await expect(page.locator("#kaputt")).toHaveAttribute("data-stufe", "0");
+  await expect(page.locator("#strokes")).toHaveText("2");
+  expect(errors).toEqual([]);
+});
+
+for (const id of ["stauholz", "raeumhof"])
+  test(`${id}: Der Wagen fräst eine bleibende Schneise in die zugewachsene Bahn`, async ({ page }) => {
+    const errors = collectErrors(page);
+    const height = await open(page, id);
+    const [tee, bend] = anlauf(id, height).punkte;
+    const dicht = () => page.evaluate<number>(`${yard}.wear.dickicht.dicht`);
+    const voll = await dicht();
+    expect(voll).toBeGreaterThan(60);
+    const flick = await touchShot(page);
+    const weit = 110 / Math.hypot(bend.x - tee.x, bend.y - tee.y);
+    await flick(tee.x + weit * (bend.x - tee.x), tee.y + weit * (bend.y - tee.y));
+    const gelichtet = await dicht();
+    expect(gelichtet).toBeLessThan(voll - 12);
+    await expect(page.locator("#kaputt")).not.toHaveAttribute("data-stufe", "0");
+    await page.evaluate(`${yard}.car.setPosition(${tee.x},${tee.y}); void 0`);
+    await flick(tee.x + weit * (bend.x - tee.x), tee.y + weit * (bend.y - tee.y));
+    expect(await dicht()).toBe(gelichtet);
+    await page.evaluate(`${yard}.restart(); void 0`);
+    expect(await dicht()).toBe(voll);
+    expect(errors).toEqual([]);
+  });

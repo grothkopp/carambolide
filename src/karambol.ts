@@ -2,6 +2,8 @@ import type Phaser from "phaser";
 import type { Anlauf } from "./anfahrten";
 import { drawCarHeadlights } from "./stadthof-bild";
 import { caromCall, caromCourse, caromLaunch, caromWord } from "./carambolage";
+import { abrissLaunch } from "./abriss";
+import { showKaputt } from "./abriss-anzeige";
 import { drawCue, drawGrabRing } from "./zughinweis";
 import { fmt } from "./sprache";
 
@@ -157,6 +159,8 @@ export class Karambol {
 
   launch(car: Pose, power: number) {
     caromLaunch();
+    abrissLaunch();
+    showKaputt(0);
     if (power < 0.5) return;
     const dx = Math.cos(car.rotation),
       dy = Math.sin(car.rotation);
@@ -183,9 +187,9 @@ export class Karambol {
     }
   }
 
-  smash(x: number, y: number, label = "CRUNCH!") {
-    this.ring([x, y], 7, 44, 260, PALETTE[this.biom][0]);
-    this.pop(x, y, label, label.includes("★") ? "#ffcf61" : "#fff1cf");
+  smash(x: number, y: number, label = "CRUNCH!", size = 1) {
+    this.ring([x, y], size > 1 ? 14 : 7, 44 * size, 260, PALETTE[this.biom][0]);
+    this.pop(x, y, label, size > 1 || label.includes("★") ? "#ffcf61" : "#fff1cf", size);
   }
 
   hazard(x: number, y: number, water: boolean, traffic: boolean) {

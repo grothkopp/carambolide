@@ -5,13 +5,23 @@ attribute vec3 position, normal, pigment;
 uniform vec2 viewport, heading;
 uniform vec3 origin, lack;
 uniform vec4 hinge;
-uniform float size, stretch, pass, insetX;
+uniform float size, stretch, pass, insetX, schaden;
 varying highp vec3 shadowCoord;
 varying highp vec2 groundUV;
 varying mediump vec3 colour;
 varying mediump float diffuse;
 void main(){
-  vec3 p=position*(size/128.);
+  vec3 q=position;
+  float h1=0., h2=0.;
+  if(schaden>0.){
+    vec3 cell=floor(position/52.);
+    h1=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
+    h2=fract(sin(dot(cell,vec3(39.346,11.135,83.155)))*24634.6345);
+    q.xy+=(vec2(h1,h2)-.5)*58.*schaden/6.;
+    q.z-=h2*44.*schaden/6.*step(60.,position.z);
+    if(schaden>3.5 && position.x<-140.){q.x+=(-140.-position.x)*.62;q.z*=.74+.14*h1;}
+  }
+  vec3 p=q*(size/128.);
   p.x*=stretch;
   mat2 pitch=mat2(hinge.z,-hinge.w,hinge.w,hinge.z);
   p.xz=hinge.xy+pitch*(p.xz-hinge.xy);
@@ -31,6 +41,11 @@ void main(){
   diffuse=dot(n,normalize(vec3(-.86,-.64,1.)));
   colour=pigment;
   if(lack.r>=0. && pigment.g>pigment.r*2.5 && pigment.b>pigment.r*2.5)colour=lack*min(1.,pigment.g/.847);
+  if(schaden>0.){
+    colour*=1.-.6*schaden/6.*step(.5,h1);
+    bool tuer=abs(position.y)>112. && position.x>-150. && position.x<80. && position.z>50. && position.z<165.;
+    if(tuer && (schaden>4.5 || (schaden>2.5 && position.y>0.)))colour=vec3(.11,.09,.13);
+  }
 }`;
 export const fragment = `
 precision highp float;

@@ -3,7 +3,7 @@ import type { Blechspuren } from "./blechspuren";
 import { fieldHeight } from "./bildraum";
 import { anlauf } from "./anfahrten";
 import { anfahrtsbild } from "./anfahrtsbild";
-import { kursrand, wandKoerper, streugut } from "./kursrand";
+import { kursrand, wandKoerper } from "./kursrand";
 import { fixtures } from "./hofplan";
 
 export function abschlag(selection: Bahnwahl, wear: Blechspuren) {
@@ -13,7 +13,7 @@ export function abschlag(selection: Bahnwahl, wear: Blechspuren) {
   const bahn = anlauf(selection.courseId, height);
   const walls = kursrand(bahn, height, height * 0.6 + selection.course.park[1]);
   anfahrtsbild(scene, selection.courseId, height, bahn, walls);
-  wear.reset(height, selection.course, streugut(bahn));
+  wear.reset(height, selection.course, bahn);
   const [tee, next] = bahn.punkte;
   car.setPosition(tee.x, tee.y).setRotation(Math.atan2(next.y - tee.y, next.x - tee.x));
   return { bahn, objects: [...fixtures(height, selection.course), ...walls.map(wandKoerper)] };

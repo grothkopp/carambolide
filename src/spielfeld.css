@@ -109,6 +109,24 @@ summary:focus-visible {
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
+#kaputt {
+  display: flex;
+  gap: 1px;
+  margin-top: 1px;
+  font-size: 8px;
+  letter-spacing: 0;
+}
+#kaputt i {
+  font-style: normal;
+  opacity: 0.26;
+  transition: opacity 0.12s;
+}
+#kaputt i.an {
+  opacity: 1;
+}
+#kaputt[data-stufe="6"] {
+  color: #b3261e;
+}
 .bahnname {
   display: grid;
   align-content: center;

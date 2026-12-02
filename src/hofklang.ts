@@ -12,6 +12,11 @@ export function loadSounds(scene: Phaser.Scene) {
   for (const [key, url] of Object.entries(sounds)) scene.load.audio(key, url);
 }
 
+const FANFARE = {
+  finale: { form: "triangle", noten: [523, 659, 784, 1046], takt: 0.11, laut: 0.1 },
+  kaputt: { form: "square", noten: [392, 523, 659, 784, 1046, 1318], takt: 0.06, laut: 0.05 },
+} as const;
+
 export class YardAudio {
   private muted = false;
   private readonly scene: Phaser.Scene;
@@ -56,7 +61,7 @@ export class YardAudio {
   }
 
   fx(
-    kind: "target" | "jump" | "splash" | "pit" | "chain" | "pickup" | "horn" | "finale" | "carom",
+    kind: "target" | "jump" | "splash" | "pit" | "chain" | "pickup" | "horn" | "finale" | "carom" | "kaputt",
     step = 0,
   ) {
     if (this.muted || (kind === "carom" && step < 2)) return;
@@ -98,9 +103,10 @@ export class YardAudio {
     else if (kind === "chain") {
       tone("sawtooth", [125, 68], [0, 0.28], 0.09);
       tone("triangle", [260, 160], [0.06, 0.2], 0.08);
-    } else if (kind === "finale") {
-      const notes = [523, 659, 784, 1046];
-      notes.forEach((f, i) => tone("triangle", [f, f * 1.01], [i * 0.11, i === 3 ? 0.42 : 0.14], 0.1));
+    } else if (kind in FANFARE) {
+      const { form, noten, takt, laut } = FANFARE[kind as keyof typeof FANFARE];
+      for (const [i, f] of noten.entries())
+        tone(form, [f, f * 1.01], [i * takt, takt * (i < noten.length - 1 ? 1.3 : 3.8)], laut);
     } else if (kind === "pickup") {
       for (const d of [0, 0.16]) {
         tone("sawtooth", [370, 366], [d, 0.11], 0.05);
