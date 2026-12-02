@@ -19,7 +19,7 @@ export function showCaromRecord(panel: HTMLElement, id: CourseId) {
   const best = caromBest(id);
   panel.querySelector(".carambolage-rekord")!.textContent =
     best < 2
-      ? fmt("◇ Carambolage: {n} Banden in einem Schnipper", "◇ Carom: {n} banks in one flick", {
+      ? fmt("◇ Carambolage ab {n} Banden", "◇ Carom from {n} banks", {
           n: BADGE_AT,
         })
       : fmt("{mark} Beste Carambolage ×{best}", "{mark} Best carom ×{best}", { mark: mark(best), best });

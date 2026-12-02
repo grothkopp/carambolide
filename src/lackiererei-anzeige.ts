@@ -8,24 +8,28 @@ const bild = new Image();
 bild.src = wagen;
 const FRAME = 6;
 
+// The previews are images: the page keeps the game's canvas as its only one.
 function vorschau(lack: Lack) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 96;
+  const img = document.createElement("img");
+  img.alt = "";
   const zeichne = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
     const g = canvas.getContext("2d", { willReadFrequently: true })!,
       spalten = Math.floor(bild.width / 96);
     g.drawImage(bild, (FRAME % spalten) * 96, Math.floor(FRAME / spalten) * 96, 96, 96, 0, 0, 96, 96);
-    if (lack.id === "hof") return;
-    umlackieren(
-      g,
-      96,
-      96,
-      [1, 3, 5].map((i) => parseInt(lack.farbe.slice(i, i + 2), 16) / 255),
-    );
+    if (lack.id !== "hof")
+      umlackieren(
+        g,
+        96,
+        96,
+        [1, 3, 5].map((i) => parseInt(lack.farbe.slice(i, i + 2), 16) / 255),
+      );
+    img.src = canvas.toDataURL();
   };
   if (bild.complete && bild.width) zeichne();
   else bild.addEventListener("load", zeichne, { once: true });
-  return canvas;
+  return img;
 }
 
 function bedarf(lack: Lack) {
@@ -53,11 +57,13 @@ export function showPaints(board: HTMLElement, sterne: number) {
     knopf.setAttribute("aria-label", offen ? fmt(lack.de, lack.en, {}) : bedarf(lack));
     knopf.append(vorschau(lack));
     knopf.addEventListener("click", () => {
-      if (lackWaehlen(lack.id, sterne, tricks)) showPaints(board, sterne);
+      if (lack.id === lackId()) box.classList.toggle("offen");
+      else if (lackWaehlen(lack.id, sterne, tricks)) showPaints(board, sterne);
       else name.textContent = bedarf(lack);
     });
     return knopf;
   });
+  box.classList.remove("offen");
   box.querySelector(".lacke")!.replaceChildren(...knoepfe);
   const aktuell = LACKE.find((lack) => lack.id === lackId())!;
   name.textContent = fmt("Lack: {name}", "Paint: {name}", { name: fmt(aktuell.de, aktuell.en, {}) });

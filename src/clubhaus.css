@@ -333,8 +333,7 @@
 #lackiererei {
   display: grid;
   gap: 4px;
-  margin-top: 8px;
-  padding-top: 6px;
+  padding: 6px 0;
   border-top: 1px solid #665767;
 }
 .lackname {
@@ -356,7 +355,7 @@
   background: #241f2b;
   cursor: pointer;
 }
-.lack canvas {
+.lack img {
   display: block;
   width: 100%;
   height: 100%;
@@ -461,14 +460,64 @@
     padding-right: 78px;
   }
   .kartendaten {
-    padding: 10px 12px;
+    padding: 7px 12px;
   }
   .auftragstext {
-    margin: 6px 0;
+    margin: 3px 0;
+  }
+  .carambolage-rekord {
+    margin-top: 0;
+  }
+  .clubstarts {
+    margin-top: 3px;
   }
   .sterne {
     gap: 0;
     padding: 4px 0;
+  }
+  .wertung {
+    position: relative;
+    border-top: 1px solid #665767;
+  }
+  .wertung .sterne {
+    border-top: 0;
+  }
+  #lackiererei {
+    position: absolute;
+    top: 3px;
+    right: 0;
+    justify-items: end;
+    padding: 0;
+    border: 0;
+  }
+  .lackname,
+  .lack[aria-checked="false"] {
+    display: none;
+  }
+  .lacke {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+  .lack {
+    width: 30px;
+    height: 30px;
+  }
+  #lackiererei.offen .lack {
+    width: 34px;
+    height: 34px;
+  }
+  #lackiererei.offen {
+    z-index: 2;
+    top: -4px;
+    right: -6px;
+    padding: 6px;
+    border: 2px solid #ffca60;
+    background: #302b37;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 50%);
+  }
+  #lackiererei.offen .lackname,
+  #lackiererei.offen .lack[aria-checked="false"] {
+    display: block;
   }
 }
 @media (max-width: 360px) and (orientation: portrait) {
