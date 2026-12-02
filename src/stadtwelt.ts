@@ -65,7 +65,7 @@ function zeichneFenster(g: Stift, b: Haus, topY: number) {
   }
 }
 
-function zeichneHaus(g: Stift, b: Haus) {
+export function zeichneHaus(g: Stift, b: Haus) {
   const s = STILE[b.stil];
   const left = b.x - b.w / 2,
     front = b.y + b.d / 2;

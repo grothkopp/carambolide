@@ -8,6 +8,7 @@ import { fernStrasse } from "./anfahrtsbild-marken";
 import { requisitenbild } from "./anfahrtsbild-requisiten";
 import { wandbild, type Wand } from "./anfahrtsbild-wand";
 import { dschungelWelt, eisWelt } from "./naturwelt";
+import { hofkulisse } from "./hofkulisse";
 import { fernKorridor, korridorFuer } from "./stadtkorridor";
 import { stadtWelt } from "./stadtwelt";
 import { wuestenWelt } from "./wuestenwelt";
@@ -80,11 +81,15 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   else if (bahn.biom === "eis") eisWelt(boden.texture.context, r, info, z);
   boden.texture.refresh();
   const mauer = landschaft(scene, r, "anlauf-waende", 2.7);
-  wandbild(mauer.texture.context, waende, bahn.biom, korridor);
+  wandbild(mauer.texture.context, waende, { ...info, biom: bahn.biom });
   mauer.texture.refresh();
+  // Between the ground and the live models, so a shed in the yard still stands in front of it.
+  const kulisse = landschaft(scene, { x: -80, y: -112, w: 480, h: height + 162 }, "hof-kulisse", 2.4);
+  hofkulisse(kulisse.texture.context, { ...info, biom: bahn.biom });
+  kulisse.texture.refresh();
   function abbauen() {
     scene.events.off("shutdown", abbauen);
-    for (const obj of [boden, mauer]) {
+    for (const obj of [boden, mauer, kulisse]) {
       obj.image.destroy();
       scene.textures.remove(obj.texture.key);
     }

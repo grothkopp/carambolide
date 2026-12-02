@@ -43,7 +43,7 @@ export function baumFrei(
   return liste.every((o) => Math.hypot(o.x - x, o.y - y) > (o.r + radius) * 0.62);
 }
 
-function zeichneKrone(g: Stift, b: Baum) {
+export function zeichneKrone(g: Stift, b: Baum) {
   const k = KRONEN[b.farb];
   let s = b.seed;
   const rand = () => {
@@ -100,7 +100,7 @@ function zeichneKrone(g: Stift, b: Baum) {
   g.restore();
 }
 
-function farnBueschel(g: Stift, fx: number, fy: number, z: Zufall) {
+export function farnBueschel(g: Stift, fx: number, fy: number, z: Zufall) {
   g.fillStyle = z() < 0.5 ? "#3d6b34" : "#619442";
   for (let l = 0; l < 3; l++) {
     const ang = z() * Math.PI * 2;
@@ -159,7 +159,7 @@ export function dschungelWelt(
   for (const b of baeume) zeichneKrone(g, b);
 }
 
-function eisGrat(g: Stift, x: number, y: number, w: number, h: number) {
+export function eisGrat(g: Stift, x: number, y: number, w: number, h: number) {
   g.save();
   g.fillStyle = "rgba(62, 102, 128, 0.22)";
   g.beginPath();

@@ -15,7 +15,7 @@ export function einfahrtPunkt(punkte: Punkt[], dist: number): Punkt {
   return { x: a.x + (dx / len) * dist, y: a.y + (dy / len) * dist };
 }
 
-function segAbstand(p: Punkt, a: Punkt, b: Punkt) {
+export function segAbstand(p: Punkt, a: Punkt, b: Punkt) {
   const dx = b.x - a.x,
     dy = b.y - a.y;
   const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));

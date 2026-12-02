@@ -1,29 +1,12 @@
-import type { Anlauf, Punkt } from "./anfahrten";
-import { kreuztWand, startTor, type Korridor } from "./stadtkorridor";
+import type { Anlauf } from "./anfahrten";
+import { stueckbild } from "./bandenbild";
+import { bandenplan, type Gelaende, type Wand } from "./bandenplan";
+import { flaeche, strich, type Ecke, type Stift } from "./bandenstift";
+import { startTor } from "./stadtkorridor";
 
-export type Wand = { von: Punkt; bis: Punkt; torfluegel?: true; starttor?: true };
+export type { Wand };
 type Block = { x: number; y: number; a: number; laenge: number; nr: number };
 type Biom = Anlauf["biom"];
-type Ecke = [number, number];
-type Stift = CanvasRenderingContext2D;
-
-function flaeche(g: Stift, farbe: string, ecken: Ecke[]) {
-  g.fillStyle = farbe;
-  g.beginPath();
-  g.moveTo(...ecken[0]);
-  for (const e of ecken.slice(1)) g.lineTo(...e);
-  g.closePath();
-  g.fill();
-}
-
-function strich(g: Stift, farbe: string, breite: number, a: Ecke, b: Ecke) {
-  g.strokeStyle = farbe;
-  g.lineWidth = breite;
-  g.beginPath();
-  g.moveTo(...a);
-  g.lineTo(...b);
-  g.stroke();
-}
 
 const material = {
   wueste: {
@@ -34,7 +17,6 @@ const material = {
     innen: "#564239",
     breit: 2,
     hoch: 2.4,
-    laenge: 18,
   },
   dschungel: {
     fuss: "#514c34",
@@ -44,7 +26,6 @@ const material = {
     innen: "#534534",
     breit: 2.3,
     hoch: 3,
-    laenge: 20,
   },
   eis: {
     fuss: "#769fae",
@@ -54,7 +35,6 @@ const material = {
     innen: "#80afbd",
     breit: 3.1,
     hoch: 3.8,
-    laenge: 13,
   },
   stadt: {
     fuss: "#191c2b",
@@ -64,7 +44,6 @@ const material = {
     innen: "#25293c",
     breit: 2.4,
     hoch: 3.3,
-    laenge: 15,
   },
 };
 
@@ -205,37 +184,11 @@ function schranke(g: Stift, b: Block) {
   g.restore();
 }
 
-export function wandbild(g: Stift, waende: Wand[], biom: Biom, korridor?: Korridor) {
-  const bloecke: Block[] = [];
-  const startTore: Wand[] = [];
-  for (const w of waende) {
-    const { von, bis, torfluegel, starttor } = w;
-    if (torfluegel) continue;
-    if (starttor) {
-      startTore.push(w);
-      continue;
-    }
-    const dx = bis.x - von.x,
-      dy = bis.y - von.y,
-      l = Math.hypot(dx, dy);
-    if (!l) continue;
-    const anzahl = Math.ceil(l / material[biom].laenge),
-      a = Math.atan2(dy, dx);
-    for (let i = 0; i < anzahl; i++)
-      bloecke.push({
-        x: von.x + (dx * i) / anzahl,
-        y: von.y + (dy * i) / anzahl,
-        a,
-        laenge: l / anzahl,
-        nr: i,
-      });
+export function wandbild(g: Stift, waende: Wand[], info: Gelaende) {
+  for (const st of bandenplan(waende, info)) {
+    if (st.art === "schranke") schranke(g, st);
+    else if (st.art === "block") zeichnetBlock(g, st, info.biom);
+    else stueckbild(g, st, info.biom);
   }
-  bloecke.sort((a, b) => a.y + 0.5 * a.laenge * Math.sin(a.a) - b.y - 0.5 * b.laenge * Math.sin(b.a));
-  for (const b of bloecke) {
-    const mx = b.x + 0.5 * b.laenge * Math.cos(b.a),
-      my = b.y + 0.5 * b.laenge * Math.sin(b.a);
-    if (kreuztWand(korridor, mx, my)) schranke(g, b);
-    else zeichnetBlock(g, b, biom);
-  }
-  for (const w of startTore) startTor(g, w.von, w.bis);
+  for (const w of waende) if (w.starttor) startTor(g, w.von, w.bis);
 }
