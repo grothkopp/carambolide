@@ -53,6 +53,10 @@ const leitmotiv: Record<string, Modell[]> = {
   pressruecken: ["iceBank", "windSock", "icePlow"],
   eisbrecher: ["breakerBow", "harbourLamp", "quayBollards"],
   hinterhof: ["brickWorks", "waterTower", "citySkip"],
+  lieferfenster: ["brickWorks", "citySkip", "blueDrum"],
+  wagenschuppen: ["brickWorks", "workbench", "slatBox"],
+  flachwagen: ["waterTower", "brickWorks", "citySkip"],
+  hochbahn: ["brickWorks", "waterTower", "blueDrum"],
 };
 const bestand: Record<Anlauf["biom"], Modell[]> = {
   wueste: ["bluff", "rocks", "dornbusch", "rocks", "dornbusch"],

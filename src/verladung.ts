@@ -23,6 +23,7 @@ export class Verladung {
     this.latch.place(this.ramp && fixtures.find((o) => o.mesh === "bus"), this.ramp, course.wreck, height);
     this.reset(car);
     if (!this.ramp) return "";
+    if (course.ground === "groundCity") return "Gleisrampe · über einen Flachwagen springen";
     return this.open ? "Eislippe · mit Schwung über den Riss" : "Busflanke anstoßen · Rampe lösen";
   }
   private blocked(from: number, x: number, y: number, r: Ramp) {

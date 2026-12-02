@@ -32,6 +32,8 @@ export class Hofkamera {
   private releaseAt = Infinity;
   private leadX = 0;
   private leadY = 0;
+  private shakeX = 0;
+  private shakeY = 0;
   private look?: Frame;
   private returning = false;
   private readonly marker = document.querySelector<HTMLElement>("#parkzeiger")!;
@@ -108,6 +110,13 @@ export class Hofkamera {
 
   shotStopped() {
     this.releaseAt = performance.now() + 220;
+  }
+
+  kick(nx: number, ny: number, strength: number) {
+    if (this.reduced.matches) return;
+    const amp = Math.min(4.5, strength * 3.8);
+    this.shakeX += nx * amp;
+    this.shakeY += ny * amp;
   }
 
   anchor(point: Point): Frame {
@@ -217,6 +226,11 @@ export class Hofkamera {
       Math.min(this.bounds.top, cy - this.height / 2),
       Math.max(this.bounds.bottom - this.height, cy - this.height / 2),
     );
+    if (this.shakeX || this.shakeY) {
+      const decay = Math.exp(-delta / 65);
+      this.shakeX = Math.abs(this.shakeX * decay) < 0.05 ? 0 : -this.shakeX * decay;
+      this.shakeY = Math.abs(this.shakeY * decay) < 0.05 ? 0 : -this.shakeY * decay;
+    }
     const left = crop(cx, WIDTH, baseW),
       top = crop(cy, world, baseH);
     this.project(zoom, left, top, fit);
@@ -226,8 +240,8 @@ export class Hofkamera {
   private project(zoom: number, left: number, top: number, fit: number) {
     const camera = this.scene.cameras.main;
     if (camera.zoom !== DETAIL * zoom) camera.setZoom(DETAIL * zoom);
-    const sx = this.x - left / zoom,
-      sy = this.y - top / zoom;
+    const sx = this.x - left / zoom + this.shakeX,
+      sy = this.y - top / zoom + this.shakeY;
     if (sx !== camera.scrollX || sy !== camera.scrollY) camera.setScroll(sx, sy);
     if (left * fit !== this.leftPx || top * fit !== this.topPx) {
       this.leftPx = left * fit;

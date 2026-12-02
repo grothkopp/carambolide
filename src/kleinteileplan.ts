@@ -52,7 +52,7 @@ export function yardKleinteile(height: number, course: Course): SmallProp[] {
     tyres(295, h - 72, 7);
   } else {
     const ice = course.ground === "groundIce" || ("habitat" in course && course.habitat === "groundIce");
-    const city = course.kulisse === "hinterhof";
+    const city = course.ground === "groundCity";
     add(ice ? "yardCone" : "slatBox", 72, h + 35, 7, 0.22);
     add(city ? "blueDrum" : ice ? "slatBox" : "ochreDrum", 246, h - 36, 7.7, -0.18);
   }

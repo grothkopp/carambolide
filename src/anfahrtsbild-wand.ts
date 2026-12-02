@@ -91,6 +91,13 @@ function besatz(g: Stift, b: Block, biom: Biom) {
     strich(g, "#a49d90", 1.3, [x - 0.3, -2.8], [x - 0.3, -1.8]);
     strich(g, "#efb36c", 1.15, [x - 0.4, 1.3], [x - 0.4, 2.3]);
   }
+  const angled = Math.abs(Math.sin(b.a * 2)) > 0.35;
+  if (angled && b.nr % 2 === 0) {
+    // High-contrast ricochet stripes telegraph beveled bank corners at a glance.
+    const mark = biom === "eis" ? "#ffffff" : biom === "dschungel" ? "#e5be70" : "#ffcf61";
+    strich(g, "#292331", 2.4, [b.laenge * 0.52, -1.7], [b.laenge * 0.68, 1.7]);
+    strich(g, mark, 1.2, [b.laenge * 0.54, -1.7], [b.laenge * 0.7, 1.7]);
+  }
 }
 
 function naehte(g: Stift, b: Block, biom: Biom, versatz: Ecke) {

@@ -40,4 +40,16 @@ export const spielmeldungen: Record<string, string> = {
   Richtzahl: "Par",
   "Ton aus": "Sound off",
   "Ton an": "Sound on",
+  "Lücke zwischen den Lieferwagen abpassen": "Time your flick through a gap in the vans",
+  "Lieferwagen getroffen · Lücke abpassen": "Clipped a van · wait for a gap",
+  "Über die oberen Depotbanden zum P": "Bank off the upper depot rails toward the P",
+  "Warnlampe beachten · über Flachwagen springen": "Watch the signal lamp · jump a flatcar",
+  "Gleisrampe · über einen Flachwagen springen": "Rail ramp · jump over a flatcar",
+  "Hoher Güterwagen · Flachwagen abwarten": "Tall boxcar · wait for a flatcar",
+  "Im Gleisbett · über einen Flachwagen springen": "On the tracks · jump a flatcar from the ramp",
+  "Bühnenriegel am X lösen · Viaduktweg im Süden frei":
+    "Release the latch at the X · viaduct road open to the south",
+  "Bühnenriegel gelöst · Rampe senkt sich": "Latch released · ramp coming down",
+  "Rampe unten · über die Baugrube zum P": "Ramp down · cross the pit to the P",
+  "In der Baugrube · Riegel am X lösen": "In the excavation · hit the X to lower the ramp",
 };

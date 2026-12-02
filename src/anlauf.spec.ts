@@ -67,6 +67,22 @@ const finishes: Record<keyof typeof courses, number[][]> = {
     [157, -34],
     [267, 10],
   ],
+  lieferfenster: [
+    [118, 44],
+    [262, 0],
+  ],
+  wagenschuppen: [
+    [158, -42],
+    [264, 24],
+  ],
+  flachwagen: [
+    [98, 0],
+    [262, 0],
+  ],
+  hochbahn: [
+    [106, -16],
+    [262, 0],
+  ],
 };
 async function countBanks(page: Page) {
   // Observe the actual impact callback without changing the car or the collision response.
@@ -96,9 +112,20 @@ for (const [id, finish] of Object.entries(finishes)) {
     const flick = await touchShot(page);
     const baseline = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height*0.6");
     for (const [x, y] of finish) {
+      if (id === "lieferfenster" && x > 140) {
+        const crossY = baseline + 33;
+        await page.waitForFunction(
+          `((s) => s.city.vanYs.every((vy) => Math.abs(vy - ${crossY}) > 36))(window.game.scene.getScenes(true)[0])`,
+        );
+      }
+      if (id === "flachwagen" && x > 140) {
+        await page.waitForFunction(
+          "((s) => !s.city.boxcarAt(s.ground.height * 0.6) && Math.min(Math.abs(s.city.flatYs[0] - s.ground.height * 0.6), Math.abs(s.city.flatYs[1] - s.ground.height * 0.6)) < 14)(window.game.scene.getScenes(true)[0])",
+        );
+      }
       await flick(x, baseline + y);
       await page.waitForFunction(
-        "((s)=> !(s.jump.latch.moving || s.pit.moving || s.wood.moving || s.ship.moving))(window.game.scene.getScenes(true)[0])",
+        "((s)=> !(s.jump.latch.moving || s.pit.moving || s.wood.moving || s.ship.moving || s.city.moving))(window.game.scene.getScenes(true)[0])",
       );
     }
     await expect(page.getByRole("button", { name: "Noch eine Runde" })).toBeVisible();

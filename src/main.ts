@@ -6,6 +6,9 @@ import { Holztransport } from "./holztransport";
 import { Pendelsteg } from "./pendelsteg";
 import { Eisbrecher } from "./eisbrecher";
 import { Sandgrube } from "./sandgrube";
+import { Stadthof } from "./stadthof";
+import { Karambol } from "./karambol";
+import { busyMechanisms, handleStep, placeMechanisms, tickMechanisms, triggerTarget } from "./hofablauf";
 import { wasserkontakt } from "./wasserkontakt";
 import { wasserlauf } from "./wasserlauf";
 import { Fahrgrund } from "./fahrgrund";
@@ -23,29 +26,32 @@ import { ReliefSprite } from "./relief";
 import { makeArt } from "./art";
 import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
-import { drawPowerArrow, launchSpeed, MAX_SPEED, pullAim } from "./zugpfeil";
+import { drawPowerArrow, drawSightline, launchSpeed, MAX_SPEED, pullAim } from "./zugpfeil";
 import { ScrapHeap } from "./schrott";
 
 class Yard extends Phaser.Scene {
   private bahn!: Anlauf;
-  private readonly selection = new Bahnwahl();
-  private view!: Hofkamera;
-  private audio!: YardAudio;
-  private car!: ReliefSprite;
-  private wear!: Blechspuren;
-  private heaps!: ScrapHeap[];
-  private target!: ScrapHeap;
-  private readonly job = document.querySelector<HTMLElement>("#auftrag")!;
-  private tracks!: SandTracks;
+  readonly selection = new Bahnwahl();
+  view!: Hofkamera;
+  audio!: YardAudio;
+  car!: ReliefSprite;
+  wear!: Blechspuren;
+  heaps!: ScrapHeap[];
+  target!: ScrapHeap;
+  readonly job = document.querySelector<HTMLElement>("#auftrag")!;
+  tracks!: SandTracks;
   private arrow!: Phaser.GameObjects.Graphics;
-  private objects: Fixture[] = [];
-  private ground!: Fahrgrund;
-  private readonly wood = new Holztransport();
-  private readonly ferry = new Pendelsteg();
-  private readonly ship = new Eisbrecher();
-  private readonly pit = new Sandgrube();
-  private readonly jump = new Verladung();
-  private speed = 0;
+  private sight!: Phaser.GameObjects.Graphics;
+  objects: Fixture[] = [];
+  ground!: Fahrgrund;
+  readonly wood = new Holztransport();
+  readonly ferry = new Pendelsteg();
+  readonly ship = new Eisbrecher();
+  readonly pit = new Sandgrube();
+  readonly jump = new Verladung();
+  city!: Stadthof;
+  fx!: Karambol;
+  speed = 0;
   private strokes = 0;
   private zone!: PickupZone;
   private finished = false;
@@ -53,7 +59,7 @@ class Yard extends Phaser.Scene {
   private lie = { x: 0, y: 0 };
   private setBackdrop!: ReturnType<typeof yardBackdrop>;
   private readonly counter = document.querySelector<HTMLElement>("#strokes")!;
-  private readonly note = document.querySelector<HTMLElement>("#shot-note")!;
+  readonly note = document.querySelector<HTMLElement>("#shot-note")!;
   private pointer: number | null = null;
   private startX = 0;
   private startY = 0;
@@ -70,23 +76,18 @@ class Yard extends Phaser.Scene {
     makeArt(this);
     this.setBackdrop = yardBackdrop(this);
     this.tracks = new SandTracks(this);
+    this.city = new Stadthof(this, this.tracks);
+    this.fx = new Karambol(this);
     this.zone = new PickupZone(this);
-    const clang = () => this.audio.hit("blech", 0.78);
-    this.target = new ScrapHeap(
-      this,
-      () => {
-        clang();
-        setText(this.job, "X geräumt.");
-        const logHint = this.wood.release();
-        if (logHint) setText(this.note, logHint);
-        if (this.ship.release()) setText(this.note, "Trosse los · Bug schwenkt");
-        if (this.pit.release()) setText(this.note, "Keil gelöst · Kies rutscht");
-      },
-      true,
-    );
+    const clang = () => {
+      this.audio.hit("blech", 0.78);
+      this.fx.smash(this.car.x, this.car.y);
+    };
+    this.target = new ScrapHeap(this, () => triggerTarget(this), true);
     this.heaps = [new ScrapHeap(this, clang), this.target];
     this.car = new ReliefSprite(this, 0, 0, "kombi").setName("wagen");
     this.wear = new Blechspuren(this.car, clang);
+    this.sight = this.add.graphics().setDepth(3.8).setName("ziellinie").setVisible(false);
     this.arrow = this.add.graphics().setDepth(4).setName("zugpfeil").setVisible(false);
     this.placeCourse();
     this.view = new Hofkamera(this, this.car, this.zone, this.bahn);
@@ -126,19 +127,14 @@ class Yard extends Phaser.Scene {
     this.view?.setCourse(this.bahn);
     this.heaps[0].place(course.scrap, baseline);
     this.target.place(course.target, baseline);
-    const rampHint = this.jump.place(this.car, course, this.objects, height);
-    const woodHint = this.wood.place(course, height, this.objects);
-    const crossing = this.ferry.place(course, height);
-    const shipHint = this.ship.place(course, this.objects, baseline);
-    setText(this.note, this.pit.place(course, height) || crossing || shipHint || woodHint || rampHint);
-    setText(this.job, "X abräumen für ★.");
+    placeMechanisms(this, course, this.objects, height);
+    this.fx.reset(this.bahn.biom, this.car);
     this.events.emit("bahnstart", course);
   }
 
   private begin = (e: PointerEvent) => {
-    if (this.menu.open || this.jump.latch.moving || this.pit.moving || this.wood.moving || this.ship.moving)
-      return;
-    if (this.finished || e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
+    if (this.menu.open || busyMechanisms(this) || this.finished) return;
+    if (e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
     this.pointer = e.pointerId;
     this.startX = e.clientX;
     this.startY = e.clientY;
@@ -150,6 +146,8 @@ class Yard extends Phaser.Scene {
     const { angle, power } = pullAim(this.game.canvas, this.startX - e.clientX, this.startY - e.clientY);
     this.view.aim(power);
     this.arrow.setVisible(power > 0);
+    this.sight.setVisible(power > 0.04);
+    if (power > 0) this.fx.hideCue();
     this.car.rotation = power > 0 ? angle : this.oldHeading;
     return power;
   }
@@ -160,8 +158,9 @@ class Yard extends Phaser.Scene {
 
   private end = (e: PointerEvent) => {
     if (this.pointer !== e.pointerId) return;
+    const power = this.aim(e);
     // With constant drag the stopping distance grows with the square of launch speed.
-    this.speed = launchSpeed(this.aim(e));
+    this.speed = launchSpeed(power);
     if (this.speed > 0) {
       this.audio.drive(this.speed / MAX_SPEED);
       this.audio.hit("kies", 0.24 + (0.43 * this.speed) / MAX_SPEED);
@@ -170,10 +169,12 @@ class Yard extends Phaser.Scene {
       this.counter.textContent = String(++this.strokes);
       setText(this.note, "");
       for (const heap of this.heaps) heap.beginPass();
-      this.tracks.beginShot(this.car);
+      this.tracks.beginShot(this.car, power);
+      this.fx.launch(this.car, power);
     }
     this.pointer = null;
     this.arrow.setVisible(false);
+    this.sight.setVisible(false);
   };
 
   private cancel = (e: PointerEvent) => {
@@ -186,19 +187,14 @@ class Yard extends Phaser.Scene {
     this.car.rotation = this.oldHeading;
     this.pointer = null;
     this.arrow.setVisible(false);
+    this.sight.setVisible(false);
   };
 
   update(_time: number, delta: number) {
     this.ferry.tick(delta, this.car, !this.finished && this.speed === 0);
-    this.view.lookAhead = this.jump.latch.lookAhead(this.car.x) + this.wood.lookAhead(this.car.x);
-    if (this.jump.latch.tick(delta)) {
-      setText(this.note, "Rampe frei · mit Schwung zum P");
-      this.audio.hit("blech", 0.65);
-    }
-    const woodHint = this.wood.tick(delta);
-    if (woodHint) setText(this.note, woodHint);
-    if (this.ship.tick(delta)) setText(this.note, "Fahrrinne frei · zum P");
-    if (this.pit.tick(delta)) setText(this.note, "Senke gefüllt · Kiesweg zum P frei");
+    tickMechanisms(this, delta);
+    this.fx.tick(delta, this.car, this.arrow.visible, this.strokes);
+    if (this.sight.visible) drawSightline(this.sight, this.car, this.view.power, this.objects);
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
     if (this.speed <= 0) return;
     let remaining = delta / 1000;
@@ -210,6 +206,8 @@ class Yard extends Phaser.Scene {
   private settle() {
     if (!this.zone.contains(this.car)) return;
     this.finished = true;
+    this.audio.fx("pickup");
+    this.fx.smash(this.car.x, this.car.y, "★");
     this.selection.pickup(this.zone, this.car, this.strokes, this.target.cleared, this.note);
   }
 
@@ -236,29 +234,30 @@ class Yard extends Phaser.Scene {
     const next = travel(this.car, this.speed, seconds, this.ground, this.objects);
     for (const heap of this.heaps) heap.cross(this.car.x, this.car.y, next.dx, next.dy, next.step);
     const fromX = this.car.x,
-      fromY = this.car.y;
+      fromY = this.car.y,
+      wasAir = this.car.altitude > 0;
     const ditch = this.jump.advance(this.car, next, this.tracks);
+    if (!wasAir && this.car.altitude > 4) this.audio.fx("jump");
     this.wear.cross(fromX, fromY, this.speed);
-    if (next.event === "bank") {
-      this.wear.impact(next.normalSpeed);
-      this.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
-      for (const heap of this.heaps) heap.beginPass();
-      this.tracks.rebound(this.car, next.heading);
-    }
-    if (next.event === "raised") setText(this.note, "Rampe oben · erst die Busflanke anstoßen");
-    if (this.jump.latch.hit(next.contact)) setText(this.note, "Bus rutscht · Rampe fällt");
-    if (next.event === "solid") this.audio.hit("blech", 0.38 + (0.4 * this.speed) / MAX_SPEED);
+    handleStep(this, next);
     this.speed = next.speed;
     const water = wasserkontakt(this.car, this.ground, this.ferry, this.wood);
-    const reason = ditch || water || this.pit.fallAt(this.car.x, this.car.y);
-    if (reason) {
-      this.speed = 0;
-      this.car.setPosition(this.lie.x, this.ferry.restoreY(this.lie.y)).setRotation(this.oldHeading);
-      this.jump.reset(this.car);
-      this.wood.supports(this.car);
-      setText(this.note, reason);
-    } else if (this.speed === 0) this.settle();
+    const city = this.city.hazard(this.car, this.car.altitude);
+    const reason = ditch || water || this.pit.fallAt(this.car.x, this.car.y) || city;
+    if (reason) this.resetLie(reason, !!water, !!city && !reason.includes("Baugrube"));
+    else if (this.speed === 0) this.settle();
     return remaining - seconds + next.time;
+  }
+
+  private resetLie(reason: string, water: boolean, traffic: boolean) {
+    this.fx.hazard(this.car.x, this.car.y, water, traffic);
+    this.audio.fx(water ? "splash" : traffic ? "horn" : "pit");
+    this.view.kick(0, 1, 0.5);
+    this.speed = 0;
+    this.car.setPosition(this.lie.x, this.ferry.restoreY(this.lie.y)).setRotation(this.oldHeading);
+    this.jump.reset(this.car);
+    this.wood.supports(this.car);
+    setText(this.note, reason);
   }
 }
 

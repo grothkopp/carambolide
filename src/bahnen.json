@@ -279,5 +279,80 @@
     "rails": [[154, -65, 0]],
     "par": 7,
     "job": "Das X an der nördlichen Laderampe abräumen."
+  },
+  "lieferfenster": {
+    "name": "Lieferfenster",
+    "ground": "groundCity",
+    "kulisse": "lieferfenster",
+    "hindernis": "citySkip",
+    "start": [48, 0],
+    "park": [262, 0],
+    "scrap": [88, -24],
+    "target": [118, 44],
+    "wreck": [214, -52, 0.05],
+    "rails": [[206, -64, 0]],
+    "par": 6,
+    "job": "Das X am südlichen Bordstein abräumen.",
+    "verkehr": [154, 4200]
+  },
+  "wagenschuppen": {
+    "name": "Wagenschuppen",
+    "ground": "groundCity",
+    "kulisse": "wagenschuppen",
+    "hindernis": "citySkip",
+    "start": [50, 24],
+    "park": [264, 24],
+    "scrap": [92, 24],
+    "target": [158, -42],
+    "wreck": [158, 6, 0],
+    "rails": [
+      [106, -64, 0.22],
+      [158, -68, 0],
+      [210, -64, -0.22]
+    ],
+    "par": 6,
+    "job": "Das X auf dem oberen Abstellgleis abräumen.",
+    "depot": true
+  },
+  "flachwagen": {
+    "name": "Flachwagen",
+    "ground": "groundCity",
+    "kulisse": "flachwagen",
+    "hindernis": "citySkip",
+    "start": [46, 0],
+    "park": [262, 0],
+    "scrap": [86, 28],
+    "target": [98, 0],
+    "wreck": [216, -54, 0],
+    "rails": [[212, 64, 0]],
+    "par": 6,
+    "job": "Das X vor der Gleisrampe mitnehmen und über einen Flachwagen springen.",
+    "ramp": {
+      "foot": 110,
+      "lip": 138,
+      "far": 176,
+      "lane": 16,
+      "ditch": 29,
+      "rise": 9
+    },
+    "zug": true
+  },
+  "hochbahn": {
+    "name": "Unter der Hochbahn",
+    "ground": "groundCity",
+    "kulisse": "hochbahn",
+    "hindernis": "citySkip",
+    "start": [50, 0],
+    "park": [262, 0],
+    "scrap": [92, 26],
+    "target": [106, -16],
+    "wreck": [216, -54, -0.15],
+    "rails": [
+      [160, 62, 0],
+      [208, 62, 0]
+    ],
+    "par": 6,
+    "job": "Den Bühnenriegel am X lösen, um die Laderampe abzusenken.",
+    "baugrube": [158, 0, 26, 26]
   }
 }

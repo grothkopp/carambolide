@@ -21,7 +21,7 @@ function mapStops(map: HTMLElement, choose: (i: number) => void, signal: AbortSi
     return stop;
   });
 }
-function placeStops(stops: HTMLButtonElement[], world: World, selected: number) {
+function placeStops(stops: HTMLButtonElement[], world: World, selected: number, scores: ClubScores) {
   world.bahnen.forEach((b, i) => {
     const stop = stops[i];
     stop.style.left = b.x + "%";
@@ -29,8 +29,14 @@ function placeStops(stops: HTMLButtonElement[], world: World, selected: number) 
     stop.setAttribute("aria-label", tr(b.name));
     stop.setAttribute("aria-pressed", String(i === selected));
     stop.classList.toggle("geplant", !playable(b.id));
-    if (playable(b.id)) stop.removeAttribute("aria-description");
-    else stop.setAttribute("aria-description", tr("Bahn in Planung"));
+    if (playable(b.id)) {
+      stop.removeAttribute("aria-description");
+      const stars = earnedStars(scores.score(b.id), courses[b.id].par);
+      stop.dataset.stars = stars > 0 ? "★".repeat(stars) : "";
+    } else {
+      stop.setAttribute("aria-description", tr("Bahn in Planung"));
+      stop.dataset.stars = "";
+    }
   });
 }
 function standing(scores: ClubScores, id: CourseId) {
@@ -57,7 +63,12 @@ function paintMap(dialog: HTMLDialogElement, world: World, selected: number, sco
   dialog.querySelector("h3")!.textContent = tr(course.name);
   dialog.querySelector(".weltlinie")!.textContent = tr(course.linie);
   dialog.querySelector(".weltleben")!.textContent = tr(world.leben);
-  dialog.querySelector(".weltort")!.textContent = tr(world.ort);
+  const worldStars = world.bahnen.reduce(
+    (sum, b) => sum + (playable(b.id) ? earnedStars(scores.score(b.id), courses[b.id].par) : 0),
+    0,
+  );
+  dialog.querySelector(".weltort")!.textContent =
+    `${tr(world.ort)} · ★ ${worldStars} / ${world.bahnen.length * 3}`;
   const start = dialog.querySelector<HTMLButtonElement>(".atlas-start")!;
   start.disabled = !playable(course.id);
   start.textContent = tr(start.disabled ? "Bahn in Planung" : "Bahn spielen");
@@ -107,7 +118,7 @@ export function bindAtlas(play: (id: CourseId) => void, scores: ClubScores, sign
   );
   function draw() {
     paintMap(dialog, worlds[index], selected, scores);
-    placeStops(stops, worlds[index], selected);
+    placeStops(stops, worlds[index], selected, scores);
   }
   function focusStop() {
     stops[selected].scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });

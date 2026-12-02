@@ -1,4 +1,5 @@
 import { packeis } from "./eiskulissen";
+import { stadt } from "./stadtkulissen";
 import type { Model } from "./comic-renderer";
 
 // Keep tall silhouettes behind the reflective bank and outside the drivable foreground.
@@ -164,6 +165,7 @@ const places: Record<string, Setting> = {
     ],
   },
   ...packeis,
+  ...stadt,
   raeumhof: {
     north: [
       ["iceBank", 20, 26, 8.4, 0.45],

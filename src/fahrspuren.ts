@@ -15,6 +15,8 @@ export class SandTracks {
   readonly image: Phaser.GameObjects.Image;
   revision = 0;
   private readonly pawprints: { x: number; y: number }[] = [];
+  private floor?: (ctx: CanvasRenderingContext2D, scale: number) => void;
+  private burnout = 0;
   private composed = -1;
   private distance = 0;
   private x = 0;
@@ -40,10 +42,20 @@ export class SandTracks {
     scene.events.once("shutdown", () => scene.events.off("prerender", this.compose, this));
   }
 
+  setFloor(draw?: (ctx: CanvasRenderingContext2D, scale: number) => void) {
+    this.floor = draw;
+    this.revision++;
+  }
+
+  invalidate() {
+    this.revision++;
+  }
+
   compose() {
     if (this.composed === this.revision) return;
     const ctx = this.texture.context;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    this.floor?.(ctx, SCALE);
     ctx.fillStyle = "rgba(55, 85, 110, 0.53)";
     for (const print of this.pawprints) {
       for (const side of [-1, 1]) {
@@ -80,8 +92,9 @@ export class SandTracks {
     this.revision++;
   }
 
-  beginShot(car: Phaser.GameObjects.Container) {
+  beginShot(car: Phaser.GameObjects.Container, power = 0) {
     this.anlauf.begin();
+    this.burnout = power >= 0.68 ? 22 : 0;
     const newest = this.history.pop()!;
     newest.clearRect(0, 0, WIDTH, TRACK_HEIGHT);
     this.history.unshift(newest);
@@ -108,6 +121,11 @@ export class SandTracks {
     ctx.rotate(this.angle);
     ctx.fillStyle = TREAD;
     for (const y of [-6, 4]) ctx.fillRect(from, y, end - from, 2);
+    if (this.burnout > 0 && from < this.burnout) {
+      const burnEnd = Math.min(end, this.burnout);
+      ctx.fillStyle = "#16111c";
+      for (const y of [-6.5, 3.5]) ctx.fillRect(from, y, burnEnd - from, 3);
+    }
     ctx.restore();
     this.revision++;
   }

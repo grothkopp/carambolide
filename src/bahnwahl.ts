@@ -44,9 +44,14 @@ export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   loader.binary("comic-modelle", meshUrl);
   loader.binary("biom-modelle", biomeUrl);
   const yards = import.meta.glob<string>("./assets/*-{180,240}.webp", { eager: true, import: "default" });
-  for (const id of Object.keys(courses)) {
+  for (const [id, course] of Object.entries(courses)) {
     const file = id === "prallhof" ? "prall" : id;
-    for (const height of [180, 240]) loader.image(id + height, yards[`./assets/${file}-${height}.webp`]);
+    const fallback = course.ground === "groundCity" ? "hinterhof" : file;
+    for (const height of [180, 240])
+      loader.image(
+        id + height,
+        yards[`./assets/${file}-${height}.webp`] ?? yards[`./assets/${fallback}-${height}.webp`],
+      );
   }
 }
 
@@ -127,6 +132,9 @@ export class Bahnwahl {
     });
   }
   result(strokes: number, target: boolean, improved: boolean) {
+    const worldIndex = worlds.findIndex((w) => w.bahnen.some((b) => b.id === this.courseId));
+    const biome = ["wueste", "dschungel", "eis", "stadt"][worldIndex] ?? "wueste";
+    document.querySelector(".ergebnisbild")!.setAttribute("data-biome", biome);
     setText(document.querySelector("#ergebnisbahn")!, this.course.name);
     setText(document.querySelector("#ergebnistitel")!, improved ? "Neue Bestmarke!" : "Abgeholt!");
     setText(document.querySelector("#schlag-einheit")!, () =>

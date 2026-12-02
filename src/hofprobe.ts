@@ -40,6 +40,10 @@ const route: Record<keyof typeof courses, [number, number?][]> = {
   pressruecken: [[2.5, 319.3], [4.5], [7]],
   eisbrecher: [[2.5, 342.3], [3.5], [7]],
   hinterhof: [[2.5, 423.5], [4, 243.5], [6.5, 308.8], [8]],
+  lieferfenster: [[2.5, 482.5], [3], [5]],
+  wagenschuppen: [[2.5, 507.0], [4], [6]],
+  flachwagen: [[2.5, 459.0], [4.5, 204.0], [6]],
+  hochbahn: [[2.5, 462.5], [3], [5]],
 };
 
 function station(points: { x: number; y: number }[], index: number) {

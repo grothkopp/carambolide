@@ -6,7 +6,7 @@ Stefan baut allein und arbeitet täglich mit Coding-Agenten. Gespielt wird im Br
 
 ## Vier Welten im Kaputt Country Club
 
-Unter **Welten** öffnet die Bahntafel vier Karten mit je fünf Halten. Sechzehn Bahnen sind spielbar. Wüste, Dschungel und Packeis haben jeweils fünf Kurse, in der Stadt ist der Hinterhof geöffnet. Die vier übrigen Stadthalte zeigen ihre Entwürfe für Quest 22. Der [Weltatlas](welten.json) enthält alle Namen und Routen.
+Unter **Welten** öffnet die Bahntafel vier Karten mit je fünf Halten. Alle zwanzig Bahnen sind spielbar: Wüste, Dschungel, Packeis und Stadt haben jeweils fünf Kurse. Der [Weltatlas](welten.json) enthält alle Namen und Routen.
 
 | Welt                           | Kleine Reaktion                                                                                 | Großer Eingriff und Ausweichroute                                                                                                                                          |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -25,12 +25,21 @@ Je Bahn gibt es einen Stern für die Abholung, einen für das Erreichen einer ba
 
 Die Bahnen verwenden den Wüstencomic aus der Bergehof-Studie. Die orthografische Kamera blickt schräg auf echte 3D-Modelle. Die Fahrphysik arbeitet auf der Bodenebene. Beim Zielen weist die sichtbare Wagenfront entlang der geplanten Spur.
 
+## Titel und Untertitel
+
+Das Spiel heißt **Carambolide**. „Restwert“ war der Arbeitstitel. Für den Untertitel sind drei Varianten im Gespräch.
+
+- **Pitch & Scrap** spielt auf „Pitch & Putt“ an und verlegt die Golfbahn auf den Schrottplatz.
+- **Pitch & Crash** verbindet den Golfschlag mit dem Aufprall des Wagens.
+- **Flick & Crash** beschreibt die Spielmechanik aus Sicht des Spielers. Ein Finger schnippt den Wagen los, dann scheppert es an der Bande.
+
 ## Referenzen
 
 - Die Drehung nach einem versetzten Treffer macht den Auftreffwinkel sichtbar. [Destruction Derby, Originalhandbuch](https://www.dosdays.co.uk/media/games/dderby/DDerby_Manual.pdf)
 - Die Wüstensilhouette lässt Ziel und Gelände auf einen Blick erkennen. [Desert Golfing](https://captaingames.itch.io/desert-golfing)
 - Eine Bande kann aus einem Hindernis einen kürzeren Weg machen. [Golf Peaks](https://afterburn.itch.io/golf-peaks)
 - Eine vertraute Golfgeste bekommt durch das ungewöhnliche Spielobjekt eine neue Bedeutung. [WHAT THE GOLF?](https://triband.net/press/whatthegolf)
+- Zerstörung verändert die Route durch das Level. Ein gut gewählter Treffer kann den Weg für den nächsten Zug öffnen. [Teardown](https://store.steampowered.com/app/1167630/Teardown/)
 
 ## Eine Runde
 
@@ -49,7 +58,34 @@ Der türkise Wagen fährt über violetten Asphalt und hellen Wüstensand. Dunkle
 
 ## Später
 
+Der „Kaputt Country Club“ ist das Clubhaus des Schrottplatzes. Auf einer gezeichneten Straßenkarte wählt man den Übungshof oder den Prallhof. Die Bahntafel zeigt Vorschau, Auftrag, Richtzahl, Bestmarke und drei Sterne je Bahn.
+
 Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen und Biome sind Ideen für spätere Spielversionen. Wind und flüchtende Tiere können die Atmosphäre ergänzen. Für Asphalt sind kurze schwarze Reifenspuren beim Anfahren mit viel Kraft eine spätere Idee. Für die erste Bahn genügt eine Sorte durchfahrbarer Dekoration.
+
+### Kamera auf größeren Bahnen
+
+Spätere Bahnen dürfen über den sichtbaren Ausschnitt hinausreichen. Rollt der Wagen an den Bildschirmrand, könnte die Kamera in Fahrtrichtung mitziehen. Beim Aufziehen des nächsten Schnippers soll der Ausschnitt ruhig stehen, damit sich der Bandentreffer mit einem Finger zielen lässt.
+
+Mit der ersten größeren Bahn und den detaillierteren 2,5D-Grafiken den Ausschnitt auf einem kleinen Handy erproben. Sind Wagenfront und lose Blechteile gut zu erkennen? Sieht man beim Zielen genug von der nächsten Kurve, um zwischen zwei Wegen zu wählen? Für den Überblick vor einem Schnipper kommt ein optionaler Zwei-Finger-Zoom infrage. Im Spieltest prüfen, ob er bei der Routenwahl hilft und ob beim Zoomen versehentlich ein Schnipper ausgelöst wird.
+
+### Wenn der eigene Wagen Blech lässt
+
+Auch der eigene Wagen soll nach ein paar Schnippern eine Geschichte erzählen. Bei einem Streifschuss könnte die Stoßstange an einer Seite herunterhängen. Beim nächsten satten Bandentreffer löst sie sich, schlittert am Blech entlang und bleibt im Sand liegen. Am Wagen fehlt sie für den Rest der Runde. Eine verbeulte oder abfallende Tür wäre eine weitere Variante. Solche Treffer sind rein kosmetisch. Der Wagen prallt wie gewohnt ab und lässt sich beim nächsten Zug genauso schnippen wie zuvor.
+
+Die Leitplanke soll schon beim Zielen als spielbare Bande erkennbar sein. Ob es überhaupt Hindernisse mit echtem Fahrzeugschaden gibt, bleibt offen. Eine mögliche Regel wäre, dass der Wagen bei einem harten Aufprall höchstens stehen bleibt und man von dort weiterspielt. Falls gefährliche Treffer hinzukommen, brauchen die betreffenden Hindernisse ein eigenes, vor dem Schnipper sichtbares Merkmal. Eine verlorene Tür allein ist kein verlässliches Warnsignal.
+
+### Kettenreaktionen auf späteren Bahnen
+
+Ein kleiner Schnipper soll gelegentlich etwas bewegen, das viel größer ist als der Wagen. Unter einer hochstehenden Verladerampe klemmt ein Buswrack. Trifft der Wagen es seitlich, rollt der Bus heraus. Die Rampe fällt mit einem Scheppern über den Graben. Wenn sich der Staub legt, sieht man vom Wagen aus schon die neue Linie zum Abschlepper. Die Rampe bleibt für den Rest der Runde befahrbar.
+
+So ein Moment lebt davon, dass man die Ursache kommen sieht und die Größe der Wirkung trotzdem überrascht. Für einen ersten Versuch genügen in 2,5D ein verschiebbares Wrack, eine animierte Rampe und eine Fahrfläche, die beim Aufsetzen freigegeben wird. Frei zerstörbare Voxel wären eine spätere Option, falls die Spieler selbst bestimmen sollen, welche Teile eines Bauwerks wegbrechen und welche Form die Trümmer annehmen.
+
+### Querverkehr als Minigolf-Windmühle
+
+Auf einer späteren Bahn übernimmt der Querverkehr die Rolle der Windmühlenflügel beim Minigolf. Vom Standplatz aus sieht man, wie der Durchgang frei und wieder versperrt wird. Für den Schnipper zählt auch die Rollzeit bis zur Kreuzung.
+
+- **Straße:** Zwischen vorbeifahrenden Autos öffnen sich Lücken. Man kann den Wagen schon aufziehen und im passenden Moment loslassen. Für den Spieltest bleibt offen, ob ein getroffenes Auto als verschiebbares Wrack liegen bleibt. Reizvoll wäre ein Wrack, das eine neue Linie über Bande eröffnet. Zu prüfen ist, ob mehrere Unfälle den einzigen Weg zum Ziel dauerhaft zusetzen können.
+- **Bahnlinie:** An einem langen Güterzug wechseln sich hohe und flache Wagen ab. Eine Rampe erlaubt den Sprung über einen Flachwagen. Beim Anfahren muss man abschätzen, welcher Wagen bei der Überquerung vor der Rampe sein wird. Die unterschiedlichen Höhen sollen schon vom Standplatz aus erkennbar sein.
 
 ## Quests
 
@@ -89,5 +125,5 @@ Sterne und Abräumaufträge, Fahrzeugschäden, Rampen, Booster, weitere Bahnen u
 - [x] 19. **Erster Anleger im Dschungel.** Palmenlager mit eigener Geländegeometrie bauen, den Eisvogel animieren und die Seilfähre als zweiten Kurs mit zwei Anfahrten erproben. Palmenlager ist spielbar. Mit zwei Schnippern lässt sich der Auftrag am südlichen Holzweg erfüllen. Ein Eisvogel fliegt vor dem Wagen auf. An der Seilfähre lässt sich der Wagen am Nordsteg einschiffen und am Südsteg zum P schnippen. Der feste Uferweg führt in drei Zügen über das X. Verpasst der Wagen das Deck, kostet der Versuch einen Schnipper. Habit: Test first. Der Spieltest wartet auf dasselbe Deck wie der Spieler und prüft den verpassten Anschluss, die Mitfahrt und den Uferweg.
 - [x] 20. **Der Holztransport.** Am Wurzelbogen führt der Weg unter dem Stamm auf den erhöhten Pfad. Am Stauholz lässt das X den Sperrstamm zur Flussbiegung treiben. An der Kronenwinde senkt es die Bohlenbrücke über den Seitenarm. Alle drei Kurse gelangen mit je zwei Schnippern und drei Sternen. Der südliche Uferweg führte in drei Zügen zur Abholung. Ein Neustart sperrt die kurze Linie wieder.
 - [x] 21. **Packeiskai.** Die fünf Halte der Eiskarte sind spielbar. In der Schlepperkaje werfen gefrorene Poller den Wagen zurück. Auf dem Packeis trägt ein Schnipper weiter als auf Schnee. Beim Ausweichen hinterlässt der Schneehase an seinen drei Landepunkten eine doppelte Fährte. Die Postscholle pendelt zwischen den Ufern, der südliche Landweg führt am X vorbei. Am Pressrücken trägt die Eislippe den Wagen über den Riss. Beim Eisbrecher löst der Treffer am X die Trosse und der Bug schwenkt aus der Fahrrinne. Der Neustart legt ihn wieder quer. Die vier äußeren Halte sind über das X in je zwei Schnippern erreichbar.
-- [ ] 22. **Letzte Güterschicht.** Alle fünf Stadtbahnen öffnen. Am Lieferfenster eine Verkehrslücke abpassen. Am Flachwagen einen niedrigen Wagen überqueren und nach verpasstem Zeitfenster erneut anfahren können. Hinterhof ist spielbar. Die Mulde lässt sich nördlich über den Ladehof und das X umfahren. Eine Bahnsteigtaube fliegt aus der Fahrspur.
+- [x] 22. **Letzte Güterschicht.** Alle fünf Stadtbahnen sind spielbar. Am Hinterhof umfährt die Nordspur die Mulde über den Ladehof und das X; eine Bahnsteigtaube fliegt auf. Am Lieferfenster kreuzen zwei Lieferwagen den Zebrastreifen mit abpassbarer Lücke. Im Wagenschuppen eröffnen schräge Depotbanden Bandenlinien zwischen parallelen Gleisen. Am Flachwagen rollt ein Güterzug aus hohen Güter- und niedrigen Flachwagen mit gelben Stirnrungen über die Bahnlinie; die Sprungrampe trägt den Wagen über einen Flachwagen, während hohe Wagen blockieren. An der Hochbahn senkt das X die Stahlbrücke über die Baugrube; der südliche Viaduktweg bleibt offen. Habit: Test first. Browsertests prüfen Verkehrslücke, Flachwagen-Sprung, Klappbrücke und alle zwanzig Kurse.
 - [ ] 23. **Die große Clubrunde.** Alle zwanzig Bahnen mit je einem freiwilligen Auftrag, einer erspielten Richtzahl und getrennten Bestmarken prüfen. Jede Welt auf echtem Handy vom ersten Abschlag bis zur Rückkehr auf ihre Karte spielen.

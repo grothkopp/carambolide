@@ -139,28 +139,28 @@
       },
       {
         "name": "Lieferfenster",
-        "id": "",
+        "id": "lieferfenster",
         "x": 58,
         "y": 69,
         "linie": "Durch die Lücke zwischen Lieferwagen schnippen. Die Einfahrt bleibt für einen neuen Versuch frei."
       },
       {
         "name": "Wagenschuppen",
-        "id": "",
+        "id": "wagenschuppen",
         "x": 62,
         "y": 45,
         "linie": "Zwei Tore des Straßenbahndepots verbinden parallele Gleise für einen Doppelabprall."
       },
       {
         "name": "Flachwagen",
-        "id": "",
+        "id": "flachwagen",
         "x": 38,
         "y": 27,
         "linie": "Die Warnlampe blinkt vor dem Zug. Über seine niedrigen Wagen springen, die hohen abwarten."
       },
       {
         "name": "Unter der Hochbahn",
-        "id": "",
+        "id": "hochbahn",
         "x": 73,
         "y": 14,
         "linie": "Ein gelöster Bühnenriegel senkt die Laderampe über eine Baugrube. Unter dem Viadukt liegt die lange Route."

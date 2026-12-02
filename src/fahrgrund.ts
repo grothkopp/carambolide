@@ -17,7 +17,15 @@ export class Fahrgrund {
     this.height = height;
     this.ice = "ice" in course ? course.ice : undefined;
     this.sample =
-      !!wasser || !!this.ice || "ramp" in course || "pit" in course || "rinne" in course || "holz" in course;
+      !!wasser ||
+      !!this.ice ||
+      "ramp" in course ||
+      "pit" in course ||
+      "rinne" in course ||
+      "holz" in course ||
+      "verkehr" in course ||
+      "zug" in course ||
+      "baugrube" in course;
   }
   wasserBei(car: Punkt, getragen: boolean) {
     return !getragen && freiesWasser(this.wasser, car) ? this.wasserHinweis : "";

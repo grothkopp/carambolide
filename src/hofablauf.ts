@@ -1,0 +1,110 @@
+import { setText } from "./sprache";
+import { MAX_SPEED } from "./zugpfeil";
+import type { travel } from "./fahrweg";
+import type { Course, Fixture } from "./hofplan";
+import type { Holztransport } from "./holztransport";
+import type { Pendelsteg } from "./pendelsteg";
+import type { Eisbrecher } from "./eisbrecher";
+import type { Sandgrube } from "./sandgrube";
+import type { Verladung } from "./verladung";
+import type { Stadthof } from "./stadthof";
+import type { Karambol } from "./karambol";
+import type { YardAudio } from "./hofklang";
+import type { Hofkamera } from "./hofkamera";
+import type { Blechspuren } from "./blechspuren";
+import type { ScrapHeap } from "./schrott";
+import type { SandTracks } from "./fahrspuren";
+import type { ReliefSprite } from "./relief";
+
+export type YardParts = {
+  car: ReliefSprite;
+  wear: Blechspuren;
+  heaps: ScrapHeap[];
+  target: ScrapHeap;
+  tracks: SandTracks;
+  view: Hofkamera;
+  audio: YardAudio;
+  fx: Karambol;
+  wood: Holztransport;
+  ferry: Pendelsteg;
+  ship: Eisbrecher;
+  pit: Sandgrube;
+  jump: Verladung;
+  city: Stadthof;
+  job: HTMLElement;
+  note: HTMLElement;
+};
+
+export function busyMechanisms(p: YardParts) {
+  return p.jump.latch.moving || p.pit.moving || p.wood.moving || p.ship.moving || p.city.moving;
+}
+
+export function placeMechanisms(p: YardParts, course: Course, objects: Fixture[], height: number) {
+  const baseline = height * 0.6;
+  const hints = [
+    p.pit.place(course, height),
+    p.ferry.place(course, height),
+    p.ship.place(course, objects, baseline),
+    p.wood.place(course, height, objects),
+    p.city.place(course, height),
+    p.jump.place(p.car, course, objects, height),
+  ];
+  setText(p.note, hints.find(Boolean) ?? "");
+  setText(p.job, "X abräumen für ★.");
+}
+
+export function triggerTarget(p: YardParts) {
+  p.audio.hit("blech", 0.78);
+  p.audio.fx("target");
+  setText(p.job, "X geräumt.");
+  const hint =
+    p.wood.release() ||
+    (p.ship.release() ? "Trosse los · Bug schwenkt" : "") ||
+    (p.pit.release() ? "Keil gelöst · Kies rutscht" : "") ||
+    (p.city.release() ? "Bühnenriegel gelöst · Rampe senkt sich" : "");
+  if (hint) {
+    setText(p.note, hint);
+    p.audio.fx("chain");
+    p.fx.chain(p.target.heap.x, p.target.heap.y);
+    p.view.kick(0, 1, 0.8);
+  } else p.fx.smash(p.target.heap.x, p.target.heap.y, "X ★!");
+}
+
+export function tickMechanisms(p: YardParts, delta: number) {
+  p.view.lookAhead = p.jump.latch.lookAhead(p.car.x) + p.wood.lookAhead(p.car.x);
+  if (p.jump.latch.tick(delta)) {
+    setText(p.note, "Rampe frei · mit Schwung zum P");
+    p.audio.hit("blech", 0.65);
+  }
+  const woodHint = p.wood.tick(delta);
+  if (woodHint) setText(p.note, woodHint);
+  if (p.ship.tick(delta)) setText(p.note, "Fahrrinne frei · zum P");
+  if (p.pit.tick(delta)) setText(p.note, "Senke gefüllt · Kiesweg zum P frei");
+  if (p.city.tick(delta)) {
+    setText(p.note, "Rampe unten · über die Baugrube zum P");
+    p.audio.hit("blech", 0.7);
+    p.view.kick(0, 1, 0.7);
+  }
+}
+
+export function handleStep(p: YardParts, next: ReturnType<typeof travel>) {
+  if (next.event === "bank") {
+    p.wear.impact(next.normalSpeed);
+    p.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
+    const strength = next.normalSpeed / MAX_SPEED;
+    if (next.contact) {
+      p.fx.bankHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny, strength);
+      p.view.kick(-next.contact.nx, -next.contact.ny, strength);
+    }
+    for (const heap of p.heaps) heap.beginPass();
+    p.tracks.rebound(p.car, next.heading);
+  }
+  if (next.event === "raised") setText(p.note, "Rampe oben · erst die Busflanke anstoßen");
+  if (p.jump.latch.hit(next.contact)) {
+    setText(p.note, "Bus rutscht · Rampe fällt");
+    p.audio.fx("chain");
+    p.fx.chain(p.car.x, p.car.y);
+    p.view.kick(1, 0, 0.85);
+  }
+  if (next.event === "solid") p.audio.hit("blech", 0.38 + (0.4 * next.speed) / MAX_SPEED);
+}

@@ -88,13 +88,19 @@ export const kartentexte: Record<string, string> = {
   Lieferfenster: "Delivery Slot",
   "Durch die Lücke zwischen Lieferwagen schnippen. Die Einfahrt bleibt für einen neuen Versuch frei.":
     "Flick through a gap between the delivery vans. The driveway stays clear for another shot.",
+  "Das X am südlichen Bordstein abräumen.": "Clear the X along the southern curb.",
   Wagenschuppen: "Tram Shed",
   "Zwei Tore des Straßenbahndepots verbinden parallele Gleise für einen Doppelabprall.":
     "Two gates in the tram depot link parallel tracks. Line up a shot that banks twice.",
+  "Das X auf dem oberen Abstellgleis abräumen.": "Clear the X on the upper siding.",
   Flachwagen: "Flatcar Crossing",
   "Die Warnlampe blinkt vor dem Zug. Über seine niedrigen Wagen springen, die hohen abwarten.":
     "Watch for the flashing light. Jump the low freight cars and wait for the tall ones to pass.",
+  "Das X vor der Gleisrampe mitnehmen und über einen Flachwagen springen.":
+    "Hit the X before the rail ramp and jump over a flatcar.",
   "Unter der Hochbahn": "Under the El",
   "Ein gelöster Bühnenriegel senkt die Laderampe über eine Baugrube. Unter dem Viadukt liegt die lange Route.":
     "Release the platform latch to lower a ramp over the excavation. The long route runs under the elevated tracks.",
+  "Den Bühnenriegel am X lösen, um die Laderampe abzusenken.":
+    "Hit the X latch to lower the loading ramp over the pit.",
 };

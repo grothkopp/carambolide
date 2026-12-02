@@ -55,6 +55,52 @@ export class YardAudio {
     if (!this.muted && this.scene.cache.audio.exists(key)) this.scene.sound.play(key, { volume });
   }
 
+  fx(kind: "target" | "jump" | "splash" | "pit" | "chain" | "pickup" | "horn") {
+    if (this.muted) return;
+    const ctx = (this.scene.sound as { context?: AudioContext }).context;
+    if (!ctx || ctx.state !== "running") return;
+    try {
+      this.playFx(ctx, kind);
+    } catch {
+      // Ignore blocked Web Audio playback.
+    }
+  }
+
+  private playFx(ctx: AudioContext, kind: string) {
+    const now = ctx.currentTime;
+    const tone = (type: OscillatorType, freq: [number, number], time: [number, number], vol = 0.08) => {
+      const osc = ctx.createOscillator(),
+        gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq[0], now + time[0]);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq[1]), now + time[0] + time[1]);
+      gain.gain.setValueAtTime(0.001, now + time[0]);
+      gain.gain.linearRampToValueAtTime(vol, now + time[0] + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + time[0] + time[1]);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + time[0]);
+      osc.stop(now + time[0] + time[1] + 0.02);
+    };
+    if (kind === "target") {
+      tone("triangle", [587, 620], [0, 0.11], 0.1);
+      tone("triangle", [880, 910], [0.09, 0.18], 0.11);
+    } else if (kind === "jump") tone("triangle", [190, 440], [0, 0.18], 0.07);
+    else if (kind === "splash") tone("sine", [390, 110], [0, 0.22], 0.09);
+    else if (kind === "pit") tone("sawtooth", [145, 58], [0, 0.19], 0.07);
+    else if (kind === "chain") {
+      tone("sawtooth", [125, 68], [0, 0.28], 0.09);
+      tone("triangle", [260, 160], [0.06, 0.2], 0.08);
+    } else if (kind === "pickup") {
+      for (const d of [0, 0.16]) {
+        tone("sawtooth", [370, 366], [d, 0.11], 0.05);
+        tone("sawtooth", [466, 462], [d, 0.11], 0.045);
+      }
+    } else {
+      tone("sawtooth", [415, 405], [0, 0.14], 0.055);
+      tone("sawtooth", [523, 515], [0, 0.14], 0.045);
+    }
+  }
+
   drive(power: number) {
     if (!this.engine) return;
     if (power <= 0 || this.muted) {

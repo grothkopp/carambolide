@@ -82,19 +82,23 @@ export class PickupZone {
   constructor(scene: Phaser.Scene) {
     this.gate = new Bergetor(scene);
     this.paint = scene.add.graphics().setDepth(-0.5).setVisible(false);
-    // Flat yellow stencil: the sand shows through between the four corner strokes and the P.
-
-    this.paint.fillStyle(0xffde55);
-    for (const x of [-HALF_WIDTH, HALF_WIDTH - 1]) {
-      for (const y of [-HALF_HEIGHT, HALF_HEIGHT - 1]) {
-        this.paint.fillRect(x < 0 ? x : x - 8, y, 10, 2);
-        this.paint.fillRect(x, y < 0 ? y : y - 5, 2, 7);
+    // High-contrast inked yellow stencil so the P reads sharply on snow, sand and asphalt.
+    for (const [color, pad] of [
+      [0x292331, 1],
+      [0xffde55, 0],
+    ] as const) {
+      this.paint.fillStyle(color);
+      for (const x of [-HALF_WIDTH, HALF_WIDTH - 1]) {
+        for (const y of [-HALF_HEIGHT, HALF_HEIGHT - 1]) {
+          this.paint.fillRect((x < 0 ? x : x - 8) - pad, y - pad, 10 + 2 * pad, 2 + 2 * pad);
+          this.paint.fillRect(x - pad, (y < 0 ? y : y - 5) - pad, 2 + 2 * pad, 7 + 2 * pad);
+        }
       }
+      this.paint.fillRect(-3 - pad, -5 - pad, 2 + 2 * pad, 11 + 2 * pad);
+      this.paint.fillRect(-1 - pad, -5 - pad, 5 + 2 * pad, 2 + 2 * pad);
+      this.paint.fillRect(2 - pad, -3 - pad, 2 + 2 * pad, 3 + 2 * pad);
+      this.paint.fillRect(-1 - pad, -pad, 5 + 2 * pad, 2 + 2 * pad);
     }
-    this.paint.fillRect(-3, -5, 2, 11);
-    this.paint.fillRect(-1, -5, 5, 2);
-    this.paint.fillRect(2, -3, 2, 3);
-    this.paint.fillRect(-1, 0, 5, 2);
     this.truck = addTowTruck(scene).setFlipX(true);
     this.cable = scene.add.rectangle(0, 0, 1, 1, 0x484a42).setOrigin(0, 0.5).setDepth(2).setVisible(false);
   }

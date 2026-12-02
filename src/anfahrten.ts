@@ -24,6 +24,10 @@ const plaene = {
   pressruecken: { biom: "eis", seite: "west", lage: 0, breite: 66 },
   eisbrecher: { biom: "eis", seite: "west", lage: -1, breite: 72 },
   hinterhof: { biom: "stadt", seite: "sued", lage: 73, breite: 64 },
+  lieferfenster: { biom: "stadt", seite: "west", lage: 0, breite: 68 },
+  wagenschuppen: { biom: "stadt", seite: "sued", lage: 70, breite: 68 },
+  flachwagen: { biom: "stadt", seite: "west", lage: 0, breite: 68 },
+  hochbahn: { biom: "stadt", seite: "sued", lage: 68, breite: 66 },
 } satisfies Record<keyof typeof linien, Plan>;
 
 function richtung(a: Punkt, b: Punkt) {

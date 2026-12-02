@@ -58,9 +58,7 @@ test("Der Weltwechsel übernimmt die Auswahl, auch über Escape und das Hauptmen
   await expect(atlas.locator("h3")).toHaveText("Schollenpost");
   await selector.selectOption({ label: "Stadt" });
   await atlas.getByRole("button", { name: "Flachwagen" }).tap();
-  await page.keyboard.press("Escape");
-  await expect(atlas).toBeVisible();
-  await expect(atlas.locator(".atlas-start")).toBeDisabled();
+  await expect(atlas.locator(".atlas-start")).toBeEnabled();
   await atlas.getByRole("button", { name: "Hinterhof" }).tap();
   await atlas.locator(".atlas-kopf .atlas-start").tap();
   await expect(page).toHaveURL(/bahn=hinterhof/);

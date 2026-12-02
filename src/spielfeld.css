@@ -268,6 +268,18 @@ summary span {
   border-bottom: 4px solid var(--tinte);
   background: var(--petrol) url("./assets/ladebild.webp") center 55% / cover;
 }
+.ergebnisbild[data-biome="dschungel"] {
+  background-image: url("./assets/karte-dschungel.webp");
+  background-position: center 45%;
+}
+.ergebnisbild[data-biome="eis"] {
+  background-image: url("./assets/karte-eis.webp");
+  background-position: center 45%;
+}
+.ergebnisbild[data-biome="stadt"] {
+  background-image: url("./assets/karte-stadt.webp");
+  background-position: center 50%;
+}
 #ergebnisbahn {
   background: var(--petrol);
   border: 2px solid var(--tinte);

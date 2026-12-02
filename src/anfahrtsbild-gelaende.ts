@@ -1,5 +1,6 @@
 import type { Course } from "./hofplan";
 import type { Anlauf, Punkt } from "./anfahrten";
+import { bodenSpuren, parkFeld, startMarke } from "./anfahrtsbild-marken";
 
 type Stift = CanvasRenderingContext2D;
 export type Biom = Anlauf["biom"];
@@ -46,22 +47,7 @@ export function umlandMuster(g: Stift, biom: Biom) {
     f = farben[biom];
   g.fillStyle = f[0];
   g.fillRect(0, 0, feld, feld);
-  if (biom === "stadt") {
-    g.strokeStyle = f[1];
-    g.lineWidth = 0.85;
-    for (let i = 0; i < feld; i += 16) {
-      g.beginPath();
-      g.moveTo(0, i);
-      g.lineTo(feld, i);
-      g.stroke();
-    }
-    for (let i = 0; i < feld; i += 32) {
-      g.beginPath();
-      g.moveTo(i, 0);
-      g.lineTo(i, feld);
-      g.stroke();
-    }
-  }
+  bodenSpuren(g, biom, feld, z, f[1]);
   for (let i = 0; i < 680; i++) {
     const x = z() * feld,
       y = z() * feld,
@@ -82,6 +68,7 @@ export function umlandMuster(g: Stift, biom: Biom) {
 }
 
 function wegzeichen(g: Stift, bahn: Anlauf) {
+  startMarke(g, bahn);
   for (let i = 1; i < bahn.punkte.length - 1; i += 2) {
     const p = bahn.punkte[i],
       danach = bahn.punkte[i + 1];
@@ -195,19 +182,7 @@ function hofboden(g: Stift, course: Course, h: number, b: Biom) {
     }
   }
   const [x, y] = course.park;
-  g.save();
-  g.translate(x, h + y);
-  g.fillStyle = "#ffe066";
-  for (const a of [-1, 1])
-    for (const b of [-1, 1]) {
-      g.fillRect(a * 21 - (a > 0 ? 8 : 0), b * 13, 10, 2);
-      g.fillRect(a * 21, b * 13 - (b > 0 ? 5 : 0), 2, 7);
-    }
-  g.fillRect(-3, -5, 2, 11);
-  g.fillRect(-1, -5, 5, 2);
-  g.fillRect(2, -3, 2, 3);
-  g.fillRect(-1, 0, 5, 2);
-  g.restore();
+  parkFeld(g, x, h + y, b);
 }
 
 export function anlaufBoden(

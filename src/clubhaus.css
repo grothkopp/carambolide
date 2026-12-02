@@ -552,6 +552,23 @@
 .weltkarte button[aria-pressed="true"]::before {
   background: #ffcf61;
 }
+.weltkarte button[data-stars]:not([data-stars=""])::after {
+  content: attr(data-stars);
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 6px);
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  border: 1px solid #302534;
+  border-radius: 4px;
+  background: #302534eb;
+  color: #ffcf61;
+  font-size: 9px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .weltkarte button.geplant::before {
   border-style: dashed;
   background: #54454a;
