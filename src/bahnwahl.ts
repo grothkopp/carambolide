@@ -16,7 +16,7 @@ import { loadRampFrames } from "./rampenbild";
 import wearMeshes from "./assets/blechspuren.bin?url";
 import wearArt from "./assets/blechspuren.png";
 import meshUrl from "./assets/bergehof.bin?url";
-import { APRON, RAND, UMLAND, fieldHeight } from "./bildraum";
+import { APRON, fieldHeight } from "./bildraum";
 import type Phaser from "phaser";
 import biomeUrl from "./assets/biome.bin?url";
 import worlds from "./welten.json";
@@ -42,8 +42,6 @@ export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   loader.binary("comic-blech", wearMeshes);
   loader.spritesheet("blechspuren", wearArt, { frameWidth: 48, frameHeight: 48 });
   loader.binary("comic-modelle", meshUrl);
-  const outskirts = import.meta.glob<string>("./assets/umland-*.webp", { eager: true, import: "default" });
-  for (const [path, url] of Object.entries(outskirts)) loader.image(path.slice("./assets/".length, -5), url);
   loader.binary("biom-modelle", biomeUrl);
   const yards = import.meta.glob<string>("./assets/*-{180,240}.webp", { eager: true, import: "default" });
   for (const id of Object.keys(courses)) {
@@ -53,18 +51,13 @@ export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
 }
 
 export function yardBackdrop(scene: Phaser.Scene) {
-  const ground = (x: number, y: number, key: string, depth: number) =>
-    scene.add
-      .image(x, y, key + fieldHeight(scene))
-      .setOrigin(0)
-      .setScale(0.5)
-      .setDepth(depth);
-  const outside = ground(-RAND, -APRON - UMLAND, "umland-hof", -2);
-  const yard = ground(0, -APRON, "hof", -1).setName("sand");
-  return (id: CourseId, height: number) => {
-    outside.setTexture("umland-" + id + height);
-    yard.setTexture(id + height);
-  };
+  const yard = scene.add
+    .image(0, -APRON, "hof" + fieldHeight(scene))
+    .setOrigin(0)
+    .setScale(0.5)
+    .setDepth(-1)
+    .setName("sand");
+  return (id: CourseId, height: number) => yard.setTexture(id + height);
 }
 
 const order = Object.keys(courses) as CourseId[];
