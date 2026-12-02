@@ -108,9 +108,6 @@ function paintWorldNav(dialog: HTMLDialogElement, dots: HTMLButtonElement[], ind
 function paintMap(dialog: HTMLDialogElement, world: World, selected: number, scores: ClubScores) {
   const course = world.bahnen[selected];
   const art = dialog.querySelector("img")!;
-  dialog
-    .querySelector("polyline")!
-    .setAttribute("points", world.bahnen.map((b) => b.x + "," + b.y).join(" "));
   const src = maps[worlds.indexOf(world)];
   if (art.getAttribute("src") !== src) art.src = src;
   art.alt = tr(world.ort);
