@@ -33,7 +33,8 @@ void main(){
 }`;
 export const fragment = `
 precision highp float;
-uniform float pass, apron, trackHeight;
+uniform float pass, apron, trackHeight, yardHeight, landscape;
+uniform vec4 rampRect;
 uniform sampler2D shadows, tread;
 varying highp vec3 shadowCoord;
 varying highp vec2 groundUV;
@@ -50,17 +51,29 @@ void main(){
   }
   if(pass==2.){gl_FragColor=vec4(.15,.105,.17,.62);return;}
   vec3 base=colour;
+  vec4 mark=vec4(0.);
   if(pass==4.){
     vec2 uv=vec2(groundUV.x/320.,(groundUV.y-apron)/trackHeight);
     if(all(greaterThanEqual(uv,vec2(0.))) && all(lessThanEqual(uv,vec2(1.)))){
-      vec4 mark=texture2D(tread,uv);
+      mark=texture2D(tread,uv);
       base=mix(base,mark.rgb,mark.a);
     }
   }
   float shade=(shadowAt(vec2(-.65,-.65))+shadowAt(vec2(.65,-.65))+shadowAt(vec2(-.65,.65))+shadowAt(vec2(.65,.65)))*.25;
   float sun=smoothstep(-.05,.72,diffuse);
   vec3 lit=base*(vec3(.67,.66,.76)+sun*vec3(.36,.33,.23));
-  gl_FragColor=vec4(mix(lit,base*vec3(.59,.53,.64),shade*.85),1.);
+  vec4 surface=vec4(mix(lit,base*vec3(.59,.53,.64),shade*.85),1.);
+  if(pass==4. && landscape>0.){
+    vec2 p=groundUV-vec2(0.,apron);
+    vec2 edge=min(p,vec2(320.,yardHeight)-p);
+    float weather=3.*sin(p.x*.095+p.y*.021)+2.5*sin(p.y*.126+p.x*.03);
+    float keep=landscape<1.5 ? smoothstep(5.,40.,min(edge.x,edge.y)+weather) : 0.;
+    if(all(greaterThanEqual(p,rampRect.xy)) && all(lessThanEqual(p,rampRect.zw)))keep=1.;
+    float shadow=shade*.32;
+    vec4 receiver=vec4(mark.rgb*mark.a,mark.a)*(1.-shadow)+vec4(vec3(.20,.15,.22)*shadow,shadow);
+    surface=mix(receiver,surface,keep);
+  }
+  gl_FragColor=surface;
 }`;
 
 export function texture(gl: WebGLRenderingContext, linear: boolean) {

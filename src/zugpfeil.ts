@@ -4,6 +4,11 @@ import type Phaser from "phaser";
 
 const MAX_PULL = 90,
   DEAD_ZONE = 3;
+export const MAX_SPEED = 444;
+// The first three quarters keep the putting scale. Only the red part of the arrow adds extra torque.
+export function launchSpeed(power: number) {
+  return 360 * power + (MAX_SPEED - 360) * Math.max(0, 4 * power - 3);
+}
 export function fullPullPixels(width: number, height: number) {
   return Math.min((width * MAX_PULL) / WIDTH, height * 0.46);
 }

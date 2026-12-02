@@ -12,7 +12,7 @@
       [157, -71, 0],
       [196, -65.4, -0.44]
     ],
-    "par": 7,
+    "par": 4,
     "job": "Das X neben dem Zerlegeplatz abräumen."
   },
   "prallhof": {
@@ -28,7 +28,7 @@
       [154, -67, 0],
       [192, -67, 0]
     ],
-    "par": 7,
+    "par": 5,
     "job": "Das X in der unteren Kurve abräumen."
   },
   "verladeplatz": {
@@ -44,7 +44,7 @@
       [157, -71, 0],
       [196, -65.4, -0.44]
     ],
-    "par": 9,
+    "par": 6,
     "job": "Das X am südlichen Umweg abräumen.",
     "ramp": {
       "foot": 110,
@@ -70,7 +70,7 @@
       [150, -54, 0],
       [193, -52, -0.12]
     ],
-    "par": 8,
+    "par": 6,
     "job": "Das X am südlichen Trichterrand abräumen.",
     "pit": [163, 0, 31, 23]
   },
@@ -88,7 +88,7 @@
       [118, 62, 0],
       [162, 62, 0]
     ],
-    "par": 8,
+    "par": 6,
     "job": "Den Keil mit dem gelben X am Schüttwagen lösen.",
     "pit": [177, 0, 25, 24],
     "tipper": true
@@ -104,7 +104,7 @@
     "target": [158, 42],
     "wreck": [150, -5, -0.1],
     "rails": [[154, -65, 0]],
-    "par": 9,
+    "par": 6,
     "job": "Das X am südlichen Holzweg abräumen."
   },
   "seilfaehre": {
@@ -119,7 +119,7 @@
     "target": [161, 54],
     "wreck": [230, -55, -0.26],
     "rails": [[91, -59, 0.12]],
-    "par": 9,
+    "par": 7,
     "job": "Das X auf dem südlichen Uferweg mitnehmen.",
     "pendel": [163, 0, 24, 28, 10.92, 8000],
     "rinne": [163, 0, 25, 40]
@@ -136,7 +136,7 @@
     "target": [174, 1],
     "wreck": [156, -30, 0],
     "rails": [[212, -57, -0.2]],
-    "par": 9,
+    "par": 6,
     "job": "Das X hinter dem Wurzelbogen treffen.",
     "holz": "wurzelbogen"
   },
@@ -152,7 +152,7 @@
     "target": [109, -21],
     "wreck": [201, 46, -0.1],
     "rails": [[203, -62, 0]],
-    "par": 8,
+    "par": 6,
     "job": "Am X den Sperrstamm aus dem Rechen lösen.",
     "holz": "stauholz"
   },
@@ -168,7 +168,7 @@
     "target": [108, -22],
     "wreck": [107, -46, 0.12],
     "rails": [[214, -62, -0.06]],
-    "par": 9,
+    "par": 6,
     "job": "Das X an der Winde lösen und die Brücke herunterlassen.",
     "holz": "kronenwinde"
   },
@@ -183,7 +183,7 @@
     "target": [155, -45],
     "wreck": [148, 1, 0.1],
     "rails": [[154, -65, 0]],
-    "par": 7,
+    "par": 6,
     "job": "Das X in der geräumten Nordgasse abräumen.",
     "ice": [83, 20, 194, 44]
   },
@@ -204,7 +204,7 @@
       [194, -59, 0]
     ],
     "ice": [82, 32, 220, 54],
-    "par": 7,
+    "par": 6,
     "job": "Das X entlang der Pollerreihe abräumen."
   },
   "schollenpost": {
@@ -220,7 +220,7 @@
     "wreck": [204, -64, -0.2],
     "rails": [[84, -61, 0]],
     "ice": [80, -62, 206, -43],
-    "par": 8,
+    "par": 6,
     "job": "Die Postkiste auf dem festen Uferweg abholen.",
     "pendel": [157, 0, 22, 25, 11, 5800],
     "rinne": [157, 0, 18, 37]
@@ -238,7 +238,7 @@
     "wreck": [217, -52, -0.45],
     "rails": [[206, 56, 0]],
     "ice": [193, 24, 300, 51],
-    "par": 8,
+    "par": 6,
     "job": "Das X vor der Eislippe mitnehmen und den dunklen Riss überspringen.",
     "ramp": {
       "foot": 119,
@@ -262,7 +262,7 @@
     "wreck": [166, -6, -1.57],
     "rails": [[219, 62, 0]],
     "ice": [78, 36, 206, 56],
-    "par": 9,
+    "par": 6,
     "job": "Die Trosse am X lösen und den Bug ausschwenken lassen.",
     "trosse": true
   },
@@ -277,7 +277,7 @@
     "target": [157, -34],
     "wreck": [151, 16, 0],
     "rails": [[154, -65, 0]],
-    "par": 10,
+    "par": 7,
     "job": "Das X an der nördlichen Laderampe abräumen."
   }
 }

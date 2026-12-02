@@ -1,3 +1,6 @@
+import courses from "./bahnen.json" with { type: "json" };
+import { wasserlauf } from "./wasserlauf";
+import { fernwasser, flussbild } from "./flussbild";
 import type Phaser from "phaser";
 import type { Anlauf } from "./anfahrten";
 import { anlaufBoden, umlandMuster, zufall, type Rechteck } from "./anfahrtsbild-gelaende";
@@ -51,11 +54,27 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
     .setTileScale(0.25)
     .setDepth(-3)
     .setName("anlauf-umland");
+  const lauf = wasserlauf(id, height, bahn),
+    course = courses[id as keyof typeof courses];
+  const fluss = fernwasser(scene, bahn.biom, lauf);
+  const zufahrt = scene.add.graphics().setDepth(-2.61);
+  const serviceFarbe = !("kulisse" in course)
+    ? 0x50485c
+    : { wueste: 0xcb9870, dschungel: 0xbe9d6d, eis: 0xbfcdd1, stadt: 0x858086 }[bahn.biom];
+  zufahrt
+    .fillStyle(serviceFarbe)
+    .fillRect(course.park[0], height * 0.6 + course.park[1] - bahn.breite * 0.37, 2048, bahn.breite * 0.74);
   const boden = landschaft(scene, r, "anlauf-boden", -1.5);
-  anlaufBoden(boden.texture.context, r, bahn, muster.canvas, z);
+  anlaufBoden(boden.texture.context, r, muster.canvas, { bahn, course, height });
+  flussbild(boden.texture.context, lauf, bahn.biom, r, z);
   const atlas = scene.textures.get("anlaufrequisiten").getSourceImage() as HTMLImageElement;
-  requisitenbild(boden.texture.context, atlas, r, { bahn, height, id }, z);
-  boden.texture.context.clearRect(0, 0, 320, height);
+  requisitenbild(
+    boden.texture.context,
+    atlas,
+    r,
+    { bahn, height, id, lauf, torY: height * 0.6 + course.park[1] },
+    z,
+  );
   boden.texture.refresh();
   const mauer = landschaft(scene, r, "anlauf-waende", 2.7);
   wandbild(mauer.texture.context, waende, bahn.biom);
@@ -66,6 +85,8 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
       obj.image.destroy();
       scene.textures.remove(obj.texture.key);
     }
+    fluss?.destroy();
+    zufahrt.destroy();
     weit.destroy();
     scene.textures.remove(muster.key);
     alt.delete(scene);

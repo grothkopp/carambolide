@@ -4,8 +4,8 @@ export const kartentexte: Record<string, string> = {
   "Eine Eidechse huscht unter eine Radkappe. Wind schiebt trockenes Gestrüpp über die Piste.":
     "A lizard darts under a hubcap. The wind sends dry brush tumbling across the track.",
   Übungshof: "Practice Yard",
-  "Zurückziehen und loslassen. Die breite Blechgasse macht zwei Knicke. Am Kran im P parken.":
-    "Pull back and release. Follow the wide lane around two bends and park on the P by the crane.",
+  "Ziele auf die schräge Leitplanke in der ersten Ecke. Zieh zurück und lass los. Am Kran im P parken.":
+    "Aim at the angled rail in the first corner. Pull back and release. Park on the P by the crane.",
   "Das X neben dem Zerlegeplatz abräumen.": "Clear the X beside the wrecking yard.",
   Prallhof: "Ricochet Yard",
   "Zwei spitze Kehren vor dem Wrack. Wer die erste Bande schräg trifft, rollt über mehrere Kanten durch die Gasse.":

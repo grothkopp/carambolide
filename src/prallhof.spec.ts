@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose } from "./spieltest";
+import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
 
 for (const touch of [false, true])
   test.describe(touch ? "Prallhof mit Finger" : "Prallhof mit Maus", () => {
@@ -19,7 +19,7 @@ for (const touch of [false, true])
         y = box.y + box.height / 2;
       const point = await pointerFor(page, touch, x, y);
       async function flick(dx: number, dy: number, distance = Math.hypot(dx, dy)) {
-        const pull = 3 + 87 * Math.sqrt(distance / 360),
+        const pull = pullForRange(distance),
           length = Math.hypot(dx, dy);
         await point("start");
         await point("move", x - (dx / length) * pull * scale, y - (dy / length) * pull * scale);

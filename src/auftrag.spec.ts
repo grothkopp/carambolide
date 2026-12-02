@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose } from "./spieltest";
+import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
 
 for (const [width, height, touch] of [
   [320, 568, true],
@@ -27,7 +27,7 @@ for (const [width, height, touch] of [
         const dx = tx - car.x,
           dy = ty - car.y,
           range = Math.hypot(dx, dy);
-        const pull = 3 + 87 * Math.sqrt(range / 360);
+        const pull = pullForRange(range);
         await point("start");
         await point("move", x - (scale * dx * pull) / range, y - (scale * dy * pull) / range);
         await point("end");

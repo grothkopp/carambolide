@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose } from "./spieltest";
+import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
 
 test.use({ viewport: { width: 568, height: 320 }, hasTouch: true });
 
@@ -42,7 +42,7 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
   const dx = 201 - car.x,
     dy = 108 - car.y,
     range = Math.hypot(dx, dy);
-  const pull = 3 + 87 * Math.sqrt((range + 3) / 360);
+  const pull = pullForRange(range + 3);
   await flick((pull * dx) / range, (pull * dy) / range);
   expect(await started.jsonValue()).toEqual(["kies", "bande", "kies", "blech"]);
   const menu = page.getByRole("button", { name: "Spielmenü" });

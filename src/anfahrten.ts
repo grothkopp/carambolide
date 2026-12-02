@@ -1,3 +1,4 @@
+import { carReach } from "./bildraum";
 import courses from "./bahnen.json" with { type: "json" };
 import linien from "./anfahrtslinien.json" with { type: "json" };
 
@@ -7,8 +8,8 @@ type Seite = "west" | "sued";
 type Plan = { biom: Biom; seite: Seite; lage: number; breite: number };
 
 const plaene = {
-  hof: { biom: "wueste", seite: "west", lage: 8, breite: 82 },
-  prallhof: { biom: "wueste", seite: "west", lage: 5, breite: 66 },
+  hof: { biom: "wueste", seite: "west", lage: 0, breite: 82 },
+  prallhof: { biom: "wueste", seite: "west", lage: -5, breite: 66 },
   verladeplatz: { biom: "wueste", seite: "west", lage: 0, breite: 70 },
   staubtrichter: { biom: "wueste", seite: "sued", lage: 73, breite: 74 },
   kippwerk: { biom: "wueste", seite: "sued", lage: 74, breite: 66 },
@@ -32,25 +33,47 @@ function richtung(a: Punkt, b: Punkt) {
   return { x: dx / laenge, y: dy / laenge };
 }
 
+// A mitred inside corner stays out of the way. The outside face is a flat bank whose normal
+// bisects the incoming and reflected rays. Its setback accounts for the nose and half-width
+// of the car so a shot down the centre line leaves on the centre of the following leg.
+function aussenbande(p: Punkt, an: Punkt, ab: Punkt, versatz: number, platz: number) {
+  const seite = Math.sign(versatz),
+    halb = Math.abs(versatz);
+  const turn = an.x * ab.y - an.y * ab.x;
+  if (turn * seite < 0.01) return;
+  const n = richtung(ab, an);
+  const normal = an.x * n.x + an.y * n.y;
+  const quer = Math.abs(an.x * n.y - an.y * n.x);
+  const wand = 2 * Math.hypot(n.x, 0.78 * n.y);
+  const front = carReach(normal, quer) + wand;
+  const schnitt = (front - halb * quer) / normal;
+  if (Math.abs(schnitt) > platz) return;
+  return [
+    { x: p.x + seite * halb * an.y + schnitt * an.x, y: p.y - seite * halb * an.x + schnitt * an.y },
+    { x: p.x + seite * halb * ab.y - schnitt * ab.x, y: p.y - seite * halb * ab.x - schnitt * ab.y },
+  ];
+}
+
 function banden(punkte: Punkt[], halb: number) {
   const gerade = punkte.slice(1).map((p, i) => richtung(punkte[i], p));
-  const links: Punkt[] = [];
-  const rechts: Punkt[] = [];
-  for (const [i, p] of punkte.entries()) {
-    const an = gerade[Math.max(0, i - 1)];
-    const ab = gerade[Math.min(i, gerade.length - 1)];
-    // Intersection of the two parallel offsets. Each face stays exactly halb from its segment.
-    const miter = halb / (1 + an.x * ab.x + an.y * ab.y);
-    const nx = (an.y + ab.y) * miter;
-    const ny = -(an.x + ab.x) * miter;
-    // Leave room for the car to turn at the tee, including its rear bumper.
-    const hinten = i === 0 ? 24 : 0;
-    const x = p.x - hinten * ab.x;
-    const y = p.y - hinten * ab.y;
-    links.push({ x: x + nx, y: y + ny });
-    rechts.push({ x: x - nx, y: y - ny });
+  function kante(seite: number) {
+    return punkte.flatMap((p, i) => {
+      const an = gerade[Math.max(0, i - 1)];
+      const ab = gerade[Math.min(i, gerade.length - 1)];
+      if (i > 0 && i < gerade.length) {
+        const laenge = (q: Punkt) => Math.hypot(q.x - p.x, q.y - p.y);
+        const platz = 0.47 * Math.min(laenge(punkte[i - 1]), laenge(punkte[i + 1]));
+        const spiegel = aussenbande(p, an, ab, seite * halb, platz);
+        if (spiegel) return spiegel;
+      }
+      const miter = (seite * halb) / (1 + an.x * ab.x + an.y * ab.y);
+      const hinten = i === 0 ? 24 : 0;
+      return [
+        { x: p.x - hinten * ab.x + (an.y + ab.y) * miter, y: p.y - hinten * ab.y - (an.x + ab.x) * miter },
+      ];
+    });
   }
-  return { links, rechts };
+  return { links: kante(1), rechts: kante(-1) };
 }
 
 export function anlauf(id: string, height: number) {

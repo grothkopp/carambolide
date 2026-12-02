@@ -1,3 +1,4 @@
+import { imPolygon, type Wasserlauf } from "./wasserlauf";
 import type { Anlauf, Punkt } from "./anfahrten";
 import type { Rechteck, Zufall } from "./anfahrtsbild-gelaende";
 
@@ -133,7 +134,7 @@ export function requisitenbild(
   g: CanvasRenderingContext2D,
   atlas: CanvasImageSource,
   r: Rechteck,
-  info: { bahn: Anlauf; height: number; id: string },
+  info: { bahn: Anlauf; height: number; id: string; lauf?: Wasserlauf; torY: number },
   z: Zufall,
 ) {
   const { bahn, height, id } = info,
@@ -143,6 +144,10 @@ export function requisitenbild(
   function stelle(x: number, y: number, mesh: Modell, groesse: number) {
     const index = modelle.indexOf(mesh),
       radius = zellen[index] * groesse;
+    if (x + radius > 320 && Math.abs(y - info.torY) < 36 + radius) return false;
+    if (info.lauf && imPolygon({ x, y }, info.lauf.ufer)) return false;
+    if (x - r.x < radius || r.x + r.w - x < radius || y - r.y < radius * 1.6 || r.y + r.h - y < radius)
+      return false;
     const o = { x, y, groesse, radius, frame: index * 2 + Math.floor(z() * 2) };
     if (!frei(o, bahn, height, objekte)) return false;
     objekte.push(o);

@@ -1,7 +1,6 @@
 import type { Fahrgrund } from "./fahrgrund";
 import { firstContact, type Fixture } from "./hofplan";
 
-const REBOUND = 0.78;
 type Pose = { x: number; y: number; rotation: number };
 export function travel(car: Pose, speed: number, remaining: number, ground: Fahrgrund, objects: Fixture[]) {
   const drag = ground.dragAt(car.x, car.y);
@@ -20,10 +19,11 @@ export function travel(car: Pose, speed: number, remaining: number, ground: Fahr
   if (contact?.bank) {
     const dot = dx * contact.nx + dy * contact.ny;
     const impact = Math.sqrt(Math.max(0, speed * speed - 2 * drag * step));
+    const rebound = impact * (contact.object.mesh === "kursrand" ? 0.91 : 0.78);
     return {
       ...base,
       normalSpeed: Math.abs(dot) * impact,
-      speed: impact * REBOUND < 1 ? 0 : impact * REBOUND,
+      speed: rebound < 1 ? 0 : rebound,
       time: remaining - (2 * step) / (speed + impact),
       heading: Math.atan2(dy - 2 * dot * contact.ny, dx - 2 * dot * contact.nx),
       event: "bank",

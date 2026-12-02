@@ -4,6 +4,7 @@ import { anlauf, type Punkt } from "./anfahrten";
 import { kursrand, wandKoerper } from "./kursrand";
 import { travel } from "./fahrweg";
 import type { Fixture } from "./hofplan";
+import { launchSpeed, MAX_SPEED } from "./zugpfeil";
 import { Fahrgrund } from "./fahrgrund";
 
 function innerhalb(x: number, y: number, rand: Punkt[]) {
@@ -22,7 +23,7 @@ function pruefeFahrt(
   grund: { kurs: string; hoehe: number; rand: Punkt[]; wand: Fixture[]; boden: Fahrgrund },
 ) {
   const car = { ...stand, rotation: (deg * Math.PI) / 180 };
-  let speed = 360,
+  let speed = MAX_SPEED,
     rest = 4;
   for (let i = 0; i < 60 && speed > 0 && rest > 0; i++) {
     const step = travel(car, speed, rest, grund.boden, grund.wand);
@@ -43,7 +44,7 @@ test.each([180, 240])(
     for (const [id, course] of Object.entries(courses)) {
       const lane = anlauf(id, height);
       const rand = [...lane.links, ...[...lane.rechts].reverse()];
-      const walls = kursrand(lane, height).map(wandKoerper);
+      const walls = kursrand(lane, height, height * 0.6 + course.park[1]).map(wandKoerper);
       const ground = new Fahrgrund(course, height);
       // Launch from every turn and from inside the yard. Isolate the perimeter from the optional hazards.
       for (const stand of [...lane.punkte, { x: 265, y: height * 0.6 }]) {
@@ -54,3 +55,12 @@ test.each([180, 240])(
     }
   },
 );
+
+test("Short putts retain their range and a fully charged drive clears 540 units on firm ground", () => {
+  const car = { x: 0, y: 0, rotation: 0 };
+  const ground = new Fahrgrund(courses.hof, 180);
+  const range = (power: number) => travel(car, launchSpeed(power), 10, ground, []).step;
+  expect(range(0.25)).toBeCloseTo(22.5);
+  expect(range(0.75)).toBeCloseTo(202.5);
+  expect(range(1)).toBeCloseTo(547.6);
+});

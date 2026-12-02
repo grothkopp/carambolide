@@ -67,16 +67,14 @@ export class Holztransport {
         ? "Bucht frei · am Rechen vorbei"
         : "Brücke unten · über die Bohlen zum P";
   }
-  cross(car: ReliefSprite) {
+  supports(car: ReliefSprite) {
     const y = car.y - this.baseline;
     if (this.id === "wurzelbogen") {
       const rise = Math.max(0, Math.min(1, (car.x - 148) / 33, (225 - car.x) / 22, (19 - Math.abs(y)) / 8));
       car.setAltitude(3 * rise);
     }
-    if (this.id === "kronenwinde" && car.x > 145 && car.x < 191 && y > -40 && y < 32) {
-      if (this.progress < 1 || Math.abs(y) > 18)
-        return "Im Seitenarm · am X die Brücke senken oder am Ufer entlang";
-    }
-    return "";
+    return (
+      this.id === "kronenwinde" && this.progress === 1 && car.x >= 142 && car.x <= 194 && Math.abs(y) <= 18
+    );
   }
 }

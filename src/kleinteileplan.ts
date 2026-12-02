@@ -37,7 +37,7 @@ export function yardKleinteile(height: number, course: Course): SmallProp[] {
     tyres(72, height - 2, 9);
     drums(297, h + 33, 8);
     for (const [x, y] of [
-      [280, h - 25],
+      [280, h + course.park[1] + (course.ground === "prall" ? -28 : 28)],
       [23, h - 11],
     ]) {
       add("yardCone", x - 1, y, 7);

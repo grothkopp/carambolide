@@ -6,6 +6,8 @@ import { Holztransport } from "./holztransport";
 import { Pendelsteg } from "./pendelsteg";
 import { Eisbrecher } from "./eisbrecher";
 import { Sandgrube } from "./sandgrube";
+import { wasserkontakt } from "./wasserkontakt";
+import { wasserlauf } from "./wasserlauf";
 import { Fahrgrund } from "./fahrgrund";
 import { Bahnwahl, loadCourts, yardBackdrop } from "./bahnwahl";
 import { Blechspuren } from "./blechspuren";
@@ -21,10 +23,8 @@ import { ReliefSprite } from "./relief";
 import { makeArt } from "./art";
 import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
-import { drawPowerArrow, pullAim } from "./zugpfeil";
+import { drawPowerArrow, launchSpeed, MAX_SPEED, pullAim } from "./zugpfeil";
 import { ScrapHeap } from "./schrott";
-
-const MAX_SPEED = 360;
 
 class Yard extends Phaser.Scene {
   private bahn!: Anlauf;
@@ -120,9 +120,9 @@ class Yard extends Phaser.Scene {
       baseline = height * 0.6,
       course = this.selection.course;
     ({ bahn: this.bahn, objects: this.objects } = abschlag(this.selection, this.wear));
-    this.ground = new Fahrgrund(course, height);
+    this.ground = new Fahrgrund(course, height, wasserlauf(this.selection.courseId, height, this.bahn));
     this.setBackdrop(this.selection.courseId, height);
-    this.zone.place(course.park, baseline);
+    this.zone.place(course.park, baseline, this.objects);
     this.view?.setCourse(this.bahn);
     this.heaps[0].place(course.scrap, baseline);
     this.target.place(course.target, baseline);
@@ -161,7 +161,7 @@ class Yard extends Phaser.Scene {
   private end = (e: PointerEvent) => {
     if (this.pointer !== e.pointerId) return;
     // With constant drag the stopping distance grows with the square of launch speed.
-    this.speed = MAX_SPEED * this.aim(e);
+    this.speed = launchSpeed(this.aim(e));
     if (this.speed > 0) {
       this.audio.drive(this.speed / MAX_SPEED);
       this.audio.hit("kies", 0.24 + (0.43 * this.speed) / MAX_SPEED);
@@ -249,16 +249,13 @@ class Yard extends Phaser.Scene {
     if (this.jump.latch.hit(next.contact)) setText(this.note, "Bus rutscht · Rampe fällt");
     if (next.event === "solid") this.audio.hit("blech", 0.38 + (0.4 * this.speed) / MAX_SPEED);
     this.speed = next.speed;
-    const reason =
-      this.wood.cross(this.car) ||
-      this.ferry.fallAt(this.car.x, this.car.y) ||
-      this.pit.fallAt(this.car.x, this.car.y) ||
-      ditch;
+    const water = wasserkontakt(this.car, this.ground, this.ferry, this.wood);
+    const reason = ditch || water || this.pit.fallAt(this.car.x, this.car.y);
     if (reason) {
       this.speed = 0;
       this.car.setPosition(this.lie.x, this.ferry.restoreY(this.lie.y)).setRotation(this.oldHeading);
       this.jump.reset(this.car);
-      this.wood.cross(this.car);
+      this.wood.supports(this.car);
       setText(this.note, reason);
     } else if (this.speed === 0) this.settle();
     return remaining - seconds + next.time;

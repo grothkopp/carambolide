@@ -1,6 +1,7 @@
-import { expect, test } from "./deutscher-spieltest";
+import { expect, test, type Page } from "./deutscher-spieltest";
 import { spieleAnfahrt } from "./hofprobe";
-import { collectErrors, pointerFor, pose, touchShot } from "./spieltest";
+import { collectErrors, pointerFor, pose, pullForRange, touchShot } from "./spieltest";
+import { anlauf } from "./anfahrten";
 import courses from "./bahnen.json" with { type: "json" };
 
 const finishes: Record<keyof typeof courses, number[][]> = {
@@ -67,6 +68,20 @@ const finishes: Record<keyof typeof courses, number[][]> = {
     [267, 10],
   ],
 };
+async function countBanks(page: Page) {
+  // Observe the actual impact callback without changing the car or the collision response.
+  await page.evaluate(`(() => {
+    const s = window.game.scene.getScenes(true)[0], impact = s.wear.impact.bind(s.wear);
+    let count = 0;
+    s.game.canvas.dataset.banks = "0";
+    s.wear.impact = (speed) => {
+      s.game.canvas.dataset.banks = String(++count);
+      impact(speed);
+    };
+  })()`);
+  return async () => Number(await page.locator("canvas").getAttribute("data-banks"));
+}
+
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 for (const [id, finish] of Object.entries(finishes)) {
   test("Vom langen Abschlag bis zur Abholung: " + id, async ({ page }, info) => {
@@ -75,7 +90,9 @@ for (const [id, finish] of Object.entries(finishes)) {
     await page.goto("/examples/restwert/?bahn=" + id);
     await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
     await page.screenshot({ path: info.outputPath("abschlag.png") });
+    const banks = await countBanks(page);
     const approach = await spieleAnfahrt(page, true);
+    expect(await banks()).toBeGreaterThanOrEqual(id === "kippwerk" ? 5 : 2);
     const flick = await touchShot(page);
     const baseline = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height*0.6");
     for (const [x, y] of finish) {
@@ -91,25 +108,27 @@ for (const [id, finish] of Object.entries(finishes)) {
   });
 }
 
-test("Ein einziger Prallhof-Schnipper nutzt mehrere Banden der Spitzkehre", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=prallhof");
-  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
-  const tee = await pose(page);
-  // Observe actual contact notifications while sending one normal pointer gesture.
-  await page.evaluate(`(() => {
-    const s=window.game.scene.getScenes(true)[0], impact=s.wear.impact.bind(s.wear);
-    s.game.canvas.dataset.treffer="0";
-    s.wear.impact=(speed)=>{s.game.canvas.dataset.treffer=String(Number(s.game.canvas.dataset.treffer)+1);impact(speed)};
-  })()`);
-  const power = ((3 + 87 * Math.sqrt(320 / 360)) * 375) / 320;
-  const angle = (304 * Math.PI) / 180;
-  const p = await pointerFor(page, true, 185, 334);
-  await p("start");
-  await p("move", 185 - power * Math.cos(angle), 334 - power * Math.sin(angle));
-  await p("end");
-  await page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");
-  const end = await pose(page);
-  expect(Number(await page.locator("canvas").getAttribute("data-treffer"))).toBeGreaterThanOrEqual(2);
-  expect(Math.hypot(end.x - tee.x, end.y - tee.y)).toBeGreaterThan(170);
-  await expect(page.locator("#strokes")).toHaveText("1");
-});
+// Aiming two degrees wide and pulling two percentage points short or long is a real touch variation.
+for (const offset of [-1, 1]) {
+  test(
+    "Prallhof: Auch neben dem Idealwinkel trägt der Drive durch zwei Kehren (" + offset + ")",
+    async ({ page }) => {
+      await page.goto("/examples/restwert/?bahn=prallhof");
+      await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+      const height = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height");
+      const [tee, bend, , exit] = anlauf("prallhof", height).punkte;
+      const banks = await countBanks(page);
+      const pull = ((pullForRange(497.8) + offset * 0.02 * 87) * 375) / 320;
+      const theta = Math.atan2(bend.y - tee.y, bend.x - tee.x) + (offset * 2 * Math.PI) / 180;
+      const p = await pointerFor(page, true, 185, 334);
+      await p("start");
+      await p("move", 185 - pull * Math.cos(theta), 334 - pull * Math.sin(theta));
+      await p("end");
+      await page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");
+      const end = await pose(page);
+      expect(await banks()).toBeGreaterThanOrEqual(2);
+      expect(Math.hypot(end.x - exit.x, end.y - exit.y)).toBeLessThan(33);
+      await expect(page.locator("#strokes")).toHaveText("1");
+    },
+  );
+}

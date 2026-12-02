@@ -1,3 +1,4 @@
+import type { Course } from "./hofplan";
 import type { Anlauf, Punkt } from "./anfahrten";
 
 type Stift = CanvasRenderingContext2D;
@@ -11,8 +12,8 @@ const farben = {
   stadt: ["#9c8b87", "#8c7c78", "#a79289", "#7d7577"],
 };
 const weg = {
-  wueste: ["#c18a61", "#ddb084", "#d4a47b", "#ebbe91"],
-  dschungel: ["#a39164", "#cfae7b", "#b69a70", "#dec290"],
+  wueste: ["#ca8d61", "#cc9c76", "#936f59", "#edbc87"],
+  dschungel: ["#84915e", "#c1a06c", "#94784e", "#ddbe87"],
   eis: ["#e6f0ed", "#bccbd0", "#aabfc7", "#d7e3e5"],
   stadt: ["#afa198", "#827f83", "#716f77", "#a09a97"],
 };
@@ -24,15 +25,6 @@ export function zufall(id: string): Zufall {
     n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
     return n / 4294967296;
   };
-}
-
-function linie(g: Stift, p: Punkt[], breite: number, farbe: string) {
-  g.strokeStyle = farbe;
-  g.lineWidth = breite;
-  g.beginPath();
-  g.moveTo(p[0].x, p[0].y);
-  for (let i = 1; i < p.length; i++) g.lineTo(p[i].x, p[i].y);
-  g.stroke();
 }
 
 function platte(g: Stift, x: number, y: number, groesse: number, z: Zufall) {
@@ -89,56 +81,6 @@ export function umlandMuster(g: Stift, biom: Biom) {
   }
 }
 
-function gewasser(g: Stift, r: Rechteck, biom: Biom, z: Zufall) {
-  if (biom === "stadt") return;
-  const p: Punkt[] = [];
-  let y = r.y + r.h * (0.16 + 0.2 * z());
-  for (let x = r.x - 70; x < r.x + r.w + 75; x += 38) {
-    p.push({ x, y });
-    y += (z() - 0.46) * 48;
-  }
-  const palette = {
-    wueste: ["#dc9c6a", "#e9ab75", "#f4b77a"],
-    dschungel: ["#9ca870", "#b0a574", "#478e83"],
-    eis: ["#c0d8e2", "#89b6ca", "#559bb1"],
-  }[biom];
-  const b = biom === "wueste" ? 14 : 25;
-  g.lineJoin = "round";
-  for (let i = 0; i < 3; i++) linie(g, p, b + 10 - i * 5, palette[i]);
-  if (biom === "wueste") return;
-  for (let i = 1; i < p.length; i++)
-    for (let j = 0; j < 6; j++) {
-      const t = z(),
-        x = p[i - 1].x + t * (p[i].x - p[i - 1].x),
-        v = p[i - 1].y + t * (p[i].y - p[i - 1].y) + (z() - 0.5) * b * 0.7;
-      g.fillStyle = biom === "eis" ? "#d9eef0" : "#75aba0";
-      platte(g, x, v, 1.3 + z() * (biom === "eis" ? 5 : 3), z);
-    }
-}
-
-function spur(g: Stift, bahn: Anlauf, farbe: string) {
-  g.strokeStyle = farbe;
-  g.lineWidth = 0.59;
-  g.lineJoin = "round";
-  for (const s of [-1, 1]) {
-    g.beginPath();
-    for (let i = 0; i < bahn.links.length; i++) {
-      const l = bahn.links[i],
-        r = bahn.rechts[i],
-        t = 0.5 + s * 0.085,
-        x = l.x + (r.x - l.x) * t,
-        y = l.y + (r.y - l.y) * t;
-      if (i === 0) g.moveTo(x, y);
-      else {
-        const p = bahn.punkte[i - 1],
-          q = bahn.punkte[i];
-        g.quadraticCurveTo(x - (q.x - p.x) * 0.18, y - (q.y - p.y) * 0.18, x, y);
-      }
-    }
-    g.stroke();
-  }
-}
-
 function wegzeichen(g: Stift, bahn: Anlauf) {
   for (let i = 1; i < bahn.punkte.length - 1; i += 2) {
     const p = bahn.punkte[i],
@@ -161,32 +103,142 @@ function wegzeichen(g: Stift, bahn: Anlauf) {
   }
 }
 
-export function anlaufBoden(g: Stift, r: Rechteck, bahn: Anlauf, muster: HTMLCanvasElement, z: Zufall) {
-  const f = weg[bahn.biom];
+function strasse(punkte: Punkt[], seite = 0) {
+  const mitte = punkte.map((p, i) => {
+    const von = punkte[Math.max(i - 1, 0)],
+      bis = punkte[Math.min(i + 1, punkte.length - 1)];
+    const a = Math.atan2(bis.y - von.y, bis.x - von.x);
+    return { x: p.x - seite * Math.sin(a), y: p.y + seite * Math.cos(a) };
+  });
+  const pfad = new Path2D();
+  pfad.moveTo(mitte[0].x, mitte[0].y);
+  for (let i = 1; i < mitte.length - 1; i++) {
+    const p = mitte[i],
+      q = mitte[i + 1],
+      a = Math.atan2(q.y - p.y, q.x - p.x);
+    const v = mitte[i - 1],
+      b = Math.atan2(v.y - p.y, v.x - p.x);
+    const d = Math.min(19, Math.hypot(q.x - p.x, q.y - p.y) * 0.3, Math.hypot(v.x - p.x, v.y - p.y) * 0.3);
+    pfad.lineTo(p.x + d * Math.cos(b), p.y + d * Math.sin(b));
+    pfad.quadraticCurveTo(p.x, p.y, p.x + d * Math.cos(a), p.y + d * Math.sin(a));
+  }
+  const end = mitte[mitte.length - 1];
+  pfad.lineTo(end.x, end.y);
+  return pfad;
+}
+
+const asphalt = ["#b38365", "#50485c", "#3d3748", "#b99972"];
+function fahrstreifen(
+  g: Stift,
+  bahn: Anlauf,
+  punkte: Punkt[],
+  muster: HTMLCanvasElement,
+  befestigt: boolean,
+) {
+  const f = befestigt ? asphalt : weg[bahn.biom],
+    pfad = strasse(punkte),
+    breite = befestigt ? 46 : bahn.breite * 0.74;
+  g.save();
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  for (const [w, farbe, alpha] of [
+    [breite + 14, f[0], 0.33],
+    [breite + 8, f[0], 0.65],
+    [breite, f[1], 1],
+  ] as const) {
+    g.lineWidth = w;
+    g.strokeStyle = farbe;
+    g.globalAlpha = alpha;
+    g.stroke(pfad);
+  }
+  g.globalAlpha = 0.2;
+  g.lineWidth = breite + 3;
+  g.strokeStyle = g.createPattern(muster, "repeat")!;
+  g.stroke(pfad);
+  for (const seite of [-7, 7]) {
+    const spur = strasse(punkte, seite);
+    g.lineWidth = 2.8;
+    g.strokeStyle = f[2];
+    g.globalAlpha = 0.25;
+    g.stroke(spur);
+    g.lineWidth = 0.55;
+    g.strokeStyle = f[3];
+    g.globalAlpha = 0.8;
+    g.stroke(spur);
+  }
+  if (befestigt) {
+    g.setLineDash([2.4, 11]);
+    g.lineWidth = 0.85;
+    g.strokeStyle = "#ddbd83";
+    g.globalAlpha = 0.78;
+    g.stroke(pfad);
+  }
+  g.restore();
+}
+
+function hofboden(g: Stift, course: Course, h: number, b: Biom) {
+  if (b !== "dschungel" && b !== "eis") return;
+  if ("ice" in course) {
+    const [x, y, x2, y2] = course.ice;
+    g.fillStyle = "#bad9e0";
+    g.beginPath();
+    g.roundRect(x, h + y, x2 - x, y2 - y, 5);
+    g.fill();
+    g.strokeStyle = "#f1faf3";
+    g.lineWidth = 0.8;
+    for (let i = 8; i < x2 - x - 7; i += 14) {
+      const offset = 3 + ((i * 19) % (y2 - y - 6));
+      g.beginPath();
+      g.moveTo(x + i, h + y + offset);
+      g.lineTo(x + i + 7, h + y + offset - 1.6);
+      g.stroke();
+    }
+  }
+  const [x, y] = course.park;
+  g.save();
+  g.translate(x, h + y);
+  g.fillStyle = "#ffe066";
+  for (const a of [-1, 1])
+    for (const b of [-1, 1]) {
+      g.fillRect(a * 21 - (a > 0 ? 8 : 0), b * 13, 10, 2);
+      g.fillRect(a * 21, b * 13 - (b > 0 ? 5 : 0), 2, 7);
+    }
+  g.fillRect(-3, -5, 2, 11);
+  g.fillRect(-1, -5, 5, 2);
+  g.fillRect(2, -3, 2, 3);
+  g.fillRect(-1, 0, 5, 2);
+  g.restore();
+}
+
+export function anlaufBoden(
+  g: Stift,
+  r: Rechteck,
+  muster: HTMLCanvasElement,
+  { bahn, course, height }: { bahn: Anlauf; course: Course; height: number },
+) {
   g.fillStyle = g.createPattern(muster, "repeat")!;
   g.fillRect(r.x, r.y, r.w, r.h);
-  gewasser(g, r, bahn.biom, z);
-  const rand = [...bahn.links, ...[...bahn.rechts].reverse()];
-  g.save();
-  g.beginPath();
-  g.moveTo(rand[0].x, rand[0].y);
-  for (const p of rand.slice(1)) g.lineTo(p.x, p.y);
-  g.closePath();
-  g.fillStyle = f[1];
-  g.fill();
-  g.clip();
-  g.strokeStyle = f[0];
-  g.lineWidth = 7.6;
-  g.stroke();
-  for (let i = 0; i < (r.w * r.h) / 58; i++) {
-    const x = r.x + z() * r.w,
-      y = r.y + z() * r.h;
-    g.fillStyle = f[2 + (i % 2)];
-    platte(g, x, y, 0.3 + z() * 1.7, z);
-  }
-  g.globalAlpha = 0.54;
-  spur(g, bahn, f[2]);
-  g.globalAlpha = 1;
+  const h = height * 0.6,
+    park = { x: course.park[0], y: h + course.park[1] };
+  const befestigt = !("kulisse" in course);
+  const anfahrt = [...bahn.punkte];
+  if (course.ground === "ground") {
+    // The inherited practice yard's asphalt meets the west verge 22 units south of the tee.
+    anfahrt.pop();
+    anfahrt.push(
+      { x: -42, y: h + 3 },
+      { x: -10, y: h + 17 },
+      { x: 22, y: h + 22 },
+      { x: 73, y: h + 21 },
+      { x: 145, y: h - 37 },
+    );
+  } else
+    anfahrt.push(
+      { x: course.start[0], y: h + course.start[1] },
+      { x: 146, y: h + (course.start[1] + course.park[1]) * 0.35 },
+    );
+  anfahrt.push(park, { x: r.x + r.w + 80, y: park.y });
+  fahrstreifen(g, bahn, anfahrt, muster, befestigt);
+  hofboden(g, course, h, bahn.biom);
   wegzeichen(g, bahn);
-  g.restore();
 }

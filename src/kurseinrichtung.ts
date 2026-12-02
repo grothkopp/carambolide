@@ -11,7 +11,7 @@ export function abschlag(selection: Bahnwahl, wear: Blechspuren) {
     scene = car.scene,
     height = fieldHeight(scene);
   const bahn = anlauf(selection.courseId, height);
-  const walls = kursrand(bahn, height);
+  const walls = kursrand(bahn, height, height * 0.6 + selection.course.park[1]);
   anfahrtsbild(scene, selection.courseId, height, bahn, walls);
   wear.reset(height, selection.course, streugut(bahn));
   const [tee, next] = bahn.punkte;

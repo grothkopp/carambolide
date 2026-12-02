@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { anlauf } from "./anfahrten";
 import courses from "./bahnen.json" with { type: "json" };
-import { pointerFor, pose } from "./spieltest";
+import { pointerFor, pose, pullForRange } from "./spieltest";
 
 // Finale-only specs start at the former tee, including after a real restart or course selection.
 export async function imZielhof(page: Page) {
@@ -17,34 +17,53 @@ export async function imZielhof(page: Page) {
   })()`);
 }
 
-// Waypoints which leave an unobstructed line for a car-width putt through each bend.
-const route = {
-  hof: [1, 3, 7],
-  prallhof: [1, 2, 3, 5, 6],
-  verladeplatz: [1, 2, 3, 4, 5, 6, 8],
-  staubtrichter: [1, 2, 3, 4, 5, 7],
-  kippwerk: [1, 2, 3, 4, 5, 7],
-  palmenlager: [1, 2, 3, 5, 7, 8],
-  seilfaehre: [1, 2, 3, 4, 5, 7],
-  wurzelbogen: [1, 2, 3, 4, 5, 6, 8],
-  stauholz: [1, 2, 3, 4, 5, 7],
-  kronenwinde: [1, 2, 3, 4, 6, 8],
-  raeumhof: [1, 2, 3, 4, 6],
-  schlepperkaje: [2, 3, 4, 6],
-  schollenpost: [1, 2, 3, 4, 5, 7],
-  pressruecken: [1, 2, 3, 4, 7],
-  eisbrecher: [1, 2, 3, 4, 5, 7],
-  hinterhof: [1, 2, 3, 4, 5, 6, 8],
-} satisfies Record<keyof typeof courses, number[]>;
+// A stop is a vertex index or the midpoint between two vertices (e.g. 2.5).
+// With a run-out, aim down the approaching straight and let the angled faces carry the shot.
+// Without one, putt directly to the chosen stop. These are authored lines for real pointer play.
+const route: Record<keyof typeof courses, [number, number?][]> = {
+  hof: [
+    [1.5, 276.6],
+    [4, 482.3],
+  ],
+  prallhof: [[3, 497.8], [6]],
+  verladeplatz: [[1.5, 328.8], [3.5, 324.7], [7]],
+  staubtrichter: [[3, 446.2], [5.5], [7]],
+  kippwerk: [[2.5, 348.0], [5.5, 460.7], [7]],
+  palmenlager: [[3, 525.8], [4.5], [8]],
+  seilfaehre: [[3.5, 528.4], [5.5, 327.0], [7]],
+  wurzelbogen: [[3.5, 520.3], [6.5, 356.0], [8]],
+  stauholz: [[2.5, 331.0], [5, 335.6], [7]],
+  kronenwinde: [[3.5, 462.5], [5], [8, 209.4]],
+  raeumhof: [[2.5, 480.8], [5], [6]],
+  schlepperkaje: [[1.5], [4, 445.3], [6]],
+  schollenpost: [[2.5, 403.6], [5.5, 389.9], [7]],
+  pressruecken: [[2.5, 319.3], [4.5], [7]],
+  eisbrecher: [[2.5, 342.3], [3.5], [7]],
+  hinterhof: [[2.5, 423.5], [4, 243.5], [6.5, 308.8], [8]],
+};
+
+function station(points: { x: number; y: number }[], index: number) {
+  const a = points[Math.floor(index)],
+    b = points[Math.ceil(index)];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function screenPull(distance: number, width: number, height: number) {
+  const desired = pullForRange(distance);
+  const full = Math.min(90, (height * 0.46 * 320) / width);
+  const knee = Math.min(60, full * 0.8);
+  const extra = desired - knee;
+  const coefficient = (90 - full) / (full - knee) ** 2;
+  const pull = extra > 0 ? knee + (2 * extra) / (1 + Math.sqrt(1 + 4 * coefficient * extra)) : desired;
+  return (width * pull) / 320;
+}
 
 export async function spieleAnfahrt(page: Page, touch: boolean) {
   const id = new URL(page.url()).searchParams.get("bahn") as keyof typeof courses;
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   const height = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height");
-  const points = anlauf(id, height).punkte;
   const [x, dy] = courses[id].start;
-  const all = [...points, { x, y: height * 0.6 + dy }];
-  const targets = route[id].map((index) => all[index]);
+  const points = [...anlauf(id, height).punkte, { x, y: height * 0.6 + dy }];
   const tee = await pose(page);
   expect(tee.x).toBeCloseTo(points[0].x);
   expect(tee.y).toBeCloseTo(points[0].y);
@@ -53,19 +72,15 @@ export async function spieleAnfahrt(page: Page, touch: boolean) {
   const cx = width / 2,
     cy = screenHeight / 2;
   const pointer = await pointerFor(page, touch, cx, cy);
-  for (const target of targets) {
+  let prev = 0;
+  for (const [stop, runout] of route[id]) {
+    const target = station(points, stop);
     const from = await pose(page);
-    const dx = target.x - from.x,
-      dy = target.y - from.y;
+    const aim = runout ? points[Math.floor(prev) + 1] : target;
+    const dx = aim.x - from.x,
+      dy = aim.y - from.y;
     const distance = Math.hypot(dx, dy);
-    // Invert the compressed pull on short landscape screens as well as the normal linear scale.
-    const desired = 3 + 87 * Math.sqrt(distance / 360);
-    const full = Math.min(90, (screenHeight * 0.46 * 320) / width);
-    const knee = Math.min(60, full * 0.8);
-    const extra = desired - knee;
-    const coefficient = (90 - full) / (full - knee) ** 2;
-    const pull = extra > 0 ? knee + (2 * extra) / (1 + Math.sqrt(1 + 4 * coefficient * extra)) : desired;
-    const scale = ((width / 320) * pull) / distance;
+    const scale = screenPull(runout ?? distance, width, screenHeight) / distance;
     await pointer("start");
     await pointer("move", cx - dx * scale, cy - dy * scale);
     await pointer("end");
@@ -73,11 +88,12 @@ export async function spieleAnfahrt(page: Page, touch: boolean) {
     const landed = await pose(page);
     expect(
       Math.hypot(landed.x - target.x, landed.y - target.y),
-      `${id} → ${target.x}, ${target.y}`,
+      `${id} → ${stop} (${landed.x}, ${landed.y})`,
     ).toBeLessThan(5);
+    prev = stop;
   }
   const played = Number(await page.locator("#strokes").textContent()) - initial;
-  expect(played).toBe(targets.length);
+  expect(played).toBe(route[id].length);
   return played;
 }
 

@@ -1,6 +1,6 @@
 import type { Anlauf } from "./anfahrten";
 import { ausdehnung } from "./kursrand";
-import { fullPullPixels } from "./zugpfeil";
+import { fullPullPixels, launchSpeed } from "./zugpfeil";
 import type Phaser from "phaser";
 import type { PickupZone } from "./abschlepper";
 import { APRON, BOTTOM, DETAIL, RAND, UMLAND, WIDTH, fieldHeight } from "./bildraum";
@@ -200,7 +200,7 @@ export class Hofkamera {
     this.height = (this.width * this.screenH) / this.screenW;
     const zoom = baseW / this.width;
     const margin = this.width * fraction;
-    const lead = Math.min(360 * this.power * this.power * 0.44, this.width * 0.3);
+    const lead = Math.min((launchSpeed(this.power) ** 2 / 360) * 0.44, this.width * 0.3);
     const blend = this.returnBlend(delta);
     this.leadX += (Math.cos(this.car.rotation) * lead + this.lookAhead - this.leadX) * blend;
     this.leadY += (Math.sin(this.car.rotation) * lead - this.leadY) * blend;

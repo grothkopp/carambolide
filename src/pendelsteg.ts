@@ -29,7 +29,7 @@ export class Pendelsteg {
       ? "Scholle abpassen · Landweg frei"
       : "Auf die Fähre schnippen · der Uferweg bleibt frei";
   }
-  private aboard(x: number, y: number) {
+  aboard(x: number, y: number) {
     if (!this.course) return false;
     const p = this.course.pendel;
     return Math.abs(x - p[0]) <= p[3] && Math.abs(y - this.model.y) <= p[4];
@@ -51,12 +51,5 @@ export class Pendelsteg {
   }
   restoreY(y: number) {
     return this.lieOffset === undefined ? y : this.model.y + this.lieOffset;
-  }
-  fallAt(x: number, y: number) {
-    if (!this.course) return "";
-    const [cx, cy, rx, ry] = this.course.rinne;
-    return Math.abs(x - cx) < rx && Math.abs(y - this.baseline - cy) < ry && !this.aboard(x, y)
-      ? "Im Wasser · neuer Anlauf"
-      : "";
   }
 }

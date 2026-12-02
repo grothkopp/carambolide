@@ -1,6 +1,6 @@
 import type { Anlauf, Punkt } from "./anfahrten";
 
-export type Wand = { von: Punkt; bis: Punkt };
+export type Wand = { von: Punkt; bis: Punkt; torfluegel?: true };
 type Block = { x: number; y: number; a: number; laenge: number; nr: number };
 type Biom = Anlauf["biom"];
 type Ecke = [number, number];
@@ -159,7 +159,8 @@ function zeichnetBlock(g: Stift, b: Block, biom: Biom) {
 
 export function wandbild(g: Stift, waende: Wand[], biom: Biom) {
   const bloecke: Block[] = [];
-  for (const { von, bis } of waende) {
+  for (const { von, bis, torfluegel } of waende) {
+    if (torfluegel) continue;
     const dx = bis.x - von.x,
       dy = bis.y - von.y,
       l = Math.hypot(dx, dy);

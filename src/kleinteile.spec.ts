@@ -72,7 +72,7 @@ for (const renderer of ["comic-webgl", "canvas"]) {
 }
 
 for (const [id, label, startX, dy, heading, fragment, count] of [
-  ["hof", "Pylonen", 246, -25, 1, "coneTip", 2],
+  ["hof", "Pylonen", 246, -12, 1, "coneTip", 2],
   ["hof", "Reifen", 61, -44, -1, "tyreStrip", 4],
   ["hinterhof", "Transportkisten", 40, 35, 1, "looseSlat", 3],
 ] as const) {

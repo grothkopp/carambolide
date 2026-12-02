@@ -1,6 +1,6 @@
 import { APRON, DETAIL, WIDTH } from "../bildraum";
 import { Buskeil } from "../buskeil";
-import type { ComicRenderer, Model } from "../comic-renderer";
+import { yardFloor, type ComicRenderer, type Model } from "../comic-renderer";
 import type { SandTracks } from "../fahrspuren";
 import { fixtures, scenery, type Course } from "../hofplan";
 import { smallMeshes } from "../kleinteileplan";
@@ -27,7 +27,8 @@ function propSheet(renderer: ComicRenderer, tracks: SandTracks) {
 function desertPlates(renderer: ComicRenderer, tracks: SandTracks, course: Course, height: number) {
   const yard = surface(WIDTH, height + 2 * APRON);
   const objects = fixtures(height, course);
-  const ground = { mesh: course.ground + height, x: 0, y: 0, size: 6 };
+  const ground = yardFloor(course, height);
+  yard.globalCompositeOperation = "copy";
   const fixed = scenery(height, objects, course);
   if (!("ramp" in course)) {
     renderer.render(yard, height, fixed, ground, tracks);

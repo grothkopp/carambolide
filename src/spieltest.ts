@@ -1,4 +1,5 @@
 import { APRON } from "./bildraum";
+import { launchSpeed } from "./zugpfeil";
 import type { Page } from "@playwright/test";
 
 type Pose = { x: number; y: number; angle: number; aiming: boolean };
@@ -59,6 +60,17 @@ export async function sampleRoad(page: Page, y: number, x = 160) {
   );
 }
 
+// Nominal pull on a 320 px screen for a target distance on level, dry ground.
+// Invert the two linear sections either side of the red mark.
+export function pullForRange(distance: number) {
+  const speed = Math.sqrt(360 * distance);
+  const red = 0.75,
+    atRed = launchSpeed(red);
+  const power =
+    speed <= atRed ? (red * speed) / atRed : red + ((1 - red) * (speed - atRed)) / (launchSpeed(1) - atRed);
+  return 3 + 87 * power;
+}
+
 export async function touchShot(page: Page) {
   const touch = await pointerFor(page, true, 230, 420);
   return async (x: number, y: number) => {
@@ -66,7 +78,7 @@ export async function touchShot(page: Page) {
     const dx = x - current.x,
       dy = y - current.y;
     const distance = Math.hypot(dx, dy);
-    const scale = ((3 + 87 * Math.sqrt(distance / 360)) * page.viewportSize()!.width) / 320 / distance;
+    const scale = (pullForRange(distance) * page.viewportSize()!.width) / 320 / distance;
     await touch("start");
     await touch("move", 230 - dx * scale, 420 - dy * scale);
     await touch("end");

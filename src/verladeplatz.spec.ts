@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test, type Page } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose } from "./spieltest";
+import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
 async function yard(page: Page) {
@@ -14,7 +14,7 @@ async function yard(page: Page) {
       dx = x - car.x,
       dy = start.y + y - car.y,
       dist = Math.hypot(dx, dy);
-    const pull = ((3 + 87 * Math.sqrt(dist / 360)) * 390) / 320 / dist;
+    const pull = (pullForRange(dist) * 390) / 320 / dist;
     await point("start");
     await point("move", 210 - dx * pull, 520 - dy * pull);
     await point("end");

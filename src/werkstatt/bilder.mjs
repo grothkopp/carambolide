@@ -19,13 +19,12 @@ try {
   await page.goto((process.argv[2] ?? "http://127.0.0.1:5173") + "/examples/restwert/bahnen.json");
   const pictures = await page.evaluate(async (ids) => {
     const base = "/examples/restwert/";
-    const { ComicRenderer } = await import(base + "comic-renderer.ts");
+    const { ComicRenderer, yardFloor } = await import(base + "comic-renderer.ts");
     const { fixtures, scenery } = await import(base + "hofplan.ts");
     const { Sandgrube } = await import(base + "sandgrube.ts");
     const { mechanismSheet, deckPicture, surface } = await import(base + "werkstatt/bildflaeche.ts");
     const { smallPlates } = await import(base + "werkstatt/kleinteilbilder.ts");
-    const { biomUmland } = await import(base + "biomkulisse.ts");
-    const { DETAIL, WIDTH, RAND, APRON, BOTTOM, UMLAND } = await import(base + "bildraum.ts");
+    const { WIDTH, APRON, BOTTOM } = await import(base + "bildraum.ts");
     const layouts = await (await fetch(base + "bahnen.json")).json();
     const libs = await Promise.all(
       ["bergehof", "biome", "aussenhoefe", "faehrkai", "holztransport", "packeiskai", "kleinteile"].map(
@@ -45,8 +44,9 @@ try {
       for (const h of [180, 240]) {
         const height = h + APRON + BOTTOM;
         const fixed = scenery(h, fixtures(h, course), course);
-        const ground = { mesh: course.ground + h, x: 0, y: 0, size: 6 };
+        const ground = yardFloor(course, h);
         const yard = surface(WIDTH, height);
+        yard.globalCompositeOperation = "copy";
         /** @type {import("../sandgrube").Sandgrube} */
         const pit = new Sandgrube();
         pit.place(course, h);
@@ -60,15 +60,6 @@ try {
             renderer.render(yard, h, [...fixed, ...parts], ground, tracks),
         });
         if (sheet) pictures[sheet.name] = webp(sheet.canvas);
-        const outer = surface(WIDTH + 2 * RAND, height + 2 * UMLAND);
-        const models = [...painted(), ...biomUmland(id, h)].map((m) => ({
-          ...m,
-          x: m.x + RAND,
-          y: m.y + UMLAND,
-        }));
-        renderer.render(outer, h + 2 * UMLAND, models, { ...ground, x: RAND, y: UMLAND }, tracks);
-        outer.clearRect(RAND * DETAIL + 2, UMLAND * DETAIL + 2, WIDTH * DETAIL - 4, height * DETAIL - 4);
-        pictures["umland-" + id + h] = webp(outer.canvas);
       }
     }
     if (!ids.length || ids.includes("seilfaehre"))

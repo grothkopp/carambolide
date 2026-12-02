@@ -11,7 +11,7 @@ import type { Buskeil } from "./buskeil";
 import { type Blechspuren, groundAngle } from "./blechspuren";
 import type Phaser from "phaser";
 import { APRON, DETAIL, RAND, WIDTH, canvasHeight, fieldHeight } from "./bildraum";
-import { ComicRenderer, type Model } from "./comic-renderer";
+import { ComicRenderer, yardFloor, type Model } from "./comic-renderer";
 import type { ScrapHeap } from "./schrott";
 import type { PickupZone } from "./abschlepper";
 
@@ -50,7 +50,7 @@ function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone, w
       });
   }
   const truck = zone.truck;
-  const lift = truck.visible ? Math.max(0, truck.y - car.y) : 0;
+  const lift = truck.visible ? zone.lift : 0;
   if (truck.visible) models.push({ mesh: "tow", x: truck.x, y: truck.y, size: 5.25, angle: Math.PI });
   if (zone.cable.visible)
     models.push({
@@ -59,8 +59,8 @@ function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone, w
       y: truck.y,
       z: 5 / 0.74,
       size: 1,
-      angle: Math.PI,
-      stretch: Math.max(0.01, zone.cable.x - car.x),
+      angle: Math.atan2((zone.cable.y - car.y) / 0.78, car.x - zone.cable.x),
+      stretch: Math.hypot(car.x - zone.cable.x, (car.y - zone.cable.y) / 0.78),
     });
   const body = {
     mesh: "car",
@@ -141,7 +141,7 @@ function worldView(
       world.texture.context,
       h,
       [...fixed, ...actors],
-      { mesh: course.ground + h + (deck ? "-yard" : ""), x: 0, y: 0, size: 6, clipWidth: WIDTH },
+      { ...yardFloor(course, h, deck ? "-yard" : ""), clipWidth: WIDTH },
       tracks,
     );
   }

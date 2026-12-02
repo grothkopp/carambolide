@@ -1,3 +1,5 @@
+import { Bergetor } from "./bergetor";
+import type { Fixture } from "./hofplan";
 import type Phaser from "phaser";
 import { RAND, WIDTH } from "./bildraum";
 import { bakeRelief, surface } from "./relief";
@@ -63,6 +65,8 @@ function phase(time: number, from: number, to: number) {
 }
 
 export class PickupZone {
+  private readonly gate: Bergetor;
+  lift = 0;
   private pickup?: Phaser.Tweens.Tween;
   // Once loaded, let the rig leave the camera behind at the loading position.
   private dockX = Infinity;
@@ -76,6 +80,7 @@ export class PickupZone {
   readonly cable: Phaser.GameObjects.Rectangle;
 
   constructor(scene: Phaser.Scene) {
+    this.gate = new Bergetor(scene);
     this.paint = scene.add.graphics().setDepth(-0.5).setVisible(false);
     // Flat yellow stencil: the sand shows through between the four corner strokes and the P.
 
@@ -94,8 +99,9 @@ export class PickupZone {
     this.cable = scene.add.rectangle(0, 0, 1, 1, 0x484a42).setOrigin(0, 0.5).setDepth(2).setVisible(false);
   }
 
-  place([x, y]: number[], baseline: number) {
+  place([x, y]: number[], baseline: number, objects: Fixture[]) {
     this.paint.setPosition(x, baseline + y);
+    this.gate.place(this.paint.y, objects);
   }
 
   contains(car: Phaser.GameObjects.Container) {
@@ -104,6 +110,8 @@ export class PickupZone {
 
   cancelPickup() {
     this.dockX = Infinity;
+    this.lift = 0;
+    this.gate.slide(0);
     this.pickup?.stop();
     this.pickup = undefined;
     this.truck.setVisible(false);
@@ -117,31 +125,34 @@ export class PickupZone {
     this.dockX = dock;
     const offsetY = car.y - this.paint.y,
       angle = car.rotation;
-    this.truck.setPosition(outside, car.y).setVisible(true);
+    this.truck.setPosition(outside, this.paint.y).setVisible(true);
     car.setDepth(3);
     this.pickup = car.scene.tweens.addCounter({
       from: 0,
       to: 1,
-      duration: 2300,
+      duration: 2450,
       onUpdate: (tween) => {
         const t = tween.progress;
-        const arrive = phase(t, 0, 0.36),
-          load = phase(t, 0.39, 0.68),
-          leave = phase(t, 0.76, 1);
+        const arrive = phase(t, 0.14, 0.41),
+          load = phase(t, 0.43, 0.68),
+          leave = phase(t, 0.73, 0.92);
+        this.gate.slide(phase(t, 0, 0.14) - phase(t, 0.92, 1));
         const drive = (outside - dock) * leave;
-        const y = this.paint.y + offsetY;
+        const y = this.paint.y;
+        this.lift = DECK_HEIGHT * load;
         this.truck.setPosition(outside + (dock - outside) * arrive + drive, y);
         car
-          .setPosition(start + (dock - start) * load + drive, y - DECK_HEIGHT * load)
+          .setPosition(start + (dock - start) * load + drive, y + offsetY * (1 - load) - this.lift)
           .setRotation(angle * (1 - load));
         const rear = this.truck.x - 20;
         this.cable
           .setPosition(rear, y - DECK_HEIGHT)
           .setRotation(Math.atan2(car.y - y + DECK_HEIGHT, Math.min(-1, car.x - rear)))
           .setDisplaySize(Math.max(1, Math.hypot(car.x - rear, car.y - y + DECK_HEIGHT)), 1)
-          .setVisible(t >= 0.36 && car.x < rear);
+          .setVisible(t >= 0.41 && car.x < rear);
       },
       onComplete: () => {
+        this.gate.slide(0);
         this.pickup = undefined;
         this.truck.setVisible(false);
         this.cable.setVisible(false);

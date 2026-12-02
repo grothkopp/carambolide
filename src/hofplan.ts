@@ -1,3 +1,4 @@
+import { carReach } from "./bildraum";
 import { biomKulisse } from "./biomkulisse";
 import courses from "./bahnen.json";
 import type { Model } from "./comic-renderer";
@@ -119,11 +120,7 @@ function contact(o: Fixture, x: number, y: number, dx: number, dy: number): Hit 
       a = vx / norm,
       b = vy / norm,
       d = dx * a + dy * b;
-    const r =
-      Math.abs(ax * a + ay * b) +
-      Math.abs(bx * a + by * b) +
-      12 * Math.abs(d) +
-      6 * Math.abs(-dy * a + dx * b);
+    const r = Math.abs(ax * a + ay * b) + Math.abs(bx * a + by * b) + carReach(d, -dy * a + dx * b);
     const pos = x * a + y * b;
     const penetration = r - Math.abs(pos);
     if (penetration < gap) {

@@ -1,6 +1,6 @@
 import { spieleAnfahrt } from "./hofprobe";
 import { expect, test, type Page } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose } from "./spieltest";
+import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
 
 async function driver(page: Page, touch: boolean) {
   const box = (await page.locator("canvas").boundingBox())!;
@@ -8,7 +8,7 @@ async function driver(page: Page, touch: boolean) {
     y = box.y + box.height * 0.55;
   const point = await pointerFor(page, touch, x, y);
   async function flick(dx: number, dy: number, distance = Math.hypot(dx, dy)) {
-    const scale = ((3 + 87 * Math.sqrt(distance / 360)) * box.width) / 320 / Math.hypot(dx, dy);
+    const scale = (pullForRange(distance) * box.width) / 320 / Math.hypot(dx, dy);
     await point("start");
     await point("move", x - scale * dx, y - scale * dy);
     await point("end");

@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { pointerFor, pose } from "./spieltest";
+import { pointerFor, pose, pullForRange } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, context }) => {
@@ -18,7 +18,7 @@ test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, contex
     scale = box.width / 320;
   const point = await pointerFor(page, true, x, y);
   async function flick(dx: number, dy: number, distance = Math.hypot(dx, dy)) {
-    const pull = ((3 + 87 * Math.sqrt(distance / 360)) * scale) / Math.hypot(dx, dy);
+    const pull = (pullForRange(distance) * scale) / Math.hypot(dx, dy);
     await point("start");
     await point("move", x - dx * pull, y - dy * pull);
     await point("end");

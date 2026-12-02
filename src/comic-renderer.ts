@@ -1,3 +1,4 @@
+import type { Course } from "./hofplan";
 import { APRON, BOTTOM, DETAIL } from "./bildraum";
 
 import { vertex, fragment, texture, shadowTarget } from "./hoflicht";
@@ -17,6 +18,22 @@ export type Model = {
   hingeX?: number;
   hingeZ?: number;
 };
+
+type Floor = Model & { clipWidth?: number; landscape?: number; ramp?: number[] };
+
+export function yardFloor(course: Course, height: number, suffix = ""): Floor {
+  const habitat = "habitat" in course ? course.habitat : course.ground;
+  const wet = habitat === "groundIce" || habitat === "groundJungle";
+  const ramp = course.ground === "groundPressruecken" && "ramp" in course ? course.ramp : undefined;
+  return {
+    mesh: course.ground + height + suffix,
+    x: 0,
+    y: 0,
+    size: 6,
+    landscape: wet ? 2 : 1,
+    ramp: ramp ? [ramp.foot, height * 0.6 - ramp.lane, ramp.lip, height * 0.6 + ramp.lane] : undefined,
+  };
+}
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
   const sh = gl.createShader(type)!;
@@ -69,6 +86,9 @@ export class ComicRenderer {
         "tread",
         "apron",
         "trackHeight",
+        "yardHeight",
+        "landscape",
+        "rampRect",
         "stretch",
         "hinge",
       ].map((name) => [name, gl.getUniformLocation(this.program, name)!]),
@@ -123,24 +143,42 @@ export class ComicRenderer {
     }
   }
 
-  private drawGround(ground: Model, width: number, insetX: number) {
+  private drawGround(ground: Floor, width: number, insetX: number) {
     const gl = this.gl!;
     // Keep the baked panorama visible underneath models crossing either side of the court.
     if (insetX > 0) {
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(insetX * DETAIL, 0, width * DETAIL, this.canvas.height);
-      gl.clearColor(0, 0, 0, 1);
+      gl.clearColor(0, 0, 0, ground.landscape ? 0 : 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
     }
     this.draw([ground], 4);
     gl.disable(gl.SCISSOR_TEST);
   }
 
+  private uploadTracks(tracks: SandTracks) {
+    const gl = this.gl!;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.tracks);
+    if (this.revision !== tracks.revision) {
+      tracks.compose();
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tracks.texture.canvas);
+      this.revision = tracks.revision;
+    }
+  }
+
+  private setFloor(ground: Floor | null, height: number) {
+    const gl = this.gl!;
+    gl.uniform1f(this.uniforms.landscape, ground?.landscape ?? 0);
+    gl.uniform1f(this.uniforms.yardHeight, height);
+    gl.uniform4fv(this.uniforms.rampRect, ground?.ramp ?? [-100, -100, -100, -100]);
+  }
+
   render(
     layer: CanvasRenderingContext2D,
     height: number,
     models: Model[],
-    ground: (Model & { clipWidth?: number }) | null,
+    ground: Floor | null,
     tracks: SandTracks,
   ) {
     const width = layer.canvas.width / DETAIL;
@@ -151,15 +189,10 @@ export class ComicRenderer {
       this.canvas.width = width * DETAIL;
       this.canvas.height = h * DETAIL;
     }
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.tracks);
-    if (this.revision !== tracks.revision) {
-      tracks.compose();
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tracks.texture.canvas);
-      this.revision = tracks.revision;
-    }
+    this.uploadTracks(tracks);
     const insetX = (width - groundWidth) / 2;
     gl.uniform1f(this.uniforms.insetX, insetX);
+    this.setFloor(ground, height);
     gl.uniform2f(this.uniforms.viewport, width, h);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -176,7 +209,7 @@ export class ComicRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.bindTexture(gl.TEXTURE_2D, this.shadow.map);
-    gl.clearColor(0, 0, 0, ground && groundWidth === width ? 1 : 0);
+    gl.clearColor(0, 0, 0, ground && !ground.landscape && groundWidth === width ? 1 : 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (ground) this.drawGround(ground, groundWidth, insetX);
     gl.enable(gl.POLYGON_OFFSET_FILL);

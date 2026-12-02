@@ -2,9 +2,10 @@ import type { Anlauf, Punkt } from "./anfahrten";
 import { RAND, UMLAND, WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
 
-export type Wand = { von: Punkt; bis: Punkt; bande: boolean };
+export type Wand = { von: Punkt; bis: Punkt; bande: boolean; torfluegel?: true };
 const point = (x: number, y: number) => ({ x, y });
-export function kursrand(bahn: Anlauf, h: number) {
+export const TORHALBE = 36;
+export function kursrand(bahn: Anlauf, h: number, torY: number) {
   const walls: Wand[] = [];
   function line(points: Punkt[], bande: boolean) {
     for (let i = 1; i < points.length; i++) walls.push({ von: points[i - 1], bis: points[i], bande });
@@ -17,10 +18,19 @@ export function kursrand(bahn: Anlauf, h: number) {
     ne = point(WIDTH, 0),
     se = point(WIDTH, h),
     sw = point(0, h);
+  const nord = point(WIDTH, torY - TORHALBE),
+    mitteTor = point(WIDTH, torY),
+    sued = point(WIDTH, torY + TORHALBE);
+  walls.push(
+    { von: nord, bis: mitteTor, bande: false, torfluegel: true },
+    { von: mitteTor, bis: sued, bande: false, torfluegel: true },
+  );
   if (seite === "west") {
-    line([point(0, mitte - halb), nw, ne, se, sw, point(0, mitte + halb)], false);
+    line([point(0, mitte - halb), nw, ne, nord], false);
+    line([sued, se, sw, point(0, mitte + halb)], false);
   } else {
-    line([point(mitte - halb, h), sw, nw, ne, se, point(mitte + halb, h)], false);
+    line([point(mitte - halb, h), sw, nw, ne, nord], false);
+    line([sued, se, point(mitte + halb, h)], false);
   }
   return walls;
 }
@@ -30,7 +40,7 @@ export function wandKoerper(wall: Wand): Fixture {
   const dx = wall.bis.x - wall.von.x,
     dy = (wall.bis.y - wall.von.y) / 0.78;
   return {
-    mesh: "kursrand",
+    mesh: wall.torfluegel ? "bergetor" : "kursrand",
     x: (wall.von.x + wall.bis.x) / 2,
     y: (wall.von.y + wall.bis.y) / 2,
     size: 1,
