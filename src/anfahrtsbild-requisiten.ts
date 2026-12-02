@@ -160,11 +160,27 @@ function zeichneAlle(g: CanvasRenderingContext2D, objekte: Objekt[], atlas: Canv
   }
 }
 
+type Sperren = { lauf?: Wasserlauf; korridor?: Korridor; sperren?: { x: number; y: number; r: number }[] };
+
+function belegt(info: Sperren, x: number, y: number, radius: number) {
+  if (blockiertKorridor(info.korridor, x, y, radius)) return true;
+  if (info.sperren?.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + radius * 0.8)) return true;
+  return !!info.lauf && imPolygon({ x, y }, info.lauf.ufer);
+}
+
 export function requisitenbild(
   g: CanvasRenderingContext2D,
   atlas: CanvasImageSource,
   r: Rechteck,
-  info: { bahn: Anlauf; height: number; id: string; lauf?: Wasserlauf; torY: number; korridor?: Korridor },
+  info: {
+    bahn: Anlauf;
+    height: number;
+    id: string;
+    lauf?: Wasserlauf;
+    torY: number;
+    korridor?: Korridor;
+    sperren?: { x: number; y: number; r: number }[];
+  },
   z: Zufall,
 ) {
   const { bahn, height, id } = info,
@@ -176,8 +192,7 @@ export function requisitenbild(
     const index = modelle.indexOf(mesh),
       radius = zellen[index] * groesse;
     if (x + radius > 320 && Math.abs(y - info.torY) < 36 + radius) return false;
-    if (blockiertKorridor(info.korridor, x, y, radius)) return false;
-    if (info.lauf && imPolygon({ x, y }, info.lauf.ufer)) return false;
+    if (belegt(info, x, y, radius)) return false;
     if (x - r.x < radius || r.x + r.w - x < radius || y - r.y < radius * 1.6 || r.y + r.h - y < radius)
       return false;
     const o = { x, y, groesse, radius, frame: index * 2 + Math.floor(z() * 2) };

@@ -10,6 +10,7 @@ import { wandbild, type Wand } from "./anfahrtsbild-wand";
 import { dschungelWelt, eisWelt } from "./naturwelt";
 import { fernKorridor, korridorFuer } from "./stadtkorridor";
 import { stadtWelt } from "./stadtwelt";
+import { wuestenWelt } from "./wuestenwelt";
 import requisiten from "./assets/anfahrtsbild-requisiten.webp";
 import wagen from "./assets/anfahrtsbild-wagen.webp";
 
@@ -67,11 +68,13 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   const zufahrt = fernStrasse(scene, bahn, park, height, strassenStil(bahn, course));
   const trasse = fernKorridor(scene, korridor);
   const boden = landschaft(scene, r, "anlauf-boden", -1.5);
-  anlaufBoden(boden.texture.context, r, muster.canvas, { bahn, course, height, korridor });
+  const info = { bahn, height, id, lauf, torY: park.y, korridor };
+  const wueste = bahn.biom === "wueste" ? wuestenWelt(boden.texture.context, r, info) : undefined;
+  anlaufBoden(boden.texture.context, r, muster.canvas, { ...info, course, grund: wueste?.grund });
   flussbild(boden.texture.context, lauf, bahn.biom, r, z);
   const atlas = scene.textures.get("anlaufrequisiten").getSourceImage() as HTMLImageElement;
-  const info = { bahn, height, id, lauf, torY: park.y, korridor };
-  requisitenbild(boden.texture.context, atlas, r, info, z);
+  requisitenbild(boden.texture.context, atlas, r, { ...info, sperren: wueste?.sperren }, z);
+  wueste?.zeichnen();
   if (bahn.biom === "stadt") stadtWelt(boden.texture.context, r, info, z);
   else if (bahn.biom === "dschungel") dschungelWelt(boden.texture.context, r, info, z);
   else if (bahn.biom === "eis") eisWelt(boden.texture.context, r, info, z);

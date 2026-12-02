@@ -142,26 +142,32 @@ export function drawBoxcars(
   }
 }
 
+const BEAMS = [
+  [62, 17, 0.045],
+  [46, 11, 0.06],
+  [29, 6.5, 0.085],
+] as const;
+
 export function drawCarHeadlights(
   g: Phaser.GameObjects.Graphics,
   car: { x: number; y: number; rotation: number },
 ) {
   const fx = Math.cos(car.rotation),
     fy = Math.sin(car.rotation);
-  const nx = -fy,
-    ny = fx;
-  for (const [dist, radius, alpha] of [
-    [16, 7.5, 0.14],
-    [26, 11.5, 0.1],
-    [38, 15.5, 0.065],
-    [52, 19.5, 0.035],
-  ] as const) {
-    g.fillStyle(0xffe8a8, alpha).fillCircle(car.x + fx * dist, car.y + fy * dist, radius);
-  }
-  for (const side of [-4.2, 4.2]) {
-    const ox = car.x + fx * 10 + nx * side,
-      oy = car.y + fy * 10 + ny * side;
-    g.fillStyle(0xfff5d6, 0.13).fillCircle(ox + fx * 12, oy + fy * 12, 6.5);
+  for (let side = -1; side <= 1; side += 2) {
+    const ox = car.x + fx * 10 - fy * side * 4.2,
+      oy = car.y + fy * 10 + fx * side * 4.2,
+      bx = Math.cos(car.rotation + side * 0.07),
+      by = Math.sin(car.rotation + side * 0.07);
+    for (const [reach, half, alpha] of BEAMS)
+      g.fillStyle(0xffe8a8, alpha).fillTriangle(
+        ox,
+        oy,
+        ox + bx * reach - by * half,
+        oy + by * reach + bx * half,
+        ox + bx * reach + by * half,
+        oy + by * reach - bx * half,
+      );
     g.fillStyle(0xfff8dc, 0.92).fillCircle(ox, oy, 1.7);
   }
 }

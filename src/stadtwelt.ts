@@ -1,11 +1,11 @@
 import type { Anlauf, Punkt } from "./anfahrten";
 import { einfahrtFrei, einfahrtPunkt } from "./anfahrtsbild-marken";
 import { blockiertKorridor, type Korridor } from "./stadtkorridor";
+import { dachaufbau, gehweg, ladenfront, lichtfleck, parker, type Haus } from "./stadtlicht";
 
 type Rechteck = { x: number; y: number; w: number; h: number };
 type Zufall = () => number;
 type Stift = CanvasRenderingContext2D;
-type Haus = { x: number; y: number; w: number; d: number; h: number; stil: number; seed: number };
 
 const STILE = [
   { wand: "#24293d", seite: "#1b1f30", dach: "#323850", rand: "#485170" },
@@ -180,6 +180,13 @@ export function stadtWelt(
     );
   }
   bauten.sort((a, b) => a.y + a.d / 2 - (b.y + b.d / 2));
-  for (const b of bauten) zeichneHaus(g, b);
+  for (const b of bauten) gehweg(g, b);
+  for (const b of bauten) lichtfleck(g, b);
+  for (const b of bauten) {
+    zeichneHaus(g, b);
+    dachaufbau(g, b);
+    ladenfront(g, b);
+    parker(g, b);
+  }
   strassenLaternen(g, info);
 }

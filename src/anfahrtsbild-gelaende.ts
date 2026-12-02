@@ -209,10 +209,17 @@ export function anlaufBoden(
   g: Stift,
   r: Rechteck,
   muster: HTMLCanvasElement,
-  { bahn, course, height, korridor }: { bahn: Anlauf; course: Course; height: number; korridor?: Korridor },
+  {
+    bahn,
+    course,
+    height,
+    korridor,
+    grund,
+  }: { bahn: Anlauf; course: Course; height: number; korridor?: Korridor; grund?: () => void },
 ) {
   g.fillStyle = g.createPattern(muster, "repeat")!;
   g.fillRect(r.x, r.y, r.w, r.h);
+  grund?.();
   const h = height * 0.6,
     park = { x: course.park[0], y: h + course.park[1] };
   const style = strassenStil(bahn, course);

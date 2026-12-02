@@ -28,12 +28,12 @@ function imWeg(p: Punkt, bahn: Anlauf, height: number, gap: number) {
   return false;
 }
 
-function baumFrei(
+export function baumFrei(
   x: number,
   y: number,
   radius: number,
   info: { bahn: Anlauf; height: number; torY: number; lauf?: Wasserlauf },
-  liste: Baum[],
+  liste: { x: number; y: number; r: number }[],
 ) {
   const { bahn, height, torY, lauf } = info;
   if (x + radius > -4 && x - radius < 324 && y + radius > -4 && y - radius < height + 4) return false;
