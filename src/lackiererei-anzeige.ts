@@ -51,11 +51,14 @@ export function showPaints(board: HTMLElement, sterne: number) {
     knopf.className = "lack";
     knopf.dataset.lack = lack.id;
     knopf.dataset.offen = String(offen);
-    knopf.style.background = `color-mix(in srgb, ${lack.farbe} 34%, #241f2b)`;
+    const bild = document.createElement("span");
+    bild.className = "lackbild";
+    bild.style.background = `color-mix(in srgb, ${lack.farbe} 34%, #241f2b)`;
+    bild.append(vorschau(lack));
     knopf.setAttribute("role", "radio");
     knopf.setAttribute("aria-checked", String(lack.id === lackId()));
     knopf.setAttribute("aria-label", offen ? fmt(lack.de, lack.en, {}) : bedarf(lack));
-    knopf.append(vorschau(lack));
+    knopf.append(bild);
     knopf.addEventListener("click", () => {
       if (lack.id === lackId()) box.classList.toggle("offen");
       else if (lackWaehlen(lack.id, sterne, tricks)) showPaints(board, sterne);
