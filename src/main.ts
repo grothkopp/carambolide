@@ -1,3 +1,4 @@
+import { setText } from "./sprache";
 import type { Anlauf } from "./anfahrten";
 import { abschlag } from "./kurseinrichtung";
 import { bindYard, resizeYard, startGame } from "./hofstart";
@@ -35,7 +36,6 @@ class Yard extends Phaser.Scene {
   private heaps!: ScrapHeap[];
   private target!: ScrapHeap;
   private readonly job = document.querySelector<HTMLElement>("#auftrag")!;
-  private readonly jobHint = this.job.textContent;
   private tracks!: SandTracks;
   private arrow!: Phaser.GameObjects.Graphics;
   private objects: Fixture[] = [];
@@ -76,11 +76,11 @@ class Yard extends Phaser.Scene {
       this,
       () => {
         clang();
-        this.job.textContent = "X geräumt.";
+        setText(this.job, "X geräumt.");
         const logHint = this.wood.release();
-        if (logHint) this.note.textContent = logHint;
-        if (this.ship.release()) this.note.textContent = "Trosse los · Bug schwenkt";
-        if (this.pit.release()) this.note.textContent = "Keil gelöst · Kies rutscht";
+        if (logHint) setText(this.note, logHint);
+        if (this.ship.release()) setText(this.note, "Trosse los · Bug schwenkt");
+        if (this.pit.release()) setText(this.note, "Keil gelöst · Kies rutscht");
       },
       true,
     );
@@ -130,7 +130,8 @@ class Yard extends Phaser.Scene {
     const woodHint = this.wood.place(course, height, this.objects);
     const crossing = this.ferry.place(course, height);
     const shipHint = this.ship.place(course, this.objects, baseline);
-    this.note.textContent = this.pit.place(course, height) || crossing || shipHint || woodHint || rampHint;
+    setText(this.note, this.pit.place(course, height) || crossing || shipHint || woodHint || rampHint);
+    setText(this.job, "X abräumen für ★.");
     this.events.emit("bahnstart", course);
   }
 
@@ -167,7 +168,7 @@ class Yard extends Phaser.Scene {
       this.ferry.markLie(this.car.x, this.car.y);
       this.lie = { x: this.car.x, y: this.car.y };
       this.counter.textContent = String(++this.strokes);
-      this.note.textContent = "";
+      setText(this.note, "");
       for (const heap of this.heaps) heap.beginPass();
       this.tracks.beginShot(this.car);
     }
@@ -191,13 +192,13 @@ class Yard extends Phaser.Scene {
     this.ferry.tick(delta, this.car, !this.finished && this.speed === 0);
     this.view.lookAhead = this.jump.latch.lookAhead(this.car.x) + this.wood.lookAhead(this.car.x);
     if (this.jump.latch.tick(delta)) {
-      this.note.textContent = "Rampe frei · mit Schwung zum P";
+      setText(this.note, "Rampe frei · mit Schwung zum P");
       this.audio.hit("blech", 0.65);
     }
     const woodHint = this.wood.tick(delta);
-    if (woodHint) this.note.textContent = woodHint;
-    if (this.ship.tick(delta)) this.note.textContent = "Fahrrinne frei · zum P";
-    if (this.pit.tick(delta)) this.note.textContent = "Senke gefüllt · Kiesweg zum P frei";
+    if (woodHint) setText(this.note, woodHint);
+    if (this.ship.tick(delta)) setText(this.note, "Fahrrinne frei · zum P");
+    if (this.pit.tick(delta)) setText(this.note, "Senke gefüllt · Kiesweg zum P frei");
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
     if (this.speed <= 0) return;
     let remaining = delta / 1000;
@@ -221,13 +222,12 @@ class Yard extends Phaser.Scene {
     this.strokes = 0;
     this.resizeField();
     this.counter.textContent = "0";
-    this.note.textContent = "";
+    setText(this.note, "");
     this.selection.closeResult();
     this.placeCourse();
     this.car.setDepth(0);
     this.view.survey();
     this.tracks.clear();
-    this.job.textContent = this.jobHint;
     for (const heap of this.heaps) heap.reset();
   };
 
@@ -245,8 +245,8 @@ class Yard extends Phaser.Scene {
       for (const heap of this.heaps) heap.beginPass();
       this.tracks.rebound(this.car, next.heading);
     }
-    if (next.event === "raised") this.note.textContent = "Rampe oben · erst die Busflanke anstoßen";
-    if (this.jump.latch.hit(next.contact)) this.note.textContent = "Bus rutscht · Rampe fällt";
+    if (next.event === "raised") setText(this.note, "Rampe oben · erst die Busflanke anstoßen");
+    if (this.jump.latch.hit(next.contact)) setText(this.note, "Bus rutscht · Rampe fällt");
     if (next.event === "solid") this.audio.hit("blech", 0.38 + (0.4 * this.speed) / MAX_SPEED);
     this.speed = next.speed;
     const reason =
@@ -259,7 +259,7 @@ class Yard extends Phaser.Scene {
       this.car.setPosition(this.lie.x, this.ferry.restoreY(this.lie.y)).setRotation(this.oldHeading);
       this.jump.reset(this.car);
       this.wood.cross(this.car);
-      this.note.textContent = reason;
+      setText(this.note, reason);
     } else if (this.speed === 0) this.settle();
     return remaining - seconds + next.time;
   }

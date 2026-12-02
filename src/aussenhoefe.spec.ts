@@ -1,5 +1,5 @@
 import { imZielhof } from "./hofprobe";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./deutscher-spieltest";
 import { collectErrors, pose, touchShot } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
@@ -72,7 +72,7 @@ for (const trip of trips) {
           await expect(page.locator("#shot-note")).toContainText("Senke gefüllt");
       }
       if (trip.name === "Staubtrichter")
-        await expect(page.locator("#wechsel")).toHaveText("Weiter zum Kippwerk");
+        await expect(page.locator("#wechsel")).toHaveText("Nächste Bahn · Kippwerk");
       await expect(page.locator("#rundenzahl")).toHaveText(String(trip.route.length));
       await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).tap();
       await expect(atlas).toBeVisible({ timeout: 2000 });

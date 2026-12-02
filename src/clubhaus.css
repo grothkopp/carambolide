@@ -55,7 +55,12 @@
   letter-spacing: -0.04em;
 }
 .ladestand b {
-  font-size: clamp(21px, 4vw, 47px);
+  display: block;
+  margin-bottom: 5px;
+  color: #ffce69;
+  font-size: clamp(38px, 7vw, 80px);
+  line-height: 1;
+  text-transform: uppercase;
 }
 .ladestand label,
 .ladestand progress {
@@ -68,11 +73,13 @@
   margin-top: 4px;
 }
 .clubplatte {
-  width: min(1040px, 95vw);
-  margin: 14px auto;
-  border: 2px solid #695563;
+  width: 100%;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  margin: 0;
   background: #302b37;
-  box-shadow: 0 12px 50px #16141d;
+  overflow: hidden;
 }
 .clubkopf {
   display: flex;
@@ -94,12 +101,6 @@
 .clubkopf h2:focus {
   outline: none;
 }
-.clubkopf h2 span {
-  font-size: 0.52em;
-  letter-spacing: 0.015em;
-  color: #fcf1d8;
-  white-space: nowrap;
-}
 .gesamt,
 .rekord {
   font-weight: 650;
@@ -111,17 +112,19 @@
 }
 .clublayout {
   display: grid;
-  grid-template-columns: minmax(0, 2.15fr) minmax(205px, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(208px, 30vw, 370px);
+  min-height: 0;
 }
 .karte {
   position: relative;
-  align-self: center;
+  min-height: 0;
   line-height: 0;
 }
+.karte picture,
 .landschaft {
+  display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 3/2;
+  height: 100%;
 }
 .halt {
   position: absolute;
@@ -179,6 +182,7 @@
   top: 40%;
 }
 #bahninfo {
+  overflow-y: auto;
   border-left: 2px solid #594d59;
   display: flex;
   flex-direction: column;
@@ -297,7 +301,7 @@
     isolation: isolate;
     overflow: hidden;
     width: 100%;
-    min-height: max(100dvh, min(155vw, 640px));
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -307,10 +311,26 @@
   .clubkopf {
     position: relative;
     z-index: 1;
-    padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 1px 5px;
+    padding: max(6px, env(safe-area-inset-top)) 8px 6px;
   }
   .clubkopf h2 {
-    font-size: clamp(23px, 7vw, 34px);
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    font-size: clamp(18px, 5vw, 30px);
+  }
+  .clubkopf .gesamt {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 0.8rem;
+  }
+  .clubkopf #atlas-oeffnen,
+  .clubkopf select {
+    grid-row: 1 / 3;
+    padding-inline: 8px;
   }
   .clublayout {
     display: block;
@@ -368,8 +388,7 @@
 }
 @media (orientation: landscape) and (max-height: 430px) {
   .clubplatte {
-    width: min(96vw, calc((100dvh - 60px) * 2.65));
-    margin: 4px auto;
+    width: 100%;
   }
   .clubkopf {
     padding: 6px 12px;
@@ -378,7 +397,7 @@
     font-size: 27px;
   }
   .clublayout {
-    grid-template-columns: minmax(0, 1.55fr) minmax(180px, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(195px, 34vw, 260px);
   }
   .panorama {
     display: none;
@@ -406,7 +425,7 @@
 #atlas-oeffnen,
 .atlas-kopf select,
 .atlas-kopf button,
-.atlas-start {
+.atlas-hauptmenue {
   border: 2px solid #412f38;
   border-radius: 5px;
   background: #ffce68;
@@ -416,53 +435,71 @@
   font-weight: 750;
 }
 #weltatlas {
-  --kartenbild: none;
+  inset: 0;
   padding: 0;
-  border: 2px solid #493846;
-  border-radius: 7px;
+  margin: 0;
+  border: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
   color: #fff1d2;
   background: #292633;
-  width: min(94vw, 740px);
-  max-height: 96dvh;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
+  overflow: hidden;
+}
+#weltatlas[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 #weltatlas::backdrop {
-  background: #171420cf;
+  background: #23232d;
 }
 .atlas-kopf {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  padding: 6px 12px;
+  gap: 8px;
+  padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px
+    max(12px, env(safe-area-inset-left));
   background: #214448;
+  border-bottom: 3px solid #ffca60;
 }
 .atlas-kopf h2 {
   margin: 0 auto 0 0;
-  font: italic 850 1.3rem/1 system-ui;
+  font: italic 850 clamp(1.05rem, 3vw, 2rem)/1 system-ui;
 }
 .atlas-kopf select {
   font: inherit;
+  font-weight: 750;
+}
+.atlas-hauptmenue {
+  background: #214448;
+  border-color: #9cbbaf;
+  color: #fff4d5;
 }
 .atlas-blatt {
-  background:
-    linear-gradient(#292633d9, #292633ed),
-    var(--kartenbild, none) center/cover;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(195px, 30vw, 350px);
+  min-height: 0;
+}
+.kartenfenster {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  scrollbar-color: #eabe6a #483d47;
+  scrollbar-width: thin;
 }
 .weltkarte {
   position: relative;
-  align-self: start;
-  width: min(100%, 45dvh);
-  justify-self: center;
+  width: 100%;
+  aspect-ratio: 9/16;
+  min-height: 100%;
   line-height: 0;
 }
 .weltkarte img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  aspect-ratio: 9/16;
+  height: 100%;
 }
 .weltkarte svg {
   position: absolute;
@@ -508,23 +545,38 @@
 .weltkarte button[aria-pressed="true"]::before {
   background: #ffcf61;
 }
+.weltkarte button.geplant::before {
+  border-style: dashed;
+  background: #54454a;
+}
+.weltkarte button.geplant[aria-pressed="true"]::before {
+  background: #dfc79c;
+}
 .weltinfo {
-  align-self: center;
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: flex-start;
+  gap: 6px;
+  overflow-y: auto;
+  padding: clamp(12px, 2vw, 24px);
+  border-left: 2px solid #594d59;
+  background: #302b37;
 }
 .weltort {
   color: #ffcf61;
+  font-size: 0.875rem;
 }
 .weltinfo h3 {
-  margin: 0.3em 0;
-  font: italic 850 1.5rem/1 system-ui;
+  margin: 0;
+  font: italic 850 clamp(1.3rem, 3vw, 2.4rem)/1.05 system-ui;
 }
 .weltinfo p {
+  margin: 0.35em 0;
   line-height: 1.35;
 }
 .atlas-wertung {
   display: block;
-  margin-top: 5px;
   font-size: 0.875rem;
   color: #ffcf61;
 }
@@ -539,29 +591,54 @@
   font-size: 0.875rem;
   color: #ddcdb0;
 }
-@media (max-width: 640px) and (orientation: portrait) {
-  #weltatlas {
-    width: 100%;
-    max-width: 100%;
-    max-height: 100dvh;
-  }
-  .atlas-kopf {
-    padding: 6px;
-  }
-  .atlas-kopf h2 {
-    font-size: 1.05rem;
-  }
+@media (orientation: portrait) {
   .atlas-blatt {
     grid-template-columns: 1fr;
-  }
-  .weltkarte {
-    width: min(100%, 32dvh);
+    grid-template-rows: minmax(0, 1fr) auto;
   }
   .weltinfo {
-    padding: 8px 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 2px;
+    border: 0;
+    border-top: 3px solid #ffca60;
+    padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
   }
-  .weltinfo p {
-    margin: 0.4em 0;
+  .weltinfo h3,
+  .atlas-wertung {
+    grid-column: 1;
+  }
+  .atlas-hauptmenue {
+    grid-column: 2;
+    grid-row: 1 / 4;
+  }
+  .weltinfo .weltlinie {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+    margin: 3px 0 0;
+  }
+  .weltinfo .weltleben {
+    display: none;
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .atlas-kopf {
+    padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+    gap: 4px;
+  }
+  .atlas-kopf h2 {
+    font-size: clamp(0.9rem, 3.9vw, 1.1rem);
+  }
+  .atlas-kopf select,
+  .atlas-kopf button {
+    font-size: clamp(0.875rem, 3.8vw, 1rem);
+  }
+  .atlas-kopf select,
+  .atlas-kopf button {
+    padding-inline: 8px;
   }
   .halt[data-course="verladeplatz"] {
     left: 32%;

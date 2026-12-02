@@ -1,5 +1,5 @@
 import { imZielhof } from "./hofprobe";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./deutscher-spieltest";
 import { collectErrors, pointerFor, pose, sampleRoad } from "./spieltest";
 
 test.use({ reducedMotion: "reduce" });

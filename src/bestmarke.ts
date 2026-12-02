@@ -1,3 +1,4 @@
+import { fmt, setText } from "./sprache";
 import type courses from "./bahnen.json";
 
 export type CourseId = keyof typeof courses;
@@ -77,8 +78,7 @@ export class ClubScores {
     } catch {
       /* Use the in-memory round. */
     }
-    this.previous.hidden = !last;
-    this.previous.textContent = last;
+    this.showLast(last);
     this.show(this.score(id).best);
   }
 
@@ -88,8 +88,7 @@ export class ClubScores {
     this.show(Math.min(strokes, before.best));
     const last = `Letzte Runde · ${strokes} Schnipper${target ? " ★" : ""}`;
     this.last.set(this.id, last);
-    this.previous.hidden = false;
-    this.previous.textContent = last;
+    this.showLast(last);
     try {
       sessionStorage.setItem(`restwert:langbahn:${this.id}:letzte`, last);
     } catch {
@@ -98,8 +97,27 @@ export class ClubScores {
     return Number.isFinite(before.best) && strokes < before.best;
   }
 
+  private showLast(last: string) {
+    // All versions store the original German format; translate only the displayed result.
+    const match = /^Letzte Runde · ([1-9]\d*) Schnipper( ★)?$/.exec(last);
+    this.previous.hidden = !match;
+    setText(
+      this.previous,
+      match
+        ? () =>
+            fmt(
+              "Letzte Runde · {count} Schnipper{star}",
+              Number(match[1]) === 1
+                ? "Last round · {count} flick{star}"
+                : "Last round · {count} flicks{star}",
+              { count: match[1], star: match[2] ?? "" },
+            )
+        : "",
+    );
+  }
+
   private show(best: number) {
     this.label.hidden = !Number.isFinite(best);
-    this.label.textContent = this.label.hidden ? "" : `Bestmarke ${best}`;
+    setText(this.label, this.label.hidden ? "" : () => fmt("Bestmarke {best}", "Best {best}", { best }));
   }
 }

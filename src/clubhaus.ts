@@ -1,3 +1,4 @@
+import { fmt, onLanguage, tr } from "./sprache";
 import { bindAtlas } from "./weltatlas";
 import courses from "./bahnen.json";
 import { earnedStars, type ClubScores, type CourseId } from "./bestmarke";
@@ -29,23 +30,40 @@ export class ClubBoard {
       const played = Number.isFinite(best);
       const flags = [played, best <= course.par, target];
       const count = flags.filter(Boolean).length;
-      stop.setAttribute("aria-label", `${course.name}, ${count} von 3 Sternen`);
+      stop.setAttribute(
+        "aria-label",
+        fmt("{name}, {n} von 3 Sternen", "{name}, {n} of 3 stars", { name: tr(course.name), n: count }),
+      );
+      stop.querySelector("span")!.textContent = tr(course.name);
       stop.setAttribute("aria-pressed", String(id === this.selected));
       if (id !== this.selected) continue;
       this.panel.querySelector("img")!.src = id === "prallhof" ? prall : id === "verladeplatz" ? dock : hof;
-      this.panel.querySelector("h3")!.textContent = course.name;
+      this.panel.querySelector("h3")!.textContent = tr(course.name);
       this.panel.querySelector(".par")!.textContent =
-        course.par === 1 ? "Mit einem Schnipper parken" : `Mit höchstens ${course.par} Schnippern parken`;
-      this.panel.querySelector(".auftragstext")!.textContent = course.job;
-      this.panel.querySelector(".rekord")!.textContent = played ? `Bestmarke ${best}` : "Keine Bestmarke";
+        course.par === 1
+          ? tr("Mit einem Schnipper parken")
+          : fmt("Mit höchstens {par} Schnippern parken", "Park in {par} flicks or fewer", {
+              par: course.par,
+            });
+      this.panel.querySelector(".auftragstext")!.textContent = tr(course.job);
+      this.panel.querySelector(".rekord")!.textContent = played
+        ? fmt("Bestmarke {best}", "Best {best}", { best })
+        : tr("Keine Bestmarke");
       this.panel.querySelectorAll<HTMLElement>(".stern").forEach((el, i) => {
         el.dataset.earned = String(flags[i]);
         el.querySelector("b")!.textContent = flags[i] ? "★" : "☆";
-        el.querySelector("i")!.textContent = flags[i] ? " verdient" : " offen";
+        el.querySelector("i")!.textContent = flags[i]
+          ? fmt(" verdient", " earned", {})
+          : fmt(" offen", " available", {});
       });
     }
     this.board.querySelector(".gesamt")!.textContent = `★ ${total} / ${ids.length * 3}`;
-    this.board.querySelector(".gesamt")!.setAttribute("aria-label", `${total} von ${ids.length * 3} Sternen`);
+    this.board
+      .querySelector(".gesamt")!
+      .setAttribute(
+        "aria-label",
+        fmt("{total} von {max} Sternen", "{total} of {max} stars", { total, max: ids.length * 3 }),
+      );
   }
   open() {
     this.refresh();
@@ -65,7 +83,7 @@ export class ClubBoard {
       select(id, entry === "round");
       document.querySelector<HTMLElement>("#spielmenue summary")!.focus({ preventScroll: true });
     };
-    const openAtlas = bindAtlas((id) => play(id, "atlas"), this.scores, events.signal);
+    const atlas = bindAtlas((id) => play(id, "atlas"), this.scores, events.signal);
     this.board
       .querySelector("#clubrunde-start")!
       .addEventListener("click", () => play("hof", "round"), options);
@@ -77,10 +95,12 @@ export class ClubBoard {
           const id = open();
           this.choose(id);
           this.open();
-          if (fromAtlas || this.selected !== id) openAtlas(id);
+          atlas.remember(id);
+          if (fromAtlas || this.selected !== id) atlas.open();
         },
         options,
       );
+    onLanguage(() => this.refresh(), events.signal);
     this.board.addEventListener("cancel", (e) => e.preventDefault(), options);
     window.addEventListener(
       "storage",

@@ -1,5 +1,5 @@
 import { imZielhof } from "./hofprobe";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./deutscher-spieltest";
 import { collectErrors, pose, touchShot } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });

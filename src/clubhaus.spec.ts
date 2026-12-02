@@ -1,12 +1,12 @@
 import { imZielhof } from "./hofprobe";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./deutscher-spieltest";
 import { pointerFor, pose } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, context }) => {
   await page.goto("/examples/restwert/");
-  const board = page.getByRole("dialog", { name: "Kaputt Country Club" });
-  await expect(board).toBeVisible({ timeout: 1800 });
+  const board = page.getByRole("dialog", { name: "Carambolet" });
+  await expect(board).toBeVisible();
   const info = board.locator("#bahninfo");
   const play = board.getByRole("button", { name: "Bahn spielen" });
   const prall = board.locator('[data-course="prallhof"]');
@@ -81,6 +81,12 @@ test("Das Comic-Ladebild bleibt bis zum Eintreffen der Spielmodelle sichtbar", a
     await expect(loading).toBeVisible();
     await expect(loading.locator("img")).toHaveJSProperty("naturalWidth", 810);
     await expect(loading.locator("img")).toHaveJSProperty("naturalHeight", 1440);
+    // Keep an actual model pending past the minimum title time.
+    await page.waitForTimeout(2550);
+    await expect(loading).toBeVisible();
+    expect(await loading.locator("progress").evaluate((bar: HTMLProgressElement) => bar.value)).toBeLessThan(
+      1,
+    );
   } finally {
     resume();
   }

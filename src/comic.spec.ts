@@ -1,5 +1,5 @@
 import { imZielhof } from "./hofprobe";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./deutscher-spieltest";
 import { collectErrors, pointerFor, pose } from "./spieltest";
 
 test("Der Wüstencomic dreht das gerenderte Wagenmodell beim Zielen und stellt es beim Abbruch zurück", async ({

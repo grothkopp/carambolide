@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./deutscher-spieltest";
 
 test.use({ hasTouch: true });
 test("Alle sichtbaren Halte lassen sich auch am Rand ihres Kreises einzeln antippen", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "./deutscher-spieltest";
 import { collectErrors, pointerFor, pose } from "./spieltest";
 
 const yard = "window.game.scene.getScenes(true)[0]";

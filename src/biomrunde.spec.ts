@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import courses from "./bahnen.json" with { type: "json" };
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./deutscher-spieltest";
 import { collectErrors, touchShot, pose } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });

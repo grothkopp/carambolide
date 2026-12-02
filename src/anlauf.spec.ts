@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./deutscher-spieltest";
 import { spieleAnfahrt } from "./hofprobe";
 import { collectErrors, pointerFor, pose, touchShot } from "./spieltest";
 import courses from "./bahnen.json" with { type: "json" };

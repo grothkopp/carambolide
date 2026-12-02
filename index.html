@@ -1,98 +1,151 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" href="data:," />
-    <title>Restwert · Kaputt Country Club</title>
+    <title>Carambolet</title>
     <link rel="stylesheet" href="./clubhaus.css" />
     <link rel="stylesheet" href="./spielfeld.css" />
   </head>
   <body>
-    <main aria-label="Spielhof">
+    <main inert aria-label="Playing field" data-de-label="Spielhof">
       <div id="yard"></div>
       <header class="instrumente">
         <div class="zaehler">
-          <div class="zaehlerstand"><span>Schnipper</span><strong id="strokes">0</strong></div>
+          <div class="zaehlerstand">
+            <span data-de="Schnipper">Flicks</span><strong id="strokes">0</strong>
+          </div>
           <div class="bahnname">
-            <h1 id="bahn">Übungshof</h1>
+            <h1 id="bahn" data-de="Übungshof">Practice Yard</h1>
             <span id="clubrunde-stand" hidden></span>
             <span id="best" hidden></span>
           </div>
         </div>
         <details id="spielmenue">
-          <summary role="button" aria-label="Spielmenü"><span aria-hidden="true"></span></summary>
+          <summary role="button" aria-label="Game menu" data-de-label="Spielmenü">
+            <span aria-hidden="true"></span>
+          </summary>
           <div class="menu-actions">
-            <button type="button" id="restart">Runde neu starten</button>
-            <button type="button" class="club-oeffnen">Zur Bahntafel</button>
-            <button type="button" id="ton" aria-label="Spielton" aria-pressed="true">Ton an</button>
-            <small id="anleitung"></small>
-            <small class="hilfe-touch"
-              >Zwei Finger verschieben die Karte. Zum Zoomen spreizen oder zusammenziehen.</small
+            <button type="button" id="restart" data-de="Runde neu starten">Restart course</button>
+            <button type="button" class="club-oeffnen" data-de="Zur Bahntafel">Course selection</button>
+            <button
+              type="button"
+              id="ton"
+              aria-label="Game sound"
+              data-de-label="Spielton"
+              aria-pressed="true"
+              data-de="Ton an"
             >
-            <small class="hilfe-maus"
-              >Mausrad zum Zoomen. Rechtsziehen oder Umschalt + Linksziehen verschiebt die Karte.</small
+              Sound on
+            </button>
+            <label class="sprachauswahl"
+              ><span data-de="Sprache">Language</span
+              ><select data-language aria-label="Language" data-de-label="Sprache">
+                <option value="en" lang="en">English</option>
+                <option value="de" lang="de">Deutsch</option>
+              </select></label
+            >
+            <small id="anleitung"></small>
+            <small
+              class="hilfe-touch"
+              data-de="Zwei Finger verschieben die Karte. Zum Zoomen spreizen oder zusammenziehen."
+              >Drag with two fingers to pan. Pinch to zoom.</small
+            >
+            <small
+              class="hilfe-maus"
+              data-de="Mausrad zum Zoomen. Rechtsziehen oder Umschalt + Linksziehen verschiebt die Karte."
+              >Scroll to zoom. Right-drag or Shift-drag to pan.</small
             >
             <small id="letzte" hidden></small>
           </div>
         </details>
       </header>
-      <span id="parkzeiger" hidden aria-label="Richtung zur Parkbucht">P</span>
+      <span
+        id="parkzeiger"
+        hidden
+        aria-label="Direction to the parking bay"
+        data-de-label="Richtung zur Parkbucht"
+        >P</span
+      >
       <footer class="funk">
         <span id="shot-note" role="status"></span>
-        <span id="auftrag" aria-live="polite">X abräumen für ★.</span>
+        <span id="auftrag" aria-live="polite" data-de="X abräumen für ★.">Clear the X for ★.</span>
       </footer>
       <dialog id="ergebnis" aria-labelledby="ergebnistitel">
         <div class="ergebnisbild"><span id="ergebnisbahn"></span></div>
         <div class="ergebnistext">
-          <h2 id="ergebnistitel">Abgeholt!</h2>
+          <h2 id="ergebnistitel" data-de="Abgeholt!">Picked up!</h2>
           <div id="bericht" role="status">
-            <p class="ergebnisstand"><strong id="rundenzahl"></strong> Schnipper.</p>
+            <p class="ergebnisstand">
+              <strong id="rundenzahl"></strong> <span id="schlag-einheit" data-de="Schnipper.">flicks.</span>
+            </p>
             <div class="ausbeute">
-              <span><b>★</b> Abholung</span>
-              <span id="stern-auftrag"><b></b> Auftragsstern</span>
-              <span id="stern-par"><b></b> Richtzahl</span>
+              <span><b>★</b> <span data-de="Abholung">Pickup</span></span>
+              <span id="stern-auftrag"><b></b> <span data-de="Auftragsstern">Bonus target</span></span>
+              <span id="stern-par"><b></b> <span data-de="Richtzahl">Par</span></span>
             </div>
           </div>
-          <section id="clubkarte-ergebnis" aria-label="Scorekarte der Clubrunde" hidden>
+          <section
+            id="clubkarte-ergebnis"
+            aria-label="Club round scorecard"
+            data-de-label="Scorekarte der Clubrunde"
+            hidden
+          >
             <strong></strong>
             <table>
               <thead>
                 <tr>
-                  <th>Bahn</th>
-                  <th>Schnipper</th>
-                  <th>Sterne</th>
+                  <th data-de="Bahn">Course</th>
+                  <th data-de="Schnipper">Flicks</th>
+                  <th data-de="Sterne">Stars</th>
                 </tr>
               </thead>
               <tbody></tbody>
             </table>
           </section>
           <div class="rundenwahl">
-            <button type="button" id="wechsel" autofocus>Weiter zum Prallhof</button>
-            <button type="button" id="replay">Noch eine Runde</button>
-            <button type="button" class="club-oeffnen" id="club-ergebnis">Zur Bahntafel</button>
+            <button type="button" id="wechsel" autofocus data-de="Weiter zum Prallhof">
+              Next course · Ricochet Yard
+            </button>
+            <button type="button" id="replay" data-de="Noch eine Runde">Play again</button>
+            <button type="button" class="club-oeffnen" id="club-ergebnis" data-de="Zur Bahntafel">
+              Course selection
+            </button>
           </div>
         </div>
       </dialog>
     </main>
-    <div id="ladebild" role="status" aria-label="Spiel wird geladen">
+    <div id="ladebild" role="status" aria-label="Loading game" data-de-label="Spiel wird geladen">
       <picture>
         <source media="(max-width: 640px) and (orientation: portrait)" srcset="./assets/ladebild-hoch.webp" />
         <img src="./assets/ladebild.webp" fetchpriority="high" alt="" />
       </picture>
       <div class="ladestand">
-        <b>Kaputt Country Club</b><label>Hof wird geladen <progress max="1" value="0"></progress></label>
+        <b>Carambolet</b
+        ><label
+          ><span data-de="Hof wird geladen">Loading course</span> <progress max="1" value="0"></progress
+        ></label>
       </div>
     </div>
     <dialog id="clubhaus" aria-labelledby="clubtitel">
       <div class="clubplatte">
         <div class="clubkopf">
-          <h2 tabindex="-1" id="clubtitel">Kaputt <span>Country Club</span></h2>
-          <button type="button" id="atlas-oeffnen">Welten</button>
+          <h2 tabindex="-1" id="clubtitel">Carambolet</h2>
+          <button type="button" id="atlas-oeffnen" data-de="Welten">Worlds</button>
+          <select data-language aria-label="Language" data-de-label="Sprache">
+            <option value="en" lang="en">English</option>
+            <option value="de" lang="de">Deutsch</option>
+          </select>
           <span class="gesamt"></span>
         </div>
         <div class="clublayout">
-          <div class="karte" role="group" aria-label="Bahn auf der Karte wählen">
+          <div
+            class="karte"
+            role="group"
+            aria-label="Choose a course on the map"
+            data-de-label="Bahn auf der Karte wählen"
+          >
             <picture>
               <source
                 media="(max-width: 640px) and (orientation: portrait)"
@@ -101,17 +154,18 @@
               <img
                 class="landschaft"
                 src="./assets/clubkarte.webp"
-                alt="Eine Wüstenstraße verbindet die Werkstatt unten links mit dem Buswrack oben rechts."
+                alt="A desert road connects the workshop and the wrecked bus."
+                data-de-alt="Eine Wüstenstraße verbindet die Werkstatt unten links mit dem Buswrack oben rechts."
               />
             </picture>
             <button type="button" class="halt" data-course="hof" aria-controls="bahninfo">
-              <b aria-hidden="true">1</b><span>Übungshof</span>
+              <b aria-hidden="true">1</b><span data-de="Übungshof">Practice Yard</span>
             </button>
             <button type="button" class="halt" data-course="prallhof" aria-controls="bahninfo">
-              <b aria-hidden="true">2</b><span>Prallhof</span>
+              <b aria-hidden="true">2</b><span data-de="Prallhof">Ricochet Yard</span>
             </button>
             <button type="button" class="halt" data-course="verladeplatz" aria-controls="bahninfo">
-              <b aria-hidden="true">3</b><span>Verladeplatz</span>
+              <b aria-hidden="true">3</b><span data-de="Verladeplatz">Loading Bay</span>
             </button>
           </div>
           <section id="bahninfo" aria-live="polite">
@@ -121,14 +175,25 @@
               <span class="rekord"></span>
               <p class="auftragstext"></p>
               <div class="sterne">
-                <span class="stern"><b aria-hidden="true"></b> Abholung<i></i></span>
+                <span class="stern"
+                  ><b aria-hidden="true"></b> <span data-de="Abholung">Pickup</span><i></i
+                ></span>
                 <span class="stern"><b aria-hidden="true"></b> <span class="par"></span><i></i></span>
-                <span class="stern"><b aria-hidden="true"></b> Auftrag<i></i></span>
+                <span class="stern"
+                  ><b aria-hidden="true"></b> <span data-de="Auftrag">Bonus target</span><i></i
+                ></span>
               </div>
               <div class="clubstarts">
-                <button type="button" id="abschlag">Bahn spielen <span aria-hidden="true">→</span></button>
-                <button type="button" id="clubrunde-start" aria-label="Clubrunde starten">
-                  Clubrunde <small>3 Bahnen</small>
+                <button type="button" id="abschlag">
+                  <span data-de="Bahn spielen">Play course</span> <span aria-hidden="true">→</span>
+                </button>
+                <button
+                  type="button"
+                  id="clubrunde-start"
+                  aria-label="Start club round"
+                  data-de-label="Clubrunde starten"
+                >
+                  <span data-de="Clubrunde">Club round</span> <small data-de="3 Bahnen">3 courses</small>
                 </button>
               </div>
             </div>
@@ -138,19 +203,34 @@
     </dialog>
     <dialog id="weltatlas" aria-labelledby="atlas-titel">
       <header class="atlas-kopf">
-        <h2 id="atlas-titel">Weltkarten</h2>
-        <select aria-label="Welt wählen"></select>
-        <button type="button" class="atlas-zurueck" aria-label="Zurück zur Bahntafel">Schließen</button>
+        <h2 id="atlas-titel" data-de="Weltkarten">World maps</h2>
+        <select aria-label="Choose a world" data-de-label="Welt wählen"></select>
+        <button type="button" class="atlas-start atlas-zurueck" data-de="Bahn spielen">Play course</button>
       </header>
       <div class="atlas-blatt">
-        <div class="weltkarte" role="group" aria-label="Bahnen der Welt">
-          <img alt="" />
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline /></svg>
+        <div class="kartenfenster">
+          <div
+            class="weltkarte"
+            role="group"
+            aria-label="Courses in this world"
+            data-de-label="Bahnen der Welt"
+          >
+            <img alt="" />
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline /></svg>
+          </div>
         </div>
         <section class="weltinfo" aria-live="polite">
           <strong class="weltort"></strong>
           <h3></h3>
-          <button type="button" class="atlas-start">Bahn spielen</button>
+          <button
+            type="button"
+            class="atlas-hauptmenue"
+            aria-label="Back to main menu"
+            data-de-label="Zurück zur Bahntafel"
+            data-de="Hauptmenü"
+          >
+            Main menu
+          </button>
           <span class="atlas-wertung"></span>
           <p class="weltlinie"></p>
           <p class="weltleben"></p>

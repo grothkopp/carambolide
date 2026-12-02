@@ -1,6 +1,7 @@
 import type { Bahnwahl } from "./bahnwahl";
 import type { Hofkamera } from "./hofkamera";
 import { bindPan } from "./kartenblick";
+import { setupLanguage } from "./sprache";
 import { bindMenu } from "./menue";
 import Phaser from "phaser";
 import { WIDTH, DETAIL, canvasHeight, fieldHeight } from "./bildraum";
@@ -16,7 +17,8 @@ export function resizeYard(scene: Phaser.Scene, strokes: number, abort: () => vo
 }
 
 export function startGame(scene: typeof Phaser.Scene) {
-  const game = new Phaser.Game({
+  setupLanguage();
+  new Phaser.Game({
     type: Phaser.CANVAS,
     parent: "yard",
     input: { mouse: false, touch: false, keyboard: false },
@@ -27,7 +29,6 @@ export function startGame(scene: typeof Phaser.Scene) {
     scale: { mode: Phaser.Scale.NONE },
     scene,
   });
-  Object.assign(window, { game });
 }
 
 type YardControls = {
@@ -44,6 +45,8 @@ type YardControls = {
 };
 
 export function bindYard(scene: Phaser.Scene, controls: YardControls) {
+  Object.assign(window, { game: scene.game });
+  document.querySelector("main")!.inert = false;
   const canvas = scene.game.canvas;
   const unbindPan = bindPan(canvas, controls.view, controls.abort);
   const unbindMenu = bindMenu(controls.menu, controls.restart, controls.abort);

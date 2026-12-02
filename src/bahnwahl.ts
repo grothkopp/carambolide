@@ -1,3 +1,5 @@
+import { fmt, onLanguage, setText, tr } from "./sprache";
+import { loadTitle } from "./titelbild";
 import { ladeAnfahrtsbild } from "./anfahrtsbild";
 import { loadKleinteile } from "./kleinteile";
 import type { PickupZone } from "./abschlepper";
@@ -25,9 +27,7 @@ import { ClubBoard } from "./clubhaus";
 import { ClubScores, type CourseId } from "./bestmarke";
 export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   ladeAnfahrtsbild(loader);
-  loader.on("progress", (fraction: number) => {
-    document.querySelector("progress")!.value = fraction;
-  });
+  loadTitle(loader);
   loadKleinteile(loader);
   loadWoodFrames(loader);
   loader.binary("holztransport", woodYards);
@@ -88,8 +88,11 @@ export class Bahnwahl {
     };
     const next = () => select(this.round.advance() ?? this.other);
     const stay = (e: Event) => e.preventDefault();
-    this.resultDialog.addEventListener("cancel", stay);
-    this.next.addEventListener("click", next);
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    onLanguage(() => this.describeStars(), options.signal);
+    this.resultDialog.addEventListener("cancel", stay, options);
+    this.next.addEventListener("click", next, options);
     const unbind = this.club.bind(
       (id, round) => {
         this.round.start(!!round);
@@ -105,8 +108,7 @@ export class Bahnwahl {
     );
     if (!routeId()) this.club.open();
     return () => {
-      this.resultDialog.removeEventListener("cancel", stay);
-      this.next.removeEventListener("click", next);
+      listeners.abort();
       unbind();
     };
   }
@@ -117,16 +119,19 @@ export class Bahnwahl {
     history.replaceState(null, "", url);
   }
   pickup(zone: PickupZone, car: ReliefSprite, strokes: number, target: boolean, note: HTMLElement) {
-    note.textContent = "Der Abschlepper kommt.";
+    setText(note, "Der Abschlepper kommt.");
     const improved = this.record.finish(strokes, target);
     zone.collect(car, () => {
-      note.textContent = "";
+      setText(note, "");
       this.result(strokes, target, improved);
     });
   }
   result(strokes: number, target: boolean, improved: boolean) {
-    document.querySelector("#ergebnisbahn")!.textContent = this.course.name;
-    document.querySelector("#ergebnistitel")!.textContent = improved ? "Neue Bestmarke!" : "Abgeholt!";
+    setText(document.querySelector("#ergebnisbahn")!, this.course.name);
+    setText(document.querySelector("#ergebnistitel")!, improved ? "Neue Bestmarke!" : "Abgeholt!");
+    setText(document.querySelector("#schlag-einheit")!, () =>
+      fmt("Schnipper.", strokes === 1 ? "flick." : "flicks.", {}),
+    );
     document.querySelector("#rundenzahl")!.textContent = String(strokes);
     for (const [id, earned] of [
       ["stern-auftrag", target],
@@ -135,29 +140,39 @@ export class Bahnwahl {
       const badge = document.getElementById(id)!;
       badge.classList.toggle("offen", !earned);
       badge.querySelector("b")!.textContent = earned ? "★" : "☆";
-      badge.setAttribute("aria-label", badge.textContent!.trim() + (earned ? " verdient" : " offen"));
     }
+    this.describeStars();
     const completed = this.round.record(this.courseId, strokes, target);
     if (completed) {
-      document.querySelector("#ergebnistitel")!.textContent = "Clubrunde geschafft!";
-      this.next.textContent = "Neue Clubrunde";
+      setText(document.querySelector("#ergebnistitel")!, "Clubrunde geschafft!");
+      setText(this.next, "Neue Clubrunde");
     }
-    document.getElementById("replay")!.textContent = completed
-      ? "Letzte Bahn wiederholen"
-      : "Noch eine Runde";
+    setText(document.getElementById("replay")!, completed ? "Letzte Bahn wiederholen" : "Noch eine Runde");
     document.getElementById("bericht")!.hidden = completed;
     document.getElementById("shot-note")!.hidden = true;
     this.resultDialog.showModal();
+  }
+  private describeStars() {
+    for (const [id, label] of [
+      ["stern-auftrag", "Auftragsstern"],
+      ["stern-par", "Richtzahl"],
+    ]) {
+      const badge = document.getElementById(id)!;
+      const state = badge.classList.contains("offen") ? "offen" : "verdient";
+      badge.setAttribute("aria-label", tr(label) + " · " + tr(state));
+    }
   }
   closeResult() {
     this.resultDialog.close();
     document.getElementById("shot-note")!.hidden = false;
   }
   show() {
-    document.querySelector("#bahn")!.textContent = this.course.name;
+    setText(document.querySelector("#bahn")!, this.course.name);
     const description = worlds.flatMap((w) => w.bahnen).find((b) => b.id === this.courseId);
-    document.querySelector("#anleitung")!.textContent = description?.linie ?? this.course.job;
-    this.next.textContent = "Weiter zum " + courses[this.other].name;
+    setText(document.querySelector("#anleitung")!, description?.linie ?? this.course.job);
+    setText(this.next, () =>
+      fmt("Nächste Bahn · {name}", "Next course · {name}", { name: tr(courses[this.other].name) }),
+    );
     this.record.select(this.courseId);
   }
 }

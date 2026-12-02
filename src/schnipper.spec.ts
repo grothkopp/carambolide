@@ -1,5 +1,5 @@
 import { imZielhof } from "./hofprobe";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./deutscher-spieltest";
 import { collectErrors, pointerFor, pose, sampleRoad } from "./spieltest";
 
 for (const touch of [false, true]) {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./deutscher-spieltest";
 import { collectErrors, pose } from "./spieltest";
 
 const yard = "window.game.scene.getScenes(true)[0]";

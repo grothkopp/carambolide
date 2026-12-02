@@ -1,5 +1,5 @@
 import { spieleAnfahrt } from "./hofprobe";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./deutscher-spieltest";
 import { collectErrors, pointerFor, pose } from "./spieltest";
 
 async function driver(page: Page, touch: boolean) {
@@ -40,7 +40,7 @@ for (const touch of [false, true]) {
       const errors = collectErrors(page);
       await page.goto("/examples/restwert/");
       const press = async (id: string) => (touch ? page.locator(id).tap() : page.locator(id).click());
-      await expect(page.getByRole("button", { name: "Clubrunde starten" })).toBeVisible({ timeout: 2000 });
+      await expect(page.getByRole("button", { name: "Clubrunde starten" })).toBeVisible();
       await press("#clubrunde-start");
       const { aim, flick } = await driver(page, touch);
       const tee = await pose(page);

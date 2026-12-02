@@ -1,0 +1,100 @@
+export const kartentexte: Record<string, string> = {
+  Wüste: "Desert",
+  Bergehof: "Salvage Yard",
+  "Eine Eidechse huscht unter eine Radkappe. Wind schiebt trockenes Gestrüpp über die Piste.":
+    "A lizard darts under a hubcap. The wind sends dry brush tumbling across the track.",
+  Übungshof: "Practice Yard",
+  "Zurückziehen und loslassen. Die breite Blechgasse macht zwei Knicke. Am Kran im P parken.":
+    "Pull back and release. Follow the wide lane around two bends and park on the P by the crane.",
+  "Das X neben dem Zerlegeplatz abräumen.": "Clear the X beside the wrecking yard.",
+  Prallhof: "Ricochet Yard",
+  "Zwei spitze Kehren vor dem Wrack. Wer die erste Bande schräg trifft, rollt über mehrere Kanten durch die Gasse.":
+    "Two hairpins guard the wreck. Clip the first rail at an angle to bank off the next few bends.",
+  "Das X in der unteren Kurve abräumen.": "Clear the X on the lower bend.",
+  Verladeplatz: "Loading Bay",
+  "Beim Abschlag liegt das Ziel im Rücken. Um die Haarnadel zurück zum Bus, dann über die Rampe zum P.":
+    "The finish is behind you at the tee. Double back around the hairpin, pass the bus and jump the ramp to reach the P.",
+  "Das X am südlichen Umweg abräumen.": "Clear the X on the southern detour.",
+  Staubtrichter: "Dust Bowl",
+  "In weitem Bogen um den Trichter fahren. Die letzte Kurve öffnet sich zum Hof mit der Staubmulde.":
+    "Take a wide line around the bowl. The last bend opens onto the dusty pit in the yard.",
+  "Das X am südlichen Trichterrand abräumen.": "Clear the X on the south rim of the bowl.",
+  Kippwerk: "Tipper Works",
+  "Fünf Ecken bis zum Schüttwagen. Den Keil am X lösen, damit Kies die Senke zum Parkplatz füllt.":
+    "Take five corners to the tipper. Knock the wedge out at the X to fill the hollow with gravel and reach the parking bay.",
+  "Den Keil mit dem gelben X am Schüttwagen lösen.":
+    "Knock out the wedge marked with a yellow X on the tipper.",
+
+  Dschungel: "Jungle",
+  "Seilfähre am Kapok": "Kapok River Ferry",
+  "Ein Eisvogel schießt vor dem Wagen über den Fluss. Frösche springen von nassen Bohlen ins Schilf.":
+    "A kingfisher darts across the river ahead of the car. Frogs leap from the wet planks into the reeds.",
+  Palmenlager: "Palm Camp",
+  "Den Holzplatz einmal umrunden. Die lange Rückgerade führt in die enge Bohlenkurve am Fährtor.":
+    "Loop around the timber yard. The long back straight leads into a tight bend on the planks by the ferry gate.",
+  "Das X am südlichen Holzweg abräumen.": "Clear the X on the southern timber trail.",
+  Seilfähre: "Cable Ferry",
+  "Dem geknickten Uferweg bis zum Anleger folgen. Wenn die Fähre anlegt, auf die Bohlen schnippen.":
+    "Follow the bends in the riverbank to the landing. When the ferry pulls in, flick onto its deck.",
+  "Das X auf dem südlichen Uferweg mitnehmen.": "Hit the X on the south bank.",
+  Wurzelbogen: "Root Arch",
+  "Durch die S-Kurve zum Stamm. Ein kurzer Putt richtet den Wagen für die Wurzelrampe aus.":
+    "Take the S-bend to the fallen tree. A short putt lines you up for the root ramp.",
+  "Das X hinter dem Wurzelbogen treffen.": "Hit the X beyond the root arch.",
+  Stauholz: "Logjam",
+  "Durch die versetzten Spitzkehren zum Rechen. Ein Treffer löst den Sperrstamm und öffnet die Bucht.":
+    "Take the staggered hairpins to the log boom. Knock the loose log free to open the cove.",
+  "Am X den Sperrstamm aus dem Rechen lösen.": "Hit the X to free the log caught in the boom.",
+  Kronenwinde: "Canopy Winch",
+  "In einem Bogen um die Seilwinde herum. Im Zielhof lässt sich die Hängebrücke absenken.":
+    "Swing wide around the winch. In the yard beyond it, you can lower the rope bridge.",
+  "Das X an der Winde lösen und die Brücke herunterlassen.": "Hit the X on the winch to lower the bridge.",
+
+  Eis: "Ice",
+  Packeiskai: "Pack Ice Docks",
+  "Ein Schneehase wechselt vom Räumschild hinter einen Poller. Im Schnee bleibt seine doppelte Fährte stehen.":
+    "A snow hare darts from the plow blade to a mooring post, leaving pairs of tracks in the snow.",
+  Räumhof: "Plow Yard",
+  "Die langen Geraden liegen nebeneinander. An der Kehre wenden und auf dem Rückweg das Räumschild anpeilen.":
+    "The two long straights run side by side. Double back at the hairpin and aim for the plow blade.",
+  "Das X in der geräumten Nordgasse abräumen.": "Clear the X in the plowed lane to the north.",
+  Schlepperkaje: "Tugboat Quay",
+  "Der Kai macht einen rechten Winkel. Vor dem blanken Eis gibt die Pollerreihe einen Bandenschlag her.":
+    "The quay takes a right-angle turn. Bank off the row of mooring posts before you reach the bare ice.",
+  "Das X entlang der Pollerreihe abräumen.": "Clear the X beside the row of mooring posts.",
+  Schollenpost: "Ice Floe Express",
+  "Über zwei versetzte Geraden zur Pendelscholle. Der feste Weg führt am Kran vorbei.":
+    "Follow two offset straights to the drifting floe. The route on solid ground goes past the crane.",
+  "Die Postkiste auf dem festen Uferweg abholen.": "Pick up the mail crate on the solid bank.",
+  Pressrücken: "Pressure Ridge",
+  "Zickzack zwischen den Eiskanten. Hinter der letzten Kehre liegt die Eisrampe über die dunkle Rinne.":
+    "Zigzag between the ice ridges. Beyond the last bend, an ice ramp takes you over the dark channel.",
+  "Das X vor der Eislippe mitnehmen und den dunklen Riss überspringen.":
+    "Hit the X before the ice lip, then jump the dark crack.",
+  Eisbrecher: "Icebreaker",
+  "Im Bogen um das Hafenbecken. Am Zielkai die Trosse lösen, damit der Bug zur Seite schwenkt.":
+    "Loop around the harbor basin. At the far quay, release the mooring line to swing the bow aside.",
+  "Die Trosse am X lösen und den Bug ausschwenken lassen.":
+    "Hit the X to release the mooring line and swing the bow clear.",
+
+  Stadt: "City",
+  "Letzte Güterschicht": "Last Freight Shift",
+  "Tauben steigen vom Bahnsteigdach auf. Im Rinnstein rollen Kronkorken vor dem Reifen her.":
+    "Pigeons lift off from the station roof. Bottle caps rattle along the gutter ahead of your tires.",
+  Hinterhof: "Backlot",
+  "Zweimal um den Häuserblock abbiegen. Hinter dem langen Lieferhof an der Mulde vorbei zum Rolltor.":
+    "Turn two corners around the block. Cross the long delivery yard and pass the dumpster to reach the roll-up door.",
+  "Das X an der nördlichen Laderampe abräumen.": "Clear the X at the northern loading ramp.",
+  Lieferfenster: "Delivery Slot",
+  "Durch die Lücke zwischen Lieferwagen schnippen. Die Einfahrt bleibt für einen neuen Versuch frei.":
+    "Flick through a gap between the delivery vans. The driveway stays clear for another shot.",
+  Wagenschuppen: "Tram Shed",
+  "Zwei Tore des Straßenbahndepots verbinden parallele Gleise für einen Doppelabprall.":
+    "Two gates in the tram depot link parallel tracks. Line up a shot that banks twice.",
+  Flachwagen: "Flatcar Crossing",
+  "Die Warnlampe blinkt vor dem Zug. Über seine niedrigen Wagen springen, die hohen abwarten.":
+    "Watch for the flashing light. Jump the low freight cars and wait for the tall ones to pass.",
+  "Unter der Hochbahn": "Under the El",
+  "Ein gelöster Bühnenriegel senkt die Laderampe über eine Baugrube. Unter dem Viadukt liegt die lange Route.":
+    "Release the platform latch to lower a ramp over the excavation. The long route runs under the elevated tracks.",
+};

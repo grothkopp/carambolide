@@ -1,3 +1,4 @@
+import { setText } from "./sprache";
 import type Phaser from "phaser";
 import kies from "./assets/audio/kies.wav";
 import bande from "./assets/audio/bande.wav";
@@ -36,7 +37,7 @@ export class YardAudio {
   private render() {
     this.scene.sound.mute = this.muted;
     this.button.setAttribute("aria-pressed", String(!this.muted));
-    this.button.textContent = this.muted ? "Ton aus" : "Ton an";
+    setText(this.button, this.muted ? "Ton aus" : "Ton an");
   }
 
   private toggle = () => {

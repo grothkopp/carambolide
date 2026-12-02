@@ -10,6 +10,8 @@ The top-right menu holds restart and sound. Restart is available even while roll
 
 Each course starts at the first point in `anfahrtslinien.json`. Its approach opens directly into the final courtyard through the gate in `anfahrten.ts`. Drawing and collision use the same wall endpoints. Keep oil drums, cones, loose tyres and crates out of the baked ground so they can break in either renderer. The yard entrance, parking bay, wrecks, scrap and local banks in `bahnen.json` use the driving baseline at 60% of field height. The course par covers the entire drive from the tee.
 
+Use Carambolet as the player-facing title. Default to English and store the chosen menu language independently from the course records. Start the camera flyover only when the models are ready and the title has been visible for at least 2.4 seconds. In the atlas, the header play button and Escape start the selected playable stop; returning to the main menu keeps the atlas selection.
+
 Compose the phone loading illustration and the club map in 9:16 portrait. Map stops follow the landmarks in each orientation.
 
 The court fills the browser viewport edge to edge. Crop the rendered world around the car and point toward an offscreen parking bay. Size a full pull in CSS pixels from the viewport width, capped by the available height. Leave that drag distance plus finger clearance on all four sides of the car when automatically framing a shot. Keep the HUD, menu and post-pickup dialog over the court.

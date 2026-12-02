@@ -162,6 +162,9 @@ summary span {
   right: 0;
   top: calc(100% + 6px);
   width: min(224px, 84vw);
+  max-height: calc(100dvh - var(--oben) - var(--unten) - 54px);
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 4px;
   background: var(--tinte);
   border-top: 3px solid var(--gold);
@@ -384,4 +387,23 @@ summary span {
     max-height: calc(100dvh - 70px);
     overflow: auto;
   }
+}
+
+[data-language] {
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 1px solid #d5bc87;
+  border-radius: 5px;
+  background: #193b3c;
+  color: #fff3d4;
+  font: inherit;
+  font-weight: 700;
+}
+.sprachauswahl {
+  padding: 4px 10px;
+  color: var(--papier);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
