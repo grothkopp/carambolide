@@ -2,7 +2,7 @@ import type { Anlauf, Punkt } from "./anfahrten";
 import { RAND, UMLAND, WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
 
-export type Wand = { von: Punkt; bis: Punkt; bande: boolean; torfluegel?: true };
+export type Wand = { von: Punkt; bis: Punkt; bande: boolean; torfluegel?: true; starttor?: true };
 const point = (x: number, y: number) => ({ x, y });
 export const TORHALBE = 36;
 export function kursrand(bahn: Anlauf, h: number, torY: number) {
@@ -12,7 +12,7 @@ export function kursrand(bahn: Anlauf, h: number, torY: number) {
   }
   line(bahn.links, true);
   line(bahn.rechts, true);
-  line([bahn.links[0], bahn.rechts[0]], true);
+  walls.push({ von: bahn.links[0], bis: bahn.rechts[0], bande: true, starttor: true });
   const { seite, mitte, halb } = bahn.tor;
   const nw = point(0, 0),
     ne = point(WIDTH, 0),

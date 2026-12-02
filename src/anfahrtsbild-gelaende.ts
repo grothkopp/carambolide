@@ -1,6 +1,13 @@
 import type { Course } from "./hofplan";
 import type { Anlauf, Punkt } from "./anfahrten";
-import { bodenSpuren, einfahrtFrei, einfahrtPunkt, parkFeld, startMarke } from "./anfahrtsbild-marken";
+import {
+  bodenSpuren,
+  einfahrtFrei,
+  einfahrtPunkt,
+  grubeZeichnen,
+  parkFeld,
+  startMarke,
+} from "./anfahrtsbild-marken";
 import { bodenKorridor, type Korridor } from "./stadtkorridor";
 
 type Stift = CanvasRenderingContext2D;
@@ -22,7 +29,7 @@ const weg = {
 const asphalt = ["#c98c63", "#484067", "#383254", "#e3dac8"];
 
 export function strassenStil(bahn: Anlauf, course: Course) {
-  const befestigt = !("kulisse" in course);
+  const befestigt = !("kulisse" in course) || "tipper" in course;
   const breite = befestigt ? 46 : bahn.biom === "dschungel" ? bahn.breite * 0.58 : bahn.breite * 0.74;
   return {
     f: befestigt ? asphalt : weg[bahn.biom],
@@ -176,7 +183,8 @@ function fahrstreifen(
 }
 
 function hofboden(g: Stift, course: Course, h: number, b: Biom) {
-  if (b !== "dschungel" && b !== "eis" && b !== "stadt") return;
+  if (!("kulisse" in course)) return;
+  if ("pit" in course) grubeZeichnen(g, course.pit, h, "tipper" in course);
   if ("ice" in course) {
     const [x, y, x2, y2] = course.ice;
     g.fillStyle = "#bad9e0";
@@ -222,6 +230,9 @@ export function anlaufBoden(
       { x: 73, y: h + 21 },
       { x: 145, y: h - 37 },
     );
+  } else if ("pit" in course) {
+    // Route smoothly from the southern entry gate around the south rim of the desert pit to P.
+    anfahrt.push({ x: 74, y: h + 22 }, { x: "tipper" in course ? 174 : 160, y: h + 44 });
   } else
     anfahrt.push(
       { x: course.start[0], y: h + course.start[1] },

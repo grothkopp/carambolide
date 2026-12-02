@@ -157,3 +157,48 @@ export function fernKorridor(scene: Phaser.Scene, korridor: Korridor) {
   }
   return g;
 }
+
+export function startTor(
+  g: CanvasRenderingContext2D,
+  von: { x: number; y: number },
+  bis: { x: number; y: number },
+) {
+  const dx = bis.x - von.x,
+    dy = bis.y - von.y,
+    l = Math.hypot(dx, dy);
+  if (!l) return;
+  g.save();
+  g.translate(von.x, von.y);
+  g.rotate(Math.atan2(dy, dx));
+  g.strokeStyle = "rgba(41,35,49,0.28)";
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(0, 1.8);
+  g.lineTo(l, 1.8);
+  g.stroke();
+  g.fillStyle = "#513e37";
+  g.fillRect(0, -2, l, 4);
+  g.fillStyle = "#95774e";
+  g.fillRect(0, -4.4, l, 3.8);
+  g.fillStyle = "#d0b27a";
+  g.fillRect(0, -4.6, l, 1);
+  g.fillStyle = "#39464a";
+  for (let u = 2; u < l - 4; u += 7) {
+    g.beginPath();
+    g.moveTo(u, -4);
+    g.lineTo(u + 3, -4);
+    g.lineTo(u + 5, -0.8);
+    g.lineTo(u + 2, -0.8);
+    g.closePath();
+    g.fill();
+  }
+  for (const px of [0, l]) {
+    g.fillStyle = "#403b35";
+    g.fillRect(px - 2.6, -2.5, 5.2, 5);
+    g.fillStyle = "#536060";
+    g.fillRect(px - 2.2, -6.8, 4.4, 5.5);
+    g.fillStyle = "#b7b9a2";
+    g.fillRect(px - 2.2, -7.8, 4.4, 1.8);
+  }
+  g.restore();
+}

@@ -190,3 +190,34 @@ export function parkFeld(g: Stift, x: number, y: number, biom: Biom) {
   }
   g.restore();
 }
+
+export function grubeZeichnen(g: Stift, pit: readonly number[], h: number, tipper: boolean) {
+  const [cx, cy, rx, ry] = pit;
+  const py = h + cy;
+  g.save();
+  if (tipper) {
+    // Diagonal mine-cart rail spur running beneath the quarry tipper wagon
+    g.save();
+    g.translate(106, h - 74);
+    g.rotate(0.55);
+    g.fillStyle = "#5c453a";
+    for (let x = 0; x < 146; x += 7) g.fillRect(x, -6, 2.2, 12);
+    g.fillStyle = "#8a8685";
+    g.fillRect(0, -3.5, 146, 1.3);
+    g.fillRect(0, 2.2, 146, 1.3);
+    g.restore();
+  }
+  for (const [scale, fill] of [
+    [1.14, "#c88a5d"],
+    [1.02, "#362834"],
+    [0.96, "#8e5c48"],
+    [0.74, "#674546"],
+    [0.52, "#46313e"],
+  ] as const) {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.ellipse(cx, py, rx * scale, ry * scale, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+}

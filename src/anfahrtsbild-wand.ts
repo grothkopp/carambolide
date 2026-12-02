@@ -1,7 +1,7 @@
 import type { Anlauf, Punkt } from "./anfahrten";
-import { kreuztWand, type Korridor } from "./stadtkorridor";
+import { kreuztWand, startTor, type Korridor } from "./stadtkorridor";
 
-export type Wand = { von: Punkt; bis: Punkt; torfluegel?: true };
+export type Wand = { von: Punkt; bis: Punkt; torfluegel?: true; starttor?: true };
 type Block = { x: number; y: number; a: number; laenge: number; nr: number };
 type Biom = Anlauf["biom"];
 type Ecke = [number, number];
@@ -207,8 +207,14 @@ function schranke(g: Stift, b: Block) {
 
 export function wandbild(g: Stift, waende: Wand[], biom: Biom, korridor?: Korridor) {
   const bloecke: Block[] = [];
-  for (const { von, bis, torfluegel } of waende) {
+  const startTore: Wand[] = [];
+  for (const w of waende) {
+    const { von, bis, torfluegel, starttor } = w;
     if (torfluegel) continue;
+    if (starttor) {
+      startTore.push(w);
+      continue;
+    }
     const dx = bis.x - von.x,
       dy = bis.y - von.y,
       l = Math.hypot(dx, dy);
@@ -231,4 +237,5 @@ export function wandbild(g: Stift, waende: Wand[], biom: Biom, korridor?: Korrid
     if (kreuztWand(korridor, mx, my)) schranke(g, b);
     else zeichnetBlock(g, b, biom);
   }
+  for (const w of startTore) startTor(g, w.von, w.bis);
 }
