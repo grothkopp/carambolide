@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./deutscher-spieltest";
-import { pointerFor, pose } from "./spieltest";
+import { carPointer, pointerFor, pose } from "./spieltest";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -28,16 +28,16 @@ test("Vom Parkplatz zum Start, vom kurzen Putt zur ganzen Bahn", async ({ page }
   const close = await view(page);
   await expect(marker).toBeVisible();
   const car = await pose(page);
-  const point = await pointerFor(page, true, 250, 430);
+  const point = await carPointer(page, true);
   await point("start");
-  await point("move", 238, 430);
+  await point("move", -12, 0);
   await expect.poll(async () => (await view(page)).width).toBeGreaterThan(close.width);
   expect((await view(page)).width).toBeLessThan(close.width * 1.05);
   await page.screenshot({ path: info.outputPath("putt.png") });
-  await point("move", 186, 430);
+  await point("move", -64, 0);
   await expect.poll(async () => (await view(page)).width).toBeGreaterThan(205);
   expect((await view(page)).width).toBeLessThan(305);
-  await point("move", 135, 430);
+  await point("move", -115, 0);
   await expect.poll(async () => (await view(page)).width).toBeGreaterThan(319);
   await expect(marker).toBeVisible();
   await page.screenshot({ path: info.outputPath("vollauszug.png") });
@@ -48,8 +48,11 @@ test("Vom Parkplatz zum Start, vom kurzen Putt zur ganzen Bahn", async ({ page }
   await page.getByRole("button", { name: "Spielmenü" }).click();
   await page.getByRole("button", { name: "Runde neu starten" }).click();
   await expect(marker).toBeHidden();
+  await page.waitForFunction(
+    "((s) => s?.view?.height && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
+  );
   await point("start");
-  await point("move", 184, 430);
+  await point("move", -66, 0);
   await point("end");
   await expect(page.locator("#strokes")).toHaveText("1");
   await expect
@@ -60,6 +63,7 @@ test("Vom Parkplatz zum Start, vom kurzen Putt zur ganzen Bahn", async ({ page }
 test("Zwei Finger verschieben die Karte und der nächste Schnipper holt den Wagen weich zurück", async ({
   page,
 }) => {
+  await page.addInitScript(() => localStorage.setItem("carambolide:pull-anywhere", "1"));
   await page.goto("/examples/restwert/?bahn=prallhof");
   await page.waitForFunction(
     "((s) => s?.view?.height && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
@@ -123,6 +127,7 @@ test("Auf dem Desktop erkunden Rechtsziehen, Umschalt-Linksziehen und Mausrad de
 });
 
 test("Eine Pinch-Geste zoomt und schiebt denselben Kartenpunkt ohne Schnipper", async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem("carambolide:pull-anywhere", "1"));
   await page.goto("/examples/restwert/?bahn=prallhof");
   await page.waitForFunction(
     "((s) => s?.view?.height && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",

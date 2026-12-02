@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { anlauf } from "./anfahrten";
 import courses from "./bahnen.json" with { type: "json" };
-import { pointerFor, pose, pullForRange } from "./spieltest";
+import { carScreen, pointerFor, pose, pullForRange } from "./spieltest";
 
 // Finale-only specs start at the former tee, including after a real restart or course selection.
 export async function imZielhof(page: Page) {
@@ -11,10 +11,19 @@ export async function imZielhof(page: Page) {
     const place = () => {
       const [x, dy] = scene.selection.course.start;
       scene.car.setPosition(x, scene.ground.height * 0.6 + dy).setRotation(0);
+      if (scene.view) {
+        scene.view.since = -Infinity;
+        queueMicrotask(() => {
+          scene.view.since = -Infinity;
+        });
+      }
     };
     scene.events.on("bahnstart", place);
     place();
   })()`);
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
 }
 
 // A stop is a vertex index or the midpoint between two vertices (e.g. 2.5).
@@ -73,20 +82,19 @@ export async function spieleAnfahrt(page: Page, touch: boolean) {
   expect(tee.y).toBeCloseTo(points[0].y);
   const initial = Number(await page.locator("#strokes").textContent());
   const { width, height: screenHeight } = page.viewportSize()!;
-  const cx = width / 2,
-    cy = screenHeight / 2;
-  const pointer = await pointerFor(page, touch, cx, cy);
   let prev = 0;
   for (const [stop, runout] of route[id]) {
     const target = station(points, stop);
     const from = await pose(page);
+    const origin = await carScreen(page);
+    const pointer = await pointerFor(page, touch, origin.x, origin.y);
     const aim = runout ? points[Math.floor(prev) + 1] : target;
     const dx = aim.x - from.x,
       dy = aim.y - from.y;
     const distance = Math.hypot(dx, dy);
     const scale = screenPull(runout ?? distance, width, screenHeight) / distance;
     await pointer("start");
-    await pointer("move", cx - dx * scale, cy - dy * scale);
+    await pointer("move", origin.x - dx * scale, origin.y - dy * scale);
     await pointer("end");
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
     const landed = await pose(page);
@@ -104,10 +112,11 @@ export async function spieleAnfahrt(page: Page, touch: boolean) {
 // Reach the closed west and east rims on the clear lane just north of the west gate.
 export async function zurQuerlinie(page: Page, touch: boolean) {
   const approach = await spieleAnfahrt(page, touch);
-  const { width, height } = page.viewportSize()!;
-  const pointer = await pointerFor(page, touch, width / 2, height / 2);
+  const { width } = page.viewportSize()!;
+  const origin = await carScreen(page);
+  const pointer = await pointerFor(page, touch, origin.x, origin.y);
   await pointer("start");
-  await pointer("move", width / 2, height / 2 + (width / 320) * (3 + 87 * Math.sqrt(42 / 360)));
+  await pointer("move", origin.x, origin.y + (width / 320) * (3 + 87 * Math.sqrt(42 / 360)));
   await pointer("end");
   await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
   return approach + 1;

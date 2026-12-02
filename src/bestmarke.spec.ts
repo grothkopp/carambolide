@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { pointerFor } from "./spieltest";
+import { carPointer } from "./spieltest";
 
 test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
 
@@ -13,13 +13,11 @@ test("Bestmarke zählt nur abgeschlossene Runden und übersteht den Neustart und
   const best = page.locator("#best");
   await expect(best).toBeHidden();
   const box = (await page.locator("canvas").boundingBox())!;
-  const scale = box.width / 320,
-    x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  const point = await pointerFor(page, true, x, y);
+  const scale = box.width / 320;
+  const point = await carPointer(page, true);
   async function flick(dx: number, dy: number) {
     await point("start");
-    await point("move", x - dx * scale, y - dy * scale);
+    await point("move", -dx * scale, -dy * scale);
     await point("end");
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
   }

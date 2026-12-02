@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
+import { carPointer, collectErrors, pose, pullForRange } from "./spieltest";
 
 const yard = "window.game.scene.getScenes(true)[0]";
 async function bumperPicture(page: Page, info: TestInfo, name: string) {
@@ -20,13 +20,11 @@ async function bumperPicture(page: Page, info: TestInfo, name: string) {
 
 async function shot(page: Page) {
   const box = (await page.locator("canvas").boundingBox())!;
-  const scale = box.width / 320,
-    x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  const point = await pointerFor(page, false, x, y);
+  const scale = box.width / 320;
+  const point = await carPointer(page, false);
   async function flick(dx: number, dy: number) {
     await point("start");
-    await point("move", x - dx * scale, y - dy * scale);
+    await point("move", -dx * scale, -dy * scale);
     await point("end");
     await page.waitForFunction(`${yard}.speed === 0`);
     return pose(page);

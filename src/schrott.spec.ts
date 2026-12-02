@@ -1,5 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test, type Page } from "@playwright/test";
+import { carPointer } from "./spieltest";
 
 async function openYard(page: Page) {
   await page.setViewportSize({ width: 960, height: 600 });
@@ -11,12 +12,10 @@ async function openYard(page: Page) {
 async function flick(page: Page, dx: number, dy: number) {
   const box = (await page.locator("canvas").boundingBox())!;
   const scale = box.width / 320;
-  const x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - dx * scale, y - dy * scale);
-  await page.mouse.up();
+  const point = await carPointer(page, false);
+  await point("start");
+  await point("move", -dx * scale, -dy * scale);
+  await point("end");
   await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
 }
 

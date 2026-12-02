@@ -52,4 +52,8 @@ export const spielmeldungen: Record<string, string> = {
   "Bühnenriegel gelöst · Rampe senkt sich": "Latch released · ramp coming down",
   "Rampe unten · über die Baugrube zum P": "Ramp down · cross the pit to the P",
   "In der Baugrube · Riegel am X lösen": "In the excavation · hit the X to lower the ramp",
+  "Alle Bahnen geschafft!": "All courses cleared!",
+  "Zurück zu den Welten": "Back to Worlds",
+  "Vorherige Welt": "Previous world",
+  "Nächste Welt": "Next world",
 };

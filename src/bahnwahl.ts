@@ -24,7 +24,7 @@ import biomeUrl from "./assets/biome.bin?url";
 import worlds from "./welten.json";
 import courses from "./bahnen.json";
 import { ClubBoard } from "./clubhaus";
-import { ClubScores, type CourseId } from "./bestmarke";
+import { campaignStars, ClubScores, courseOrder, type CourseId } from "./bestmarke";
 export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   ladeAnfahrtsbild(loader);
   loadTitle(loader);
@@ -65,10 +65,9 @@ export function yardBackdrop(scene: Phaser.Scene) {
   return (id: CourseId, height: number) => yard.setTexture(id + height);
 }
 
-const order = Object.keys(courses) as CourseId[];
 function routeId() {
   const id = new URLSearchParams(location.search).get("bahn") as CourseId;
-  return order.includes(id) ? id : undefined;
+  return courseOrder.includes(id) ? id : undefined;
 }
 export class Bahnwahl {
   courseId: CourseId = routeId() ?? "hof";
@@ -80,8 +79,11 @@ export class Bahnwahl {
   private readonly round = new Clubrunde();
   readonly record = new ClubScores();
   private readonly club = new ClubBoard(this.record);
-  private get other(): CourseId {
-    return order[(order.indexOf(this.courseId) + 1) % order.length];
+  private get nextCourse(): CourseId | undefined {
+    return courseOrder[courseOrder.indexOf(this.courseId) + 1];
+  }
+  get isFinal() {
+    return !this.nextCourse;
   }
   bind(restart: () => void) {
     const menu = document.querySelector<HTMLDetailsElement>("#spielmenue")!;
@@ -91,26 +93,31 @@ export class Bahnwahl {
       this.show();
       restart();
     };
-    const next = () => select(this.round.advance() ?? this.other);
+    const toMenu = () => {
+      this.round.start(false);
+      menu.open = false;
+      restart();
+      this.route(null);
+      return this.courseId;
+    };
+    const next = () => {
+      const target = this.round.advance() ?? this.nextCourse;
+      if (target) select(target);
+      else {
+        const last = toMenu();
+        this.club.open(true, last);
+      }
+    };
     const stay = (e: Event) => e.preventDefault();
     const listeners = new AbortController();
     const options = { signal: listeners.signal };
     onLanguage(() => this.describeStars(), options.signal);
     this.resultDialog.addEventListener("cancel", stay, options);
     this.next.addEventListener("click", next, options);
-    const unbind = this.club.bind(
-      (id, round) => {
-        this.round.start(!!round);
-        select(id);
-      },
-      () => {
-        this.round.start(false);
-        menu.open = false;
-        restart();
-        this.route(null);
-        return this.courseId;
-      },
-    );
+    const unbind = this.club.bind((id, round) => {
+      this.round.start(!!round);
+      select(id);
+    }, toMenu);
     if (!routeId()) this.club.open();
     return () => {
       listeners.abort();
@@ -151,7 +158,21 @@ export class Bahnwahl {
     }
     this.describeStars();
     const completed = this.round.record(this.courseId, strokes, target);
-    if (completed) {
+    const finale = !completed && !this.nextCourse;
+    this.resultDialog.dataset.finale = String(finale);
+    const finaleBanner = document.getElementById("finale-banner")!;
+    finaleBanner.hidden = !finale;
+    if (finale) {
+      const { earned, max } = campaignStars(this.record);
+      setText(document.querySelector("#ergebnistitel")!, "Alle Bahnen geschafft!");
+      setText(finaleBanner.querySelector(".finale-spruch")!, () =>
+        fmt("Du hast alle {n} Bahnen gemeistert!", "You cleared all {n} courses!", { n: courseOrder.length }),
+      );
+      setText(finaleBanner.querySelector(".finale-sterne")!, () =>
+        fmt("Gesamtwertung · ★ {earned} / {max}", "Campaign total · ★ {earned} / {max}", { earned, max }),
+      );
+      setText(this.next, "Zurück zu den Welten");
+    } else if (completed) {
       setText(document.querySelector("#ergebnistitel")!, "Clubrunde geschafft!");
       setText(this.next, "Neue Clubrunde");
     }
@@ -178,8 +199,12 @@ export class Bahnwahl {
     setText(document.querySelector("#bahn")!, this.course.name);
     const description = worlds.flatMap((w) => w.bahnen).find((b) => b.id === this.courseId);
     setText(document.querySelector("#anleitung")!, description?.linie ?? this.course.job);
-    setText(this.next, () =>
-      fmt("Nächste Bahn · {name}", "Next course · {name}", { name: tr(courses[this.other].name) }),
+    const following = this.nextCourse;
+    setText(
+      this.next,
+      following
+        ? () => fmt("Nächste Bahn · {name}", "Next course · {name}", { name: tr(courses[following].name) })
+        : "Zurück zu den Welten",
     );
     this.record.select(this.courseId);
   }

@@ -1,16 +1,23 @@
 import courses from "./bahnen.json" with { type: "json" };
 import { expect, test } from "./deutscher-spieltest";
+import { selectWorld, unlockAll } from "./spieltest";
+
 test.use({ viewport: { width: 360, height: 640 }, hasTouch: true });
-test("Vier Weltkarten führen durch zwanzig Bahnen und starten den Verladeplatz", async ({ page }, info) => {
+test("Vier Weltkarten führen per Pfeile durch zwanzig Bahnen und starten den Verladeplatz", async ({
+  page,
+}, info) => {
+  await unlockAll(page);
   await page.goto("/examples/restwert/");
   await page.getByRole("button", { name: "Welten", exact: true }).tap();
   const atlas = page.getByRole("dialog", { name: "Weltkarten" });
-  const selector = atlas.getByRole("combobox");
+  await expect(atlas.getByRole("combobox")).toHaveCount(0);
   const stops = atlas.getByRole("group").getByRole("button");
   const names = new Set<string>(),
     maps = new Set<string>();
-  for (const world of ["Wüste", "Dschungel", "Eis", "Stadt"]) {
-    await selector.selectOption({ label: world });
+  const worldNames = ["Wüste", "Dschungel", "Eis", "Stadt"];
+  for (let i = 0; i < worldNames.length; i++) {
+    const world = worldNames[i];
+    await expect(atlas.locator(".welt-titel")).toHaveText(world);
     await expect(stops).toHaveCount(5);
     await expect
       .poll(() => atlas.locator("img").evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
@@ -25,10 +32,11 @@ test("Vier Weltkarten führen durch zwanzig Bahnen und starten den Verladeplatz"
       else await expect(atlas.getByRole("button", { name: "Bahn in Planung" })).toBeDisabled();
     }
     await page.screenshot({ path: info.outputPath(world + ".png") });
+    if (i < worldNames.length - 1) await atlas.locator(".welt-rechts").tap();
   }
   expect(names.size).toBe(20);
   expect(maps.size).toBe(4);
-  await selector.selectOption({ label: "Wüste" });
+  await selectWorld(atlas, "Wüste");
   await atlas.getByRole("button", { name: "Verladeplatz", exact: true }).tap();
   await atlas.getByRole("button", { name: "Bahn spielen" }).tap();
   await expect(page.locator("#bahn")).toHaveText("Verladeplatz");
@@ -36,13 +44,13 @@ test("Vier Weltkarten führen durch zwanzig Bahnen und starten den Verladeplatz"
 });
 
 test("Der Weltwechsel übernimmt die Auswahl, auch über Escape und das Hauptmenü", async ({ page }) => {
+  await unlockAll(page);
   await page.goto("/examples/restwert/");
   const board = page.locator("#clubhaus");
   const atlas = page.locator("#weltatlas");
-  const selector = atlas.getByRole("combobox");
   const worlds = board.locator("#atlas-oeffnen");
   await worlds.tap();
-  await selector.selectOption({ label: "Eis" });
+  await selectWorld(atlas, "Eis");
   await expect(atlas.locator("h3")).toHaveText("Räumhof");
   await atlas.getByRole("button", { name: "Schollenpost" }).tap();
   await atlas.getByRole("button", { name: "Zurück zur Bahntafel" }).tap();
@@ -56,7 +64,7 @@ test("Der Weltwechsel übernimmt die Auswahl, auch über Escape und das Hauptmen
   await page.locator("#spielmenue summary").tap();
   await page.locator("#spielmenue .club-oeffnen").tap();
   await expect(atlas.locator("h3")).toHaveText("Schollenpost");
-  await selector.selectOption({ label: "Stadt" });
+  await selectWorld(atlas, "Stadt");
   await atlas.getByRole("button", { name: "Flachwagen" }).tap();
   await expect(atlas.locator(".atlas-start")).toBeEnabled();
   await atlas.getByRole("button", { name: "Hinterhof" }).tap();
@@ -68,6 +76,7 @@ test("Der Weltwechsel übernimmt die Auswahl, auch über Escape und das Hauptmen
 test("Die Weltkarte füllt das Fenster und der Kopf startet den ersten Kurs der neuen Welt", async ({
   page,
 }) => {
+  await unlockAll(page);
   await page.goto("/examples/restwert/");
   await page.locator("#atlas-oeffnen").tap();
   const atlas = page.locator("#weltatlas");
@@ -85,7 +94,7 @@ test("Die Weltkarte füllt das Fenster und der Kopf startet den ersten Kurs der 
       area.width - 16,
     );
   }
-  await atlas.getByRole("combobox").selectOption({ label: "Dschungel" });
+  await selectWorld(atlas, "Dschungel");
   await atlas.locator(".atlas-kopf").getByRole("button", { name: "Bahn spielen" }).click();
   await expect(page).toHaveURL(/bahn=palmenlager/);
   await expect(page.locator("#bahn")).toHaveText("Palmenlager");

@@ -1,16 +1,14 @@
 import { expect, test, type Page } from "./deutscher-spieltest";
-import { collectErrors, pose } from "./spieltest";
+import { carPointer, collectErrors, pose } from "./spieltest";
 
 const yard = "window.game.scene.getScenes(true)[0]";
 async function drive(page: Page, startX = 260, dy = 33, heading = 1) {
   await page.evaluate(`${yard}.car.setPosition(${startX}, ${yard}.ground.height * 0.6 + ${dy}); void 0`);
   const box = (await page.locator("canvas").boundingBox())!;
-  const x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - (heading * box.width * 60) / 320, y);
-  await page.mouse.up();
+  const point = await carPointer(page, false);
+  await point("start");
+  await point("move", (-heading * box.width * 60) / 320, 0);
+  await point("end");
   await page.waitForFunction(`${yard}.speed === 0`);
 }
 

@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test, type Page } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose, sampleRoad } from "./spieltest";
+import { carPointer, collectErrors, pointerFor, pose, sampleRoad } from "./spieltest";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -49,13 +49,11 @@ for (const [width, height, touch] of [
       const intact = await heap();
       const cleanSand = await sampleRoad(page, start.y, start.x + 30);
       const box = (await page.locator("canvas").boundingBox())!;
-      const scale = box.width / 320,
-        x = box.x + box.width / 2,
-        y = box.y + box.height / 2;
-      const point = await pointerFor(page, touch, x, y);
+      const scale = box.width / 320;
+      const point = await carPointer(page, touch);
       const launch = async (dx: number, dy: number) => {
         await point("start");
-        await point("move", x - dx * scale, y - dy * scale);
+        await point("move", -dx * scale, -dy * scale);
         await point("end");
         await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
       };

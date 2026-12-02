@@ -1,4 +1,5 @@
 import { expect, test } from "./deutscher-spieltest";
+import { selectWorld } from "./spieltest";
 
 test.use({ hasTouch: true });
 test("Alle sichtbaren Halte lassen sich auch am Rand ihres Kreises einzeln antippen", async ({ page }) => {
@@ -14,7 +15,7 @@ test("Alle sichtbaren Halte lassen sich auch am Rand ihres Kreises einzeln antip
   ]) {
     await page.setViewportSize({ width, height });
     for (const world of ["Wüste", "Dschungel", "Eis", "Stadt"]) {
-      await atlas.getByRole("combobox").selectOption({ label: world });
+      await selectWorld(atlas, world);
       const overlaps = await stops.evaluateAll((buttons) => {
         const pairs: string[] = [];
         for (const [i, first] of buttons.entries()) {

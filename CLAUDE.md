@@ -1,6 +1,6 @@
 # Carambolide
 
-The pull gesture may start anywhere on the sand. The nose and strength arrow follow the aim while dragging. On release the car rolls along its longitudinal axis until it stops. Mouse and touch share the same pointer events, and cancelling a gesture restores the previous heading.
+By default, pulling starts on or generously around the car (with a subtle grab ring when resting, off under reduced motion), while dragging anywhere else on the map pans with one finger or primary mouse drag. An opt-in toggle in the game menu (`Überall ziehen` / `Pull anywhere`, persisted in `localStorage`) restores dragging anywhere on the court to flick. The nose and strength arrow follow the aim while dragging. On release the car rolls along its longitudinal axis until it stops. Mouse and touch share the same pointer events, and cancelling a gesture restores the previous heading.
 
 Loose scrap reacts to each new pass individually. A central hit carries the piece forward, a glancing hit pushes it aside, and both leave the car’s trajectory intact.
 
@@ -41,3 +41,5 @@ All five city courses are playable, set in a nighttime metropolis with multi-sto
 While aiming, draw an inked chalk sightline with a single-bounce bank-shot preview stub when aimed into a reflective steel bank, and stamp twin rubber burnout marks on high-power launches (`>= 68%`). Impact feedback uses pooled inked comic bursts, sparks, subtle directional camera kick (disabled under reduced motion) and procedural Web Audio accents alongside the recorded yard sounds.
 
 Active three-course club rounds persist in browser session storage across reloads when the URL matches, and clear when returning to single-course play.
+
+The world atlas switches worlds via directional signpost arrows (showing adjacent world names), world indicator dots, horizontal touch swipe (`touch-action: pan-y` on the vertical map viewport) and Left/Right keyboard arrows instead of a dropdown. Courses unlock progressively across the 20-course sequence once the previous course is completed (at least 1 star), while direct `?bahn=<id>` links remain playable. Completing the final course (`hochbahn`) shows a Grand Finale celebration with campaign star totals and routes cleanly back to the world atlas instead of looping back to the first course.

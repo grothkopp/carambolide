@@ -1,6 +1,6 @@
 import { zurQuerlinie } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose } from "./spieltest";
+import { carPointer, collectErrors, pose } from "./spieltest";
 
 for (const [width, height] of [
   [320, 568],
@@ -18,12 +18,10 @@ for (const [width, height] of [
       const position = () => canvas.evaluate((el) => getComputedStyle(el).objectPosition);
       const initialView = await position();
       if (height > width) await expect(page.locator("#parkzeiger")).toBeVisible();
-      const x = box.x + box.width / 2,
-        y = box.y + box.height / 2;
-      const point = await pointerFor(page, true, x, y);
+      const point = await carPointer(page, true);
       const pull = async (direction: number) => {
         await point("start");
-        await point("move", x - direction * box.width * 0.3, y);
+        await point("move", -direction * box.width * 0.3, 0);
       };
       const setup = await zurQuerlinie(page, true);
       await pull(-1);
@@ -39,7 +37,7 @@ for (const [width, height] of [
       })()`);
       expect(tip).toBeGreaterThan(0);
       expect(tip).toBeLessThan(1);
-      await point("move", x - box.width * 0.2, y);
+      await point("move", -box.width * 0.2, 0);
       await point("end");
       await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
       expect((await pose(page)).x).toBeGreaterThan(100);
@@ -62,11 +60,9 @@ test.describe("Orientierungswechsel mit einem Finger", () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await expect.poll(async () => (await pose(page)).y).toBe(initial.y);
     const box = (await page.locator("canvas").boundingBox())!;
-    const x = box.x + box.width / 2,
-      y = box.y + box.height / 2;
-    const point = await pointerFor(page, true, x, y);
+    const point = await carPointer(page, true);
     await point("start");
-    await point("move", x - box.width * 0.11, y);
+    await point("move", -box.width * 0.11, 0);
     await point("end");
     await page.setViewportSize({ width: 568, height: 320 });
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");

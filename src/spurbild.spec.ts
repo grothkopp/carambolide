@@ -1,7 +1,7 @@
 import { imZielhof } from "./hofprobe";
 import { APRON, WIDTH } from "./bildraum";
 import { expect, test, type Page } from "@playwright/test";
-import { pointerFor, pose } from "./spieltest";
+import { carPointer, pose } from "./spieltest";
 
 // Compare the same rendered patch of ground as the camera travels past it.
 function roadPatch(page: Page, y: number) {
@@ -34,13 +34,11 @@ for (const [route, offset, rise] of [
     await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
     const box = (await page.locator("canvas").boundingBox())!;
     const scale = box.width / 320;
-    const x = box.x + box.width / 2,
-      y = box.y + box.height / 2;
-    const point = await pointerFor(page, false, x, y);
+    const point = await carPointer(page, false);
     const stopped = "window.game.scene.getScenes(true)[0].speed === 0";
     if (offset > 0) {
       await point("start");
-      await point("move", x, y + offset * scale);
+      await point("move", 0, offset * scale);
       await point("end");
       await page.waitForFunction(stopped);
     }
@@ -59,7 +57,7 @@ for (const [route, offset, rise] of [
       scene.events.on("postupdate", freeze);
     });
     await point("start");
-    await point("move", x - 96 * scale, y + rise * scale);
+    await point("move", -96 * scale, rise * scale);
     await point("end");
     await page.waitForFunction(() => window.game.scene.getScenes(false)[0].scene.isPaused());
     const rolling = await patch();

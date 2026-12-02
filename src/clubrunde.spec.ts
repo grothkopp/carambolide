@@ -1,16 +1,14 @@
 import { spieleAnfahrt } from "./hofprobe";
 import { expect, test, type Page } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
+import { carPointer, collectErrors, pose, pullForRange } from "./spieltest";
 
 async function driver(page: Page, touch: boolean) {
   const box = (await page.locator("canvas").boundingBox())!;
-  const x = box.x + box.width * 0.6,
-    y = box.y + box.height * 0.55;
-  const point = await pointerFor(page, touch, x, y);
+  const point = await carPointer(page, touch);
   async function flick(dx: number, dy: number, distance = Math.hypot(dx, dy)) {
     const scale = (pullForRange(distance) * box.width) / 320 / Math.hypot(dx, dy);
     await point("start");
-    await point("move", x - scale * dx, y - scale * dy);
+    await point("move", -scale * dx, -scale * dy);
     await point("end");
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");
   }

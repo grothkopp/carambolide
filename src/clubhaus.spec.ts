@@ -1,9 +1,10 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { pointerFor, pose, pullForRange } from "./spieltest";
+import { carScreen, pointerFor, pose, pullForRange, unlockFor } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, context }) => {
+  await unlockFor(page, "prallhof");
   await page.goto("/examples/restwert/");
   const board = page.getByRole("dialog", { name: "Carambolide" });
   await expect(board).toBeVisible();
@@ -13,14 +14,13 @@ test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, contex
   await prall.click();
   await play.click();
   const box = (await page.locator("canvas").boundingBox())!;
-  const x = box.x + box.width / 2,
-    y = box.y + box.height / 2,
-    scale = box.width / 320;
-  const point = await pointerFor(page, true, x, y);
+  const scale = box.width / 320;
   async function flick(dx: number, dy: number, distance = Math.hypot(dx, dy)) {
+    const origin = await carScreen(page);
+    const point = await pointerFor(page, true, origin.x, origin.y);
     const pull = (pullForRange(distance) * scale) / Math.hypot(dx, dy);
     await point("start");
-    await point("move", x - dx * pull, y - dy * pull);
+    await point("move", origin.x - dx * pull, origin.y - dy * pull);
     await point("end");
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");
   }
@@ -44,8 +44,8 @@ test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, contex
   const saved = fresh.locator("#bahninfo");
   await expect(saved.locator('[data-earned="true"]')).toHaveCount(3);
   await expect(saved).toContainText("Bestmarke 1");
-  await fresh.getByRole("button", { name: "Übungshof, 0 von 3 Sternen" }).click();
-  await expect(saved.locator('[data-earned="true"]')).toHaveCount(0);
+  await fresh.getByRole("button", { name: "Übungshof, 1 von 3 Sternen" }).click();
+  await expect(saved.locator('[data-earned="true"]')).toHaveCount(1);
 });
 
 test("Die lange Bahn lässt Bestmarken und Sterne des alten Hofs im Speicher", async ({ page }) => {
@@ -95,6 +95,7 @@ test("Das Comic-Ladebild bleibt bis zum Eintreffen der Spielmodelle sichtbar", a
 });
 
 test("Die Hochformatkarte hält beide Halte und den Abschlag auf dem Bildschirm", async ({ page }) => {
+  await unlockFor(page, "prallhof");
   await page.goto("/examples/restwert/");
   const board = page.getByRole("dialog");
   const map = board.locator(".landschaft");

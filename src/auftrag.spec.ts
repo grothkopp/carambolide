@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
+import { carPointer, collectErrors, pose, pullForRange } from "./spieltest";
 
 for (const [width, height, touch] of [
   [320, 568, true],
@@ -15,10 +15,8 @@ for (const [width, height, touch] of [
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
       const start = await pose(page);
       const box = (await page.locator("canvas").boundingBox())!;
-      const scale = box.width / 320,
-        x = box.x + box.width / 2,
-        y = box.y + box.height / 2;
-      const point = await pointerFor(page, touch, x, y);
+      const scale = box.width / 320;
+      const point = await carPointer(page, touch);
       const job = page.locator("#auftrag");
       const result = page.getByRole("status");
       const replay = page.getByRole("button", { name: "Noch eine Runde" });
@@ -29,7 +27,7 @@ for (const [width, height, touch] of [
           range = Math.hypot(dx, dy);
         const pull = pullForRange(range);
         await point("start");
-        await point("move", x - (scale * dx * pull) / range, y - (scale * dy * pull) / range);
+        await point("move", (-scale * dx * pull) / range, (-scale * dy * pull) / range);
         await point("end");
         await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
       }

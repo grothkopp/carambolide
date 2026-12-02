@@ -1,6 +1,6 @@
 import { spieleAnfahrt } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { pointerFor, pose } from "./spieltest";
+import { carPointer, pointerFor, pose } from "./spieltest";
 
 test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
 
@@ -22,16 +22,17 @@ test("Spielmenü startet während der Fahrt und der Abholung neu", async ({ page
   await expect(menu).toBeFocused();
 
   const box = (await page.locator("canvas").boundingBox())!;
-  const x = box.x + box.width / 2,
-    y = box.y + box.height * 0.75;
-  const point = await pointerFor(page, true, x, y);
+  const point = await carPointer(page, true);
   async function flick(dx: number, dy: number) {
     await point("start");
-    await point("move", x - (dx * box.width) / 320, y - (dy * box.width) / 320);
+    await point("move", -(dx * box.width) / 320, -(dy * box.width) / 320);
     await point("end");
   }
   await menu.tap();
-  await flick(18, 0);
+  const dismiss = await pointerFor(page, true, box.x + 40, box.y + box.height * 0.85);
+  await dismiss("start");
+  await dismiss("move", box.x + 22, box.y + box.height * 0.85);
+  await dismiss("end");
   await expect(reset).toBeHidden();
   await expect(page.locator("#strokes")).toHaveText("0");
   await flick(65, 0);

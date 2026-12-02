@@ -1,6 +1,6 @@
 import { zurQuerlinie } from "./hofprobe";
 import { expect, test, type Page } from "@playwright/test";
-import { pointerFor, pose } from "./spieltest";
+import { carPointer, pointerFor, pose } from "./spieltest";
 
 const frame = (page: Page) =>
   page.evaluate(`(() => {
@@ -30,10 +30,11 @@ for (const [width, height] of [
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
       const pull = Math.min((width * 90) / 320, height * 0.46);
       const setup = await zurQuerlinie(page, true);
-      let point = await pointerFor(page, true, width / 2, height / 2);
-      await point("start");
-      await point("move", width / 2 + pull + 2, height / 2);
-      await point("end");
+      const pullStart = await carPointer(page, true);
+      await pullStart("start");
+      await pullStart("move", pull + 2, 0);
+      await pullStart("end");
+      let point;
       for (const direction of [1, -1]) {
         await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
         expect((await pose(page)).x).toBeCloseTo(direction === 1 ? 14 : 306, 0);
@@ -57,9 +58,9 @@ test("Ein kräftiger Schnipper hält die Übersicht bis zum Ausrollen", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/examples/restwert/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
-  const point = await pointerFor(page, false, 220, 430);
+  const point = await carPointer(page, false);
   await point("start");
-  await point("move", 153, 430);
+  await point("move", -67, 0);
   await page.waitForTimeout(600);
   const aim = await frame(page);
   await point("end");

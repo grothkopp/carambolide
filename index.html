@@ -39,6 +39,9 @@
             >
               Sound on
             </button>
+            <button type="button" id="zugmodus" aria-pressed="false" data-de="Überall ziehen: Aus">
+              Pull anywhere: Off
+            </button>
             <label class="sprachauswahl"
               ><span data-de="Sprache">Language</span
               ><select data-language aria-label="Language" data-de-label="Sprache">
@@ -76,6 +79,54 @@
         <div class="ergebnisbild"><span id="ergebnisbahn"></span></div>
         <div class="ergebnistext">
           <h2 id="ergebnistitel" data-de="Abgeholt!">Picked up!</h2>
+          <section
+            id="finale-banner"
+            aria-label="Campaign complete"
+            data-de-label="Kampagne geschafft"
+            hidden
+          >
+            <div class="finale-pokal" aria-hidden="true">
+              <svg viewBox="0 0 80 80" width="64" height="64">
+                <g class="finale-strahlen">
+                  <polygon
+                    points="40,2 45,20 62,8 53,26 75,24 58,36 78,44 57,47 70,64 51,55 54,75 40,60 26,75 29,55 10,64 23,47 2,44 22,36 5,24 27,26 18,8 35,20"
+                    fill="#ffcf61"
+                    stroke="#292331"
+                    stroke-width="2"
+                  />
+                </g>
+                <path
+                  d="M24 22h32v14c0 10-7 17-16 17s-16-7-16-17z"
+                  fill="#ffdf82"
+                  stroke="#292331"
+                  stroke-width="3"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M24 26h-7c0 8 3 13 9 14M56 26h7c0 8-3 13-9 14"
+                  fill="none"
+                  stroke="#292331"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M36 53h8v7h-8zM28 60h24v6H28z"
+                  fill="#164347"
+                  stroke="#292331"
+                  stroke-width="3"
+                  stroke-linejoin="round"
+                />
+                <polygon
+                  points="40,27 42.6,32.5 48.6,33.2 44.1,37.2 45.3,43 40,40.1 34.7,43 35.9,37.2 31.4,33.2 37.4,32.5"
+                  fill="#292331"
+                />
+              </svg>
+            </div>
+            <div class="finale-text">
+              <strong class="finale-spruch"></strong>
+              <span class="finale-sterne"></span>
+            </div>
+          </section>
           <div id="bericht" role="status">
             <p class="ergebnisstand">
               <strong id="rundenzahl"></strong> <span id="schlag-einheit" data-de="Schnipper.">flicks.</span>
@@ -202,19 +253,32 @@
     <dialog id="weltatlas" aria-labelledby="atlas-titel">
       <header class="atlas-kopf">
         <h2 id="atlas-titel" data-de="Weltkarten">World maps</h2>
-        <select aria-label="Choose a world" data-de-label="Welt wählen"></select>
         <button type="button" class="atlas-start atlas-zurueck" data-de="Bahn spielen">Play course</button>
       </header>
       <div class="atlas-blatt">
-        <div class="kartenfenster">
-          <div
-            class="weltkarte"
-            role="group"
-            aria-label="Courses in this world"
-            data-de-label="Bahnen der Welt"
-          >
-            <img alt="" />
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline /></svg>
+        <div class="kartenbuehne">
+          <nav class="welt-pfeile" aria-label="Switch worlds" data-de-label="Welten wechseln">
+            <button type="button" class="welt-pfeil welt-links">
+              <b aria-hidden="true">‹</b><span></span>
+            </button>
+            <div class="welt-mitte">
+              <span class="welt-titel"></span>
+              <div class="welt-punkte"></div>
+            </div>
+            <button type="button" class="welt-pfeil welt-rechts">
+              <span></span><b aria-hidden="true">›</b>
+            </button>
+          </nav>
+          <div class="kartenfenster">
+            <div
+              class="weltkarte"
+              role="group"
+              aria-label="Courses in this world"
+              data-de-label="Bahnen der Welt"
+            >
+              <img alt="" />
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline /></svg>
+            </div>
           </div>
         </div>
         <section class="weltinfo" aria-live="polite">

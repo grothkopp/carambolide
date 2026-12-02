@@ -1,6 +1,6 @@
 import { expect, test } from "./deutscher-spieltest";
 import { imZielhof } from "./hofprobe";
-import { collectErrors, pointerFor, pose, touchShot } from "./spieltest";
+import { carPointer, collectErrors, pose, touchShot } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 
@@ -73,10 +73,9 @@ test("Ziellinie erscheint beim Zielen, Clubrunde überlebt Neuladen", async ({ p
   await page.reload();
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
   await expect(page.locator("#clubrunde-stand")).toContainText("1/3");
-  const box = (await page.locator("canvas").boundingBox())!;
-  const p = await pointerFor(page, true, box.x + box.width / 2, box.y + box.height / 2);
+  const p = await carPointer(page, true);
   await p("start");
-  await p("move", box.x + box.width / 2 - 45, box.y + box.height / 2);
+  await p("move", -45, 0);
   const sightVisible = await page.evaluate<boolean>(
     "window.game.scene.getScenes(true)[0].children.getByName('ziellinie').visible",
   );

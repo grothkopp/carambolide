@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
+import { carPointer, collectErrors, pose, pullForRange } from "./spieltest";
 
 test.use({ viewport: { width: 568, height: 320 }, hasTouch: true });
 
@@ -24,13 +24,11 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
     return keys;
   });
   const box = (await page.locator("canvas").boundingBox())!;
-  const scale = box.width / 320,
-    x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  const point = await pointerFor(page, true, x, y);
+  const scale = box.width / 320;
+  const point = await carPointer(page, true);
   async function flick(dx: number, dy: number) {
     await point("start");
-    await point("move", x - dx * scale, y - dy * scale);
+    await point("move", -dx * scale, -dy * scale);
     await point("end");
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
   }
@@ -67,13 +65,11 @@ test("Motor dreht bei kräftigem Schnipper höher, wird beim Ausrollen leiser un
   await imZielhof(page);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const box = (await page.locator("canvas").boundingBox())!;
-  const scale = box.width / 320,
-    x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  const point = await pointerFor(page, true, x, y);
+  const scale = box.width / 320;
+  const point = await carPointer(page, true);
   async function launch(dx: number) {
     await point("start");
-    await point("move", x - dx * scale, y);
+    await point("move", -dx * scale, 0);
     await point("end");
   }
   const motor = "window.game.sound.get('motor')";

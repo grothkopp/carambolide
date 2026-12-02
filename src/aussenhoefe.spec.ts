@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pose, touchShot } from "./spieltest";
+import { collectErrors, pose, touchShot, unlockAll } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 const trips = [
@@ -47,6 +47,7 @@ for (const trip of trips) {
     trip.name + " über die Wüstenkarte spielen und zum gespeicherten Halt zurückkehren",
     async ({ page }, info) => {
       const errors = collectErrors(page);
+      await unlockAll(page);
       await page.goto("/examples/restwert/");
       await imZielhof(page);
       await page.getByRole("button", { name: "Welten", exact: true }).tap();
@@ -76,7 +77,7 @@ for (const trip of trips) {
       await expect(page.locator("#rundenzahl")).toHaveText(String(trip.route.length));
       await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).tap();
       await expect(atlas).toBeVisible({ timeout: 2000 });
-      await expect(atlas.locator("select")).toHaveValue("0");
+      await expect(atlas.locator(".welt-titel")).toHaveText("Wüste");
       await expect(atlas.locator("h3")).toHaveText(trip.name);
       await expect(atlas.locator(".atlas-wertung")).toContainText("★ " + trip.stars + " / 3");
       await expect(atlas.locator(".atlas-wertung")).toContainText("Bestmarke " + trip.route.length);

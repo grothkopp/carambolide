@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
+import { carPointer, collectErrors, pose, pullForRange } from "./spieltest";
 
 for (const touch of [false, true])
   test.describe(touch ? "Prallhof mit Finger" : "Prallhof mit Maus", () => {
@@ -14,15 +14,13 @@ for (const touch of [false, true])
       await imZielhof(page);
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.car");
       const box = (await page.locator("canvas").boundingBox())!;
-      const scale = box.width / 320,
-        x = box.x + box.width / 2,
-        y = box.y + box.height / 2;
-      const point = await pointerFor(page, touch, x, y);
+      const scale = box.width / 320;
+      const point = await carPointer(page, touch);
       async function flick(dx: number, dy: number, distance = Math.hypot(dx, dy)) {
         const pull = pullForRange(distance),
           length = Math.hypot(dx, dy);
         await point("start");
-        await point("move", x - (dx / length) * pull * scale, y - (dy / length) * pull * scale);
+        await point("move", -(dx / length) * pull * scale, -(dy / length) * pull * scale);
         await point("end");
         await page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");
       }

@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test, type Page } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose, pullForRange } from "./spieltest";
+import { carPointer, collectErrors, pose, pullForRange } from "./spieltest";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
 async function yard(page: Page) {
@@ -8,7 +8,7 @@ async function yard(page: Page) {
   await imZielhof(page);
   await expect(page.locator("#bahn")).toHaveText("Verladeplatz");
   const start = await pose(page);
-  const point = await pointerFor(page, true, 210, 520);
+  const point = await carPointer(page, true);
   async function aim(x: number, y: number) {
     const car = await pose(page),
       dx = x - car.x,
@@ -16,7 +16,7 @@ async function yard(page: Page) {
       dist = Math.hypot(dx, dy);
     const pull = (pullForRange(dist) * 390) / 320 / dist;
     await point("start");
-    await point("move", 210 - dx * pull, 520 - dy * pull);
+    await point("move", -dx * pull, -dy * pull);
     await point("end");
   }
   const stopped = () => page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");

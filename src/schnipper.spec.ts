@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose, sampleRoad } from "./spieltest";
+import { carPointer, collectErrors, pose, sampleRoad } from "./spieltest";
 
 for (const touch of [false, true]) {
   test(`Schnipper mit ${touch ? "Finger" : "Maus"}: zielen, ausrollen und erneut starten`, async ({
@@ -19,9 +19,7 @@ for (const touch of [false, true]) {
     );
     const box = (await page.locator("canvas").boundingBox())!;
     const scale = box.width / 320;
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    const point = await pointerFor(page, touch, x, y);
+    const point = await carPointer(page, touch);
     const start = await pose(page);
     await point("start");
     await point("end");
@@ -29,13 +27,13 @@ for (const touch of [false, true]) {
     await expect(page.locator("#strokes")).toHaveText("0");
     if (touch) {
       await point("start");
-      await point("move", x - 15 * scale, y);
+      await point("move", -15 * scale, 0);
       await point("cancel");
       expect(await pose(page)).toEqual(start);
       await expect(page.locator("#strokes")).toHaveText("0");
     }
     await point("start");
-    await point("move", x - 22 * scale, y + 22 * scale);
+    await point("move", -22 * scale, 22 * scale);
     const aim = await pose(page);
     expect(aim.aiming).toBe(true);
     expect(aim.angle).toBeCloseTo(-Math.PI / 4, 1);
@@ -50,7 +48,7 @@ for (const touch of [false, true]) {
     await page.waitForTimeout(150);
     expect(await pose(page)).toEqual(stop);
     await point("start");
-    await point("move", x + 22 * scale, y);
+    await point("move", 22 * scale, 0);
     await point("end");
     await expect.poll(async () => (await pose(page)).x).toBeLessThan(stop.x - 3);
     expect(errors).toEqual([]);
@@ -66,15 +64,13 @@ test("Voller Auszug hinterlässt zwei Reifenspuren, die über vier Schnipper ver
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const box = (await page.locator("canvas").boundingBox())!;
   const scale = box.width / 320;
-  const x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  const point = await pointerFor(page, false, x, y);
+  const point = await carPointer(page, false);
   await imZielhof(page);
   const start = await pose(page);
   const sand = await sampleRoad(page, start.y);
   const asphalt = await sampleRoad(page, start.y, 131);
   await point("start");
-  await point("move", x - 96 * scale, y);
+  await point("move", -96 * scale, 0);
   await point("end");
   await expect.poll(async () => (await pose(page)).x).toBeGreaterThan(300);
   const marks = await sampleRoad(page, start.y);
@@ -87,7 +83,7 @@ test("Voller Auszug hinterlässt zwei Reifenspuren, die über vier Schnipper ver
   expect(marks[8]).toBe(sand[8]);
   await page.screenshot({ path: info.outputPath("fahrspuren.png") });
   await point("start");
-  await point("move", x, y + 20 * scale);
+  await point("move", 0, 20 * scale);
   await point("end");
   await expect.poll(async () => (await pose(page)).y).toBeLessThan(start.y - 8);
   const contrast = (pixels: number[]) => pixels.reduce((sum, v, i) => sum + Math.abs(v - sand[i]), 0);
@@ -102,7 +98,7 @@ test("Voller Auszug hinterlässt zwei Reifenspuren, die über vier Schnipper ver
       await point("end");
       expect(await sampleRoad(page, start.y)).toEqual(road);
       await point("start");
-      await point("move", x, y + 12 * scale);
+      await point("move", 0, 12 * scale);
       await point("end");
     } else {
       expect(road).toEqual(sand);
@@ -118,14 +114,12 @@ test("Bande, befestigter Südrand und erneuter Versuch zählen je einen gültige
   await page.goto("/examples/restwert/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const box = (await page.locator("canvas").boundingBox())!;
-  const scale = box.width / 320,
-    x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  const point = await pointerFor(page, false, x, y);
+  const scale = box.width / 320;
+  const point = await carPointer(page, false);
   const score = page.locator("#strokes");
   const launch = async (dx: number, dy: number) => {
     await point("start");
-    await point("move", x - dx * scale, y - dy * scale);
+    await point("move", -dx * scale, -dy * scale);
     await point("end");
   };
   await imZielhof(page);

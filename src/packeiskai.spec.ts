@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test, type Page } from "./deutscher-spieltest";
-import { collectErrors, pose, touchShot } from "./spieltest";
+import { collectErrors, pose, selectWorld, touchShot, unlockAll } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 const trips = [
@@ -13,11 +13,12 @@ const trips = [
 for (const trip of trips) {
   test(trip.name + " vom Packeiskai über das X zur Abholung und zurück", async ({ page }, info) => {
     const errors = collectErrors(page);
+    await unlockAll(page);
     await page.goto("/examples/restwert/");
     await imZielhof(page);
     await page.getByRole("button", { name: "Welten", exact: true }).tap();
     const atlas = page.locator("#weltatlas");
-    await atlas.getByRole("combobox").selectOption({ label: "Eis" });
+    await selectWorld(atlas, "Eis");
     await atlas.getByRole("button", { name: trip.name, exact: true }).tap();
     await expect(atlas.locator(".atlas-start")).toBeEnabled({ timeout: 2000 });
     await atlas.locator(".atlas-start").tap();

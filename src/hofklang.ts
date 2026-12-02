@@ -55,7 +55,7 @@ export class YardAudio {
     if (!this.muted && this.scene.cache.audio.exists(key)) this.scene.sound.play(key, { volume });
   }
 
-  fx(kind: "target" | "jump" | "splash" | "pit" | "chain" | "pickup" | "horn") {
+  fx(kind: "target" | "jump" | "splash" | "pit" | "chain" | "pickup" | "horn" | "finale") {
     if (this.muted) return;
     const ctx = (this.scene.sound as { context?: AudioContext }).context;
     if (!ctx || ctx.state !== "running") return;
@@ -90,6 +90,9 @@ export class YardAudio {
     else if (kind === "chain") {
       tone("sawtooth", [125, 68], [0, 0.28], 0.09);
       tone("triangle", [260, 160], [0.06, 0.2], 0.08);
+    } else if (kind === "finale") {
+      const notes = [523, 659, 784, 1046];
+      notes.forEach((f, i) => tone("triangle", [f, f * 1.01], [i * 0.11, i === 3 ? 0.42 : 0.14], 0.1));
     } else if (kind === "pickup") {
       for (const d of [0, 0.16]) {
         tone("sawtooth", [370, 366], [d, 0.11], 0.05);

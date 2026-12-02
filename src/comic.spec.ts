@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pointerFor, pose } from "./spieltest";
+import { carPointer, collectErrors, pose } from "./spieltest";
 
 test("Der Wüstencomic dreht das gerenderte Wagenmodell beim Zielen und stellt es beim Abbruch zurück", async ({
   page,
@@ -26,11 +26,9 @@ test("Der Wüstencomic dreht das gerenderte Wagenmodell beim Zielen und stellt e
   })()`);
   const start = await layer();
   const box = (await canvas.boundingBox())!;
-  const x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  const point = await pointerFor(page, false, x, y);
+  const point = await carPointer(page, false);
   await point("start");
-  await point("move", x, y + box.width / 8);
+  await point("move", 0, box.width / 8);
   await expect.poll(async () => (await layer()) !== start).toBe(true);
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await expect.poll(async () => (await layer()) === start).toBe(true);
@@ -48,12 +46,10 @@ test("Ohne WebGL bleibt die Bahn per Canvas spielbar", async ({ page }) => {
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-renderer", "canvas");
   const box = (await canvas.boundingBox())!;
-  const x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
-  const point = await pointerFor(page, false, x, y);
+  const point = await carPointer(page, false);
   await point("start");
   const start = await pose(page);
-  await point("move", x - box.width * 0.1, y);
+  await point("move", -box.width * 0.1, 0);
   await point("end");
   await expect(page.locator("#strokes")).toHaveText("1");
   await expect.poll(async () => (await pose(page)).x).toBeGreaterThan(start.x + 12);
@@ -91,13 +87,11 @@ test("Das Buswrack stoppt den Wagen und lässt ihn wieder wegfahren", async ({ p
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-renderer", "comic-webgl");
   const box = (await canvas.boundingBox())!;
-  const x = box.x + box.width / 2,
-    y = box.y + box.height / 2,
-    scale = box.width / 320;
-  const point = await pointerFor(page, false, x, y);
+  const scale = box.width / 320;
+  const point = await carPointer(page, false);
   const roll = async (dx: number, dy: number) => {
     await point("start");
-    await point("move", x - dx * scale, y - dy * scale);
+    await point("move", -dx * scale, -dy * scale);
     await point("end");
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
     return pose(page);

@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { pointerFor, pose } from "./spieltest";
+import { carPointer, pose } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 for (const [id, species] of [
@@ -23,9 +23,9 @@ for (const [id, species] of [
         .toBe(row);
       const start = await pose(page);
       const x = await page.evaluate<number>(animal + ".x");
-      const touch = await pointerFor(page, true, 180, 400);
+      const touch = await carPointer(page, true);
       await touch("start");
-      await touch("move", 180 - ((3 + 87 * Math.sqrt(30 / 360)) * 375) / 320, 400);
+      await touch("move", -((3 + 87 * Math.sqrt(30 / 360)) * 375) / 320, 0);
       await touch("end");
       await expect.poll(() => page.evaluate<number>(animal + ".x")).toBeGreaterThan(x + 25);
       await page.waitForFunction(scene + ".speed===0");
@@ -50,9 +50,9 @@ test("Ohne WebGL hüpft der Schneehase im Canvas vor der Motorhaube weg", async 
   const hare = "window.game.scene.getScenes(true)[0].children.getByName('wildtier')";
   await expect.poll(() => page.evaluate(hare + ".alpha")).toBe(1);
   const x = await page.evaluate<number>(hare + ".x");
-  const touch = await pointerFor(page, true, 180, 400);
+  const touch = await carPointer(page, true);
   await touch("start");
-  await touch("move", 145, 400);
+  await touch("move", -35, 0);
   await touch("end");
   await expect.poll(() => page.evaluate<number>(hare + ".x")).toBeGreaterThan(x + 25);
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "./deutscher-spieltest";
 import { spieleAnfahrt } from "./hofprobe";
-import { collectErrors, pointerFor, pose, pullForRange, touchShot } from "./spieltest";
+import { carPointer, collectErrors, pose, pullForRange, touchShot } from "./spieltest";
 import { anlauf } from "./anfahrten";
 import courses from "./bahnen.json" with { type: "json" };
 
@@ -120,7 +120,7 @@ for (const [id, finish] of Object.entries(finishes)) {
       }
       if (id === "flachwagen" && x > 140) {
         await page.waitForFunction(
-          "((s) => !s.city.boxcarAt(s.ground.height * 0.6) && Math.min(Math.abs(s.city.flatYs[0] - s.ground.height * 0.6), Math.abs(s.city.flatYs[1] - s.ground.height * 0.6)) < 14)(window.game.scene.getScenes(true)[0])",
+          "((s) => !s.city.boxcarAt(s.ground.height * 0.6) && s.city.flatYs.some((y) => Math.abs(y - s.ground.height * 0.6) < 14))(window.game.scene.getScenes(true)[0])",
         );
       }
       await flick(x, baseline + y);
@@ -147,9 +147,9 @@ for (const offset of [-1, 1]) {
       const banks = await countBanks(page);
       const pull = ((pullForRange(497.8) + offset * 0.02 * 87) * 375) / 320;
       const theta = Math.atan2(bend.y - tee.y, bend.x - tee.x) + (offset * 2 * Math.PI) / 180;
-      const p = await pointerFor(page, true, 185, 334);
+      const p = await carPointer(page, true);
       await p("start");
-      await p("move", 185 - pull * Math.cos(theta), 334 - pull * Math.sin(theta));
+      await p("move", -pull * Math.cos(theta), -pull * Math.sin(theta));
       await p("end");
       await page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");
       const end = await pose(page);

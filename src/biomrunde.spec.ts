@@ -1,7 +1,7 @@
 import { imZielhof } from "./hofprobe";
 import courses from "./bahnen.json" with { type: "json" };
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, touchShot, pose } from "./spieltest";
+import { collectErrors, pose, selectWorld, touchShot, unlockFor } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 const trips = [
@@ -13,11 +13,12 @@ const trips = [
 for (const trip of trips) {
   test(trip.name + " vom Weltatlas über das X zur Abholung und zurück", async ({ page }, info) => {
     const errors = collectErrors(page);
+    await unlockFor(page, trip.id);
     await page.goto("/examples/restwert/");
     await imZielhof(page);
     await page.getByRole("button", { name: "Welten", exact: true }).tap();
     const atlas = page.locator("#weltatlas");
-    await atlas.getByRole("combobox").selectOption({ label: trip.world });
+    await selectWorld(atlas, trip.world);
     await atlas.getByRole("button", { name: "Bahn spielen" }).tap({ timeout: 2500 });
     await expect(page).toHaveURL(new RegExp("bahn=" + trip.id));
     await expect(page.locator("#bahn")).toHaveText(trip.name);
@@ -33,7 +34,7 @@ for (const trip of trips) {
     await expect(atlas.locator("h3")).toHaveText(trip.name);
     await expect(atlas.locator(".atlas-wertung")).toContainText("Bestmarke 2");
     await atlas.getByRole("button", { name: "Zurück zur Bahntafel" }).tap();
-    await expect(page.locator(".gesamt")).toContainText(`3 / ${Object.keys(courses).length * 3}`);
+    await expect(page.locator(".gesamt")).toContainText(`4 / ${Object.keys(courses).length * 3}`);
     expect(errors).toEqual([]);
   });
 }

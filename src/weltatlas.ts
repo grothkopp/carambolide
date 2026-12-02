@@ -4,23 +4,36 @@ import desert from "./assets/clubkarte-hoch.webp";
 import jungle from "./assets/karte-dschungel.webp";
 import ice from "./assets/karte-eis.webp";
 import city from "./assets/karte-stadt.webp";
-import { earnedStars, type ClubScores, type CourseId } from "./bestmarke";
+import { earnedStars, isUnlocked, unlockRequirement, type ClubScores, type CourseId } from "./bestmarke";
 import { fmt, onLanguage, tr } from "./sprache";
 
 const maps = [desert, jungle, ice, city];
 type World = (typeof worlds)[number];
 const playable = (id: string): id is CourseId => Object.hasOwn(courses, id);
 
-function mapStops(map: HTMLElement, choose: (i: number) => void, signal: AbortSignal) {
-  return worlds[0].bahnen.map((_, i) => {
-    const stop = document.createElement("button");
-    stop.type = "button";
-    stop.textContent = String(i + 1);
-    stop.addEventListener("click", () => choose(i), { signal });
-    map.append(stop);
-    return stop;
+function makeButtons(
+  parent: HTMLElement,
+  count: number,
+  choose: (i: number) => void,
+  signal: AbortSignal,
+  className = "",
+) {
+  return Array.from({ length: count }, (_, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    if (className) btn.className = className;
+    else btn.textContent = String(i + 1);
+    btn.addEventListener("click", () => choose(i), { signal });
+    parent.append(btn);
+    return btn;
   });
 }
+
+function lockHint(id: CourseId) {
+  const req = unlockRequirement(id);
+  return req ? fmt("Erst {name} abschließen", "Complete {name} first", { name: tr(courses[req].name) }) : "";
+}
+
 function placeStops(stops: HTMLButtonElement[], world: World, selected: number, scores: ClubScores) {
   world.bahnen.forEach((b, i) => {
     const stop = stops[i];
@@ -28,18 +41,37 @@ function placeStops(stops: HTMLButtonElement[], world: World, selected: number, 
     stop.style.top = b.y + "%";
     stop.setAttribute("aria-label", tr(b.name));
     stop.setAttribute("aria-pressed", String(i === selected));
-    stop.classList.toggle("geplant", !playable(b.id));
-    if (playable(b.id)) {
-      stop.removeAttribute("aria-description");
-      const stars = earnedStars(scores.score(b.id), courses[b.id].par);
-      stop.dataset.stars = stars > 0 ? "★".repeat(stars) : "";
-    } else {
+    if (!playable(b.id)) {
+      stop.classList.add("geplant");
+      stop.classList.remove("gesperrt");
       stop.setAttribute("aria-description", tr("Bahn in Planung"));
       stop.dataset.stars = "";
+      return;
+    }
+    const id = b.id;
+    const unlocked = isUnlocked(scores, id);
+    stop.classList.remove("geplant");
+    stop.classList.toggle("gesperrt", !unlocked);
+    if (!unlocked) {
+      stop.setAttribute("aria-description", lockHint(id));
+      stop.dataset.stars = "";
+    } else {
+      stop.removeAttribute("aria-description");
+      const stars = earnedStars(scores.score(id), courses[id].par);
+      stop.dataset.stars = stars > 0 ? "★".repeat(stars) : "";
     }
   });
 }
+
 function standing(scores: ClubScores, id: CourseId) {
+  if (!isUnlocked(scores, id)) {
+    const req = unlockRequirement(id);
+    return req
+      ? fmt("Gesperrt · Erst {name} abschließen", "Locked · Complete {name} first", {
+          name: tr(courses[req].name),
+        })
+      : "";
+  }
   const score = scores.score(id),
     par = courses[id].par;
   const best = Number.isFinite(score.best) ? fmt(" · Bestmarke {n}", " · Best {n}", { n: score.best }) : "";
@@ -49,6 +81,28 @@ function standing(scores: ClubScores, id: CourseId) {
       par,
     }) + best
   );
+}
+
+function paintWorldNav(dialog: HTMLDialogElement, dots: HTMLButtonElement[], index: number) {
+  const prevBtn = dialog.querySelector<HTMLButtonElement>(".welt-links")!;
+  const nextBtn = dialog.querySelector<HTMLButtonElement>(".welt-rechts")!;
+  const prevWorld = worlds[index - 1],
+    nextWorld = worlds[index + 1];
+  prevBtn.hidden = !prevWorld;
+  nextBtn.hidden = !nextWorld;
+  if (prevWorld) {
+    prevBtn.querySelector("span")!.textContent = tr(prevWorld.name);
+    prevBtn.setAttribute("aria-label", `${tr("Vorherige Welt")}: ${tr(prevWorld.name)}`);
+  }
+  if (nextWorld) {
+    nextBtn.querySelector("span")!.textContent = tr(nextWorld.name);
+    nextBtn.setAttribute("aria-label", `${tr("Nächste Welt")}: ${tr(nextWorld.name)}`);
+  }
+  dialog.querySelector(".welt-titel")!.textContent = tr(worlds[index].name);
+  dots.forEach((dot, i) => {
+    dot.setAttribute("aria-pressed", String(i === index));
+    dot.setAttribute("aria-label", tr(worlds[i].name));
+  });
 }
 
 function paintMap(dialog: HTMLDialogElement, world: World, selected: number, scores: ClubScores) {
@@ -70,90 +124,126 @@ function paintMap(dialog: HTMLDialogElement, world: World, selected: number, sco
   dialog.querySelector(".weltort")!.textContent =
     `${tr(world.ort)} · ★ ${worldStars} / ${world.bahnen.length * 3}`;
   const start = dialog.querySelector<HTMLButtonElement>(".atlas-start")!;
-  start.disabled = !playable(course.id);
-  start.textContent = tr(start.disabled ? "Bahn in Planung" : "Bahn spielen");
-  dialog.querySelector(".atlas-wertung")!.textContent = playable(course.id)
-    ? standing(scores, course.id)
-    : "";
+  const id = playable(course.id) ? course.id : undefined;
+  const unlocked = Boolean(id && isUnlocked(scores, id));
+  start.disabled = !unlocked;
+  start.textContent = !id ? tr("Bahn in Planung") : !unlocked ? lockHint(id) : tr("Bahn spielen");
+  dialog.querySelector(".atlas-wertung")!.textContent = id ? standing(scores, id) : "";
+}
+
+function bindNavigation(dialog: HTMLDialogElement, step: (delta: -1 | 1) => void, signal: AbortSignal) {
+  const area = dialog.querySelector<HTMLElement>(".kartenfenster")!;
+  let startX = 0,
+    startY = 0,
+    tracking = false;
+  dialog.querySelector(".welt-links")!.addEventListener("click", () => step(-1), { signal });
+  dialog.querySelector(".welt-rechts")!.addEventListener("click", () => step(1), { signal });
+  dialog.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "ArrowRight") step(1);
+    },
+    { signal },
+  );
+  area.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.pointerType !== "touch" || !e.isPrimary) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      tracking = true;
+    },
+    { signal },
+  );
+  area.addEventListener(
+    "pointerup",
+    (e) => {
+      if (!tracking || e.pointerType !== "touch") return;
+      tracking = false;
+      const dx = e.clientX - startX,
+        dy = e.clientY - startY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
+    },
+    { signal },
+  );
+  area.addEventListener("pointercancel", () => (tracking = false), { signal });
 }
 
 function bindExit(
   dialog: HTMLDialogElement,
   selection: () => string,
+  scores: ClubScores,
   play: (id: CourseId) => void,
   signal: AbortSignal,
 ) {
-  const options = { signal };
-  function launch() {
+  const launch = (closeOnLocked: boolean) => {
     const id = selection();
-    if (!playable(id)) return;
+    if (!playable(id) || !isUnlocked(scores, id)) {
+      if (closeOnLocked) dialog.close();
+      return;
+    }
     dialog.close();
     play(id);
-  }
+  };
   dialog.addEventListener(
     "cancel",
     (e) => {
       e.preventDefault();
-      launch();
+      launch(true);
     },
-    options,
+    { signal },
   );
-  dialog.querySelector(".atlas-start")!.addEventListener("click", launch, options);
-  dialog.querySelector(".atlas-hauptmenue")!.addEventListener("click", () => dialog.close(), options);
+  dialog.querySelector(".atlas-start")!.addEventListener("click", () => launch(false), { signal });
+  dialog.querySelector(".atlas-hauptmenue")!.addEventListener("click", () => dialog.close(), { signal });
 }
 
 export function bindAtlas(play: (id: CourseId) => void, scores: ClubScores, signal: AbortSignal) {
   const dialog = document.querySelector<HTMLDialogElement>("#weltatlas")!;
-  const selector = dialog.querySelector("select")!;
-  const options = { signal };
+  const mapEl = dialog.querySelector<HTMLElement>(".weltkarte")!;
   let index = 0,
     selected = 0;
-  const stops = mapStops(
-    dialog.querySelector(".weltkarte")!,
-    (i) => {
-      selected = i;
-      draw();
-    },
+  const stops = makeButtons(mapEl, worlds[0].bahnen.length, (i) => ((selected = i), draw()), signal);
+  const dots = makeButtons(
+    dialog.querySelector(".welt-punkte")!,
+    worlds.length,
+    (i) => goToWorld(i),
     signal,
+    "welt-punkt",
   );
   function draw() {
+    paintWorldNav(dialog, dots, index);
     paintMap(dialog, worlds[index], selected, scores);
     placeStops(stops, worlds[index], selected, scores);
   }
-  function focusStop() {
+  const focusStop = () =>
     stops[selected].scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+  function goToWorld(next: number) {
+    if (next < 0 || next >= worlds.length || next === index) return;
+    const dir = next > index ? "next" : "prev";
+    index = next;
+    const unlockedIdx = worlds[index].bahnen.findIndex((b) => playable(b.id) && isUnlocked(scores, b.id));
+    selected = unlockedIdx >= 0 ? unlockedIdx : 0;
+    delete mapEl.dataset.slide;
+    if (mapEl.offsetWidth >= 0) mapEl.dataset.slide = dir;
+    draw();
+    focusStop();
   }
-  worlds.forEach((w, i) => selector.add(new Option(tr(w.name), String(i))));
+  bindNavigation(dialog, (d) => goToWorld(index + d), signal);
   onLanguage(() => {
-    worlds.forEach((w, i) => {
-      selector.options[i].text = tr(w.name);
-    });
     if (dialog.open) draw();
   }, signal);
-  selector.addEventListener(
-    "change",
-    () => {
-      index = selector.selectedIndex;
-      selected = Math.max(
-        0,
-        worlds[index].bahnen.findIndex((b) => playable(b.id)),
-      );
-      draw();
-      focusStop();
-    },
-    options,
-  );
-  bindExit(dialog, () => worlds[index].bahnen[selected].id, play, signal);
+  bindExit(dialog, () => worlds[index].bahnen[selected].id, scores, play, signal);
   function remember(id: CourseId) {
     index = worlds.findIndex((world) => world.bahnen.some((b) => b.id === id));
     selected = worlds[index].bahnen.findIndex((b) => b.id === id);
-    selector.selectedIndex = index;
   }
   function open() {
+    delete mapEl.dataset.slide;
     draw();
     dialog.showModal();
     focusStop();
   }
-  document.getElementById("atlas-oeffnen")!.addEventListener("click", open, options);
+  document.getElementById("atlas-oeffnen")!.addEventListener("click", open, { signal });
   return { open, remember };
 }

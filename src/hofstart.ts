@@ -3,6 +3,7 @@ import type { Hofkamera } from "./hofkamera";
 import { bindPan } from "./kartenblick";
 import { setupLanguage } from "./sprache";
 import { bindMenu } from "./menue";
+import { bindPullMode, isNearCar } from "./steuerung";
 import Phaser from "phaser";
 import { WIDTH, DETAIL, canvasHeight, fieldHeight } from "./bildraum";
 
@@ -33,27 +34,35 @@ export function startGame(scene: typeof Phaser.Scene) {
 
 type YardControls = {
   view: Hofkamera;
+  car: { x: number; y: number };
   selection: Bahnwahl;
   menu: HTMLDetailsElement;
-  begin(e: PointerEvent): void;
-  move(e: PointerEvent): void;
-  end(e: PointerEvent): void;
-  cancel(e: PointerEvent): void;
-  abort(): void;
-  restart(): void;
-  resize(): void;
+  begin: (e: PointerEvent) => void;
+  move: (e: PointerEvent) => void;
+  end: (e: PointerEvent) => void;
+  cancel: (e: PointerEvent) => void;
+  abort: () => void;
+  restart: () => void;
+  resize: () => void;
+  onPullMode: (read: () => boolean) => void;
 };
 
 export function bindYard(scene: Phaser.Scene, controls: YardControls) {
   Object.assign(window, { game: scene.game });
   document.querySelector("main")!.inert = false;
   const canvas = scene.game.canvas;
-  const unbindPan = bindPan(canvas, controls.view, controls.abort);
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  const pullAnywhere = bindPullMode(controls.menu, listeners.signal);
+  controls.onPullMode(pullAnywhere);
+  const unbindPan = bindPan(canvas, controls.view, controls.abort, {
+    pullAnywhere,
+    nearCar: (pt) => isNearCar(canvas, controls.view, controls.car, pt),
+    blocked: () => controls.menu.open,
+  });
   const unbindMenu = bindMenu(controls.menu, controls.restart, controls.abort);
   const unbindCourses = controls.selection.bind(controls.restart);
   document.querySelector<HTMLElement>("#ladebild")!.hidden = true;
-  const listeners = new AbortController();
-  const options = { signal: listeners.signal };
   document.querySelector<HTMLButtonElement>("#replay")!.addEventListener("click", controls.restart, options);
   canvas.addEventListener("pointerdown", controls.begin, options);
   canvas.addEventListener("pointermove", controls.move, options);

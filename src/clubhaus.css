@@ -169,6 +169,26 @@
   background: #ffcf61;
   color: #26222e;
 }
+.halt.gesperrt b {
+  border-style: dashed;
+  border-color: #b7a999;
+  background: #423946;
+  color: #cfc3b3;
+}
+.halt.gesperrt b::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #292432;
+  background: #d9c6a9;
+}
+.halt.gesperrt span {
+  color: #c7bba9;
+}
 .halt:is(:hover, :focus-visible) b {
   outline: 3px solid #24494e;
   outline-offset: 3px;
@@ -280,6 +300,12 @@
     800 16px system-ui,
     sans-serif;
   cursor: pointer;
+}
+#abschlag:disabled {
+  background: #ccc1ab;
+  border-bottom-color: #7e7366;
+  color: #49434a;
+  cursor: not-allowed;
 }
 #abschlag:focus-visible {
   outline: 3px solid white;
@@ -430,7 +456,6 @@
   top: 38%;
 }
 #atlas-oeffnen,
-.atlas-kopf select,
 .atlas-kopf button,
 .atlas-hauptmenue {
   border: 2px solid #412f38;
@@ -474,10 +499,6 @@
   margin: 0 auto 0 0;
   font: italic 850 clamp(1.05rem, 3vw, 2rem)/1 system-ui;
 }
-.atlas-kopf select {
-  font: inherit;
-  font-weight: 750;
-}
 .atlas-hauptmenue {
   background: #214448;
   border-color: #9cbbaf;
@@ -488,9 +509,100 @@
   grid-template-columns: minmax(0, 1fr) clamp(195px, 30vw, 350px);
   min-height: 0;
 }
+.kartenbuehne {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  background: #25222e;
+}
+.welt-pfeile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: #1b363a;
+  border-bottom: 2px solid #41323d;
+}
+.welt-pfeil {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 2px solid #292331;
+  border-radius: 6px;
+  background: #2c5257;
+  color: #fff1d2;
+  font-size: clamp(0.8rem, 2.2vw, 0.95rem);
+  font-weight: 800;
+  box-shadow: 2px 2px 0 #1f1b26;
+  cursor: pointer;
+}
+.welt-pfeil[hidden] {
+  display: inline-flex;
+  visibility: hidden;
+  pointer-events: none;
+}
+.welt-links {
+  justify-self: start;
+}
+.welt-rechts {
+  justify-self: end;
+}
+.welt-pfeil b {
+  color: #ffcf61;
+  font-size: 1.35em;
+  line-height: 1;
+}
+.welt-pfeil span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.welt-pfeil:is(:hover, :focus-visible) {
+  background: #ffcf61;
+  color: #292331;
+}
+.welt-pfeil:is(:hover, :focus-visible) b {
+  color: #292331;
+}
+.welt-mitte {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding-inline: 4px;
+}
+.welt-titel {
+  font: italic 900 clamp(0.95rem, 2.6vw, 1.2rem)/1 system-ui;
+  color: #ffdc81;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.welt-punkte {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.welt-punkt {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 2px solid #fff1d2;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.welt-punkt[aria-pressed="true"] {
+  background: #ffcf61;
+  border-color: #ffcf61;
+  transform: scale(1.2);
+}
 .kartenfenster {
   overflow: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   min-height: 0;
   scrollbar-color: #eabe6a #483d47;
   scrollbar-width: thin;
@@ -501,6 +613,37 @@
   aspect-ratio: 9/16;
   min-height: 100%;
   line-height: 0;
+}
+.weltkarte[data-slide="next"] {
+  animation: welt-rein-rechts 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.weltkarte[data-slide="prev"] {
+  animation: welt-rein-links 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes welt-rein-rechts {
+  from {
+    opacity: 0.4;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes welt-rein-links {
+  from {
+    opacity: 0.4;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .weltkarte[data-slide] {
+    animation: none;
+  }
 }
 .weltkarte img {
   position: absolute;
@@ -569,12 +712,30 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.weltkarte button.geplant::before {
+.weltkarte button.geplant::before,
+.weltkarte button.gesperrt::before {
   border-style: dashed;
   background: #54454a;
 }
-.weltkarte button.geplant[aria-pressed="true"]::before {
+.weltkarte button.gesperrt {
+  color: #cfc3b3;
+}
+.weltkarte button.gesperrt::after {
+  content: "🔒";
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  font-size: 11px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px #201a24);
+  pointer-events: none;
+}
+.weltkarte button.geplant[aria-pressed="true"]::before,
+.weltkarte button.gesperrt[aria-pressed="true"]::before {
   background: #dfc79c;
+}
+.weltkarte button.gesperrt[aria-pressed="true"] {
+  color: #302534;
 }
 .weltinfo {
   display: flex;
@@ -650,19 +811,24 @@
 }
 @media (max-width: 640px) and (orientation: portrait) {
   .atlas-kopf {
-    padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+    padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 4px
+      max(6px, env(safe-area-inset-left));
     gap: 4px;
   }
   .atlas-kopf h2 {
     font-size: clamp(0.9rem, 3.9vw, 1.1rem);
   }
-  .atlas-kopf select,
   .atlas-kopf button {
     font-size: clamp(0.875rem, 3.8vw, 1rem);
-  }
-  .atlas-kopf select,
-  .atlas-kopf button {
     padding-inline: 8px;
+  }
+  .welt-pfeile {
+    padding: 2px 6px;
+    gap: 4px;
+  }
+  .welt-pfeil {
+    min-height: 36px;
+    padding: 2px 7px;
   }
   .halt[data-course="verladeplatz"] {
     left: 32%;

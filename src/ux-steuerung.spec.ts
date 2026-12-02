@@ -1,0 +1,151 @@
+import { imZielhof } from "./hofprobe";
+import { expect, test } from "./deutscher-spieltest";
+import { carScreen, collectErrors, pointerFor, pose, touchShot } from "./spieltest";
+
+test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
+
+test("Weltatlas wechselt per Pfeile, Wischgeste und Tastatur ohne Dropdown", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/examples/restwert/");
+  await page.getByRole("button", { name: "Welten", exact: true }).tap();
+  const atlas = page.locator("#weltatlas");
+  await expect(atlas.getByRole("combobox")).toHaveCount(0);
+  await expect(atlas.locator(".welt-titel")).toHaveText("Wüste");
+  await expect(atlas.locator(".welt-links")).toBeHidden();
+  await expect(atlas.locator(".welt-rechts")).toContainText("Dschungel");
+
+  await atlas.locator(".welt-rechts").tap();
+  await expect(atlas.locator(".welt-titel")).toHaveText("Dschungel");
+  await expect(atlas.locator(".welt-links")).toContainText("Wüste");
+  await expect(atlas.locator(".welt-rechts")).toContainText("Eis");
+
+  const cdp = await page.context().newCDPSession(page);
+  const frame = (await atlas.locator(".kartenfenster").boundingBox())!;
+  const sy = frame.y + frame.height / 2;
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: frame.x + frame.width * 0.8, y: sy }],
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: frame.x + frame.width * 0.2, y: sy }],
+  });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(atlas.locator(".welt-titel")).toHaveText("Eis");
+
+  await page.keyboard.press("ArrowRight");
+  await expect(atlas.locator(".welt-titel")).toHaveText("Stadt");
+  await expect(atlas.locator(".welt-rechts")).toBeHidden();
+  await expect(atlas.locator(".welt-links")).toContainText("Eis");
+  expect(errors).toEqual([]);
+});
+
+test("Am Wagen ziehen schnippt, abseits verschiebt die Karte, Option im Menü schaltet um", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("/examples/restwert/?bahn=hof");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
+  const getView = () =>
+    page.evaluate(
+      `(() => { const { view } = window.game.scene.getScenes(true)[0]; return { x: view.x, y: view.y }; })()`,
+    ) as Promise<{ x: number; y: number }>;
+
+  const car = await carScreen(page);
+  const farX = car.x > 180 ? 40 : 320;
+  const farY = car.y > 330 ? 130 : 540;
+  const beforePan = await getView();
+  const pan = await pointerFor(page, true, farX, farY);
+  await pan("start");
+  await pan("move", farX - 60, farY - 50);
+  await pan("end");
+  const afterPan = await getView();
+  expect(Math.hypot(afterPan.x - beforePan.x, afterPan.y - beforePan.y)).toBeGreaterThan(10);
+  await expect(page.locator("#strokes")).toHaveText("0");
+
+  // Pull near the car (slightly offset within the generous grab zone) launches a shot.
+  const carNow = await carScreen(page);
+  const startPose = await pose(page);
+  const grab = await pointerFor(page, true, carNow.x + 24, carNow.y - 16);
+  await grab("start");
+  await grab("move", carNow.x - 24, carNow.y - 16);
+  await grab("end");
+  await expect(page.locator("#strokes")).toHaveText("1");
+  await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
+  expect((await pose(page)).x).toBeGreaterThan(startPose.x + 15);
+
+  // Enable opt-in "Pull anywhere" toggle in the game menu and verify persistence across reload.
+  await page.locator("#spielmenue summary").tap();
+  const toggle = page.locator("#zugmodus");
+  await expect(toggle).toHaveText("Überall ziehen: Aus");
+  await toggle.tap();
+  await expect(toggle).toHaveText("Überall ziehen: An");
+  await page.reload();
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
+  await page.locator("#spielmenue summary").tap();
+  await expect(page.locator("#zugmodus")).toHaveText("Überall ziehen: An");
+  await page.keyboard.press("Escape");
+
+  const carAfter = await carScreen(page);
+  const anywhereX = carAfter.x > 180 ? 50 : 310;
+  const anywhereY = carAfter.y > 330 ? 150 : 520;
+  const pull = await pointerFor(page, true, anywhereX, anywhereY);
+  await pull("start");
+  await pull("move", anywhereX - 45, anywhereY);
+  await pull("end");
+  await expect(page.locator("#strokes")).toHaveText("1");
+  expect(errors).toEqual([]);
+});
+
+test("Level schalten sich erst nach Abschluss der vorherigen Bahn frei", async ({ page }) => {
+  await page.goto("/examples/restwert/");
+  const board = page.locator("#clubhaus");
+  await expect(board.locator("#abschlag")).toBeEnabled();
+  await board.locator('[data-course="prallhof"]').tap();
+  await expect(board.locator("#abschlag")).toBeDisabled();
+  await expect(board.locator("#abschlag")).toHaveText("Erst Übungshof abschließen");
+
+  await page.locator("#atlas-oeffnen").tap();
+  const atlas = page.locator("#weltatlas");
+  await atlas.getByRole("button", { name: "Prallhof", exact: true }).tap();
+  await expect(atlas.locator(".atlas-start")).toBeDisabled();
+  await expect(atlas.locator(".atlas-start")).toHaveText("Erst Übungshof abschließen");
+
+  await atlas.getByRole("button", { name: "Übungshof", exact: true }).tap();
+  await expect(atlas.locator(".atlas-start")).toBeEnabled();
+  await atlas.locator(".atlas-start").tap();
+  await imZielhof(page);
+  const tee = await pose(page);
+  await (
+    await touchShot(page)
+  )(252, tee.y - 40);
+  await expect(page.locator("#ergebnis")).toBeVisible();
+  await page.locator("#club-ergebnis").tap();
+  await atlas.getByRole("button", { name: "Prallhof", exact: true }).tap();
+  await expect(atlas.locator(".atlas-start")).toBeEnabled();
+  await atlas.getByRole("button", { name: "Verladeplatz", exact: true }).tap();
+  await expect(atlas.locator(".atlas-start")).toBeDisabled();
+});
+
+test("Nach der letzten Bahn erscheint das Finale und führt ins Menü statt im Kreis", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/examples/restwert/?bahn=hochbahn");
+  await imZielhof(page);
+  const start = await pose(page);
+  const flick = await touchShot(page);
+  await flick(106, start.y - 16);
+  await expect(page.locator("#shot-note")).toContainText("Rampe unten");
+  await flick(262, start.y);
+  const dialog = page.locator("#ergebnis");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute("data-finale", "true");
+  await expect(page.locator("#ergebnistitel")).toHaveText("Alle Bahnen geschafft!");
+  await expect(page.locator("#finale-banner")).toBeVisible();
+  await expect(page.locator("#finale-banner")).toContainText("20 Bahnen");
+  await expect(page.locator("#wechsel")).toHaveText("Zurück zu den Welten");
+  await page.locator("#wechsel").tap();
+  await expect(page.locator("#weltatlas")).toBeVisible();
+  await expect(page.locator("#weltatlas .welt-titel")).toHaveText("Stadt");
+  await expect(page.locator("#weltatlas h3")).toHaveText("Unter der Hochbahn");
+  expect(errors).toEqual([]);
+});

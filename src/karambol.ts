@@ -18,17 +18,11 @@ type Burst = { text: Phaser.GameObjects.Text; age: number; life: number; y0: num
 type Mote = { x: number; y: number; vx: number; vy: number; size: number };
 
 const INK = 0x292331;
-const DUST_COLOR: Record<Biom, number> = {
-  wueste: 0xe8b578,
-  dschungel: 0x8fa85b,
-  eis: 0xf4fafc,
-  stadt: 0x9c9296,
-};
-const MOTE_COLOR: Record<Biom, number> = {
-  wueste: 0xf7cfa0,
-  dschungel: 0xcbe07e,
-  eis: 0xffffff,
-  stadt: 0xffdf8e,
+const PALETTE: Record<Biom, [dust: number, mote: number]> = {
+  wueste: [0xe8b578, 0xf7cfa0],
+  dschungel: [0x8fa85b, 0xcbe07e],
+  eis: [0xf4fafc, 0xffffff],
+  stadt: [0x9c9296, 0xffdf8e],
 };
 
 export class Karambol {
@@ -151,7 +145,7 @@ export class Karambol {
       dy = Math.sin(car.rotation);
     const rx = car.x - dx * 10,
       ry = car.y - dy * 10;
-    const color = DUST_COLOR[this.biom];
+    const color = PALETTE[this.biom][0];
     for (let i = 0; i < 6; i++) {
       const side = (i % 2 === 0 ? -1 : 1) * (3 + (i % 3) * 2);
       const back = 22 + i * 7;
@@ -173,12 +167,12 @@ export class Karambol {
   }
 
   smash(x: number, y: number, label = "CRUNCH!") {
-    this.ring([x, y], 7, 44, 260, DUST_COLOR[this.biom]);
+    this.ring([x, y], 7, 44, 260, PALETTE[this.biom][0]);
     this.pop(x, y, label, label.includes("★") ? "#ffcf61" : "#fff1cf");
   }
 
   hazard(x: number, y: number, water: boolean, traffic: boolean) {
-    const color = water ? 0x9ce3f0 : traffic ? 0xff8c42 : DUST_COLOR[this.biom];
+    const color = water ? 0x9ce3f0 : traffic ? 0xff8c42 : PALETTE[this.biom][0];
     this.ring([x, y], 10, 40, 310, color);
     this.pop(x, y, water ? "SPLASH!" : traffic ? "HONK!" : "KRACH!", water ? "#b9f4ff" : "#ff9b70");
   }
@@ -188,7 +182,7 @@ export class Karambol {
     this.pop(x, y, "KRAWUMM!", "#ffcf61");
   }
 
-  tick(delta: number, car: Pose, aiming: boolean, strokes: number) {
+  tick(delta: number, car: Pose, aiming: boolean, strokes: number, grabRing = false) {
     this.clock += delta;
     const dt = delta / 1000;
     const g = this.g;
@@ -197,12 +191,20 @@ export class Karambol {
     this.drawMotes(g, dt, car);
     this.drawSparks(g, delta, dt);
     this.updateBursts(delta);
+    if (grabRing && !aiming && !this.reduced.matches) this.drawGrabRing(g, car);
     if (this.cueActive && !aiming && strokes === 0) this.drawCue(g, car);
+  }
+
+  private drawGrabRing(g: Phaser.GameObjects.Graphics, car: Pose) {
+    const pulse = 0.5 + 0.5 * Math.sin(this.clock * 0.004),
+      radius = 15.5 + pulse * 2.5;
+    g.lineStyle(2.2, INK, 0.24 + pulse * 0.14).strokeCircle(car.x, car.y, radius);
+    g.lineStyle(1.3, 0xffcf61, 0.34 + pulse * 0.22).strokeCircle(car.x, car.y, radius - 0.6);
   }
 
   private drawMotes(g: Phaser.GameObjects.Graphics, dt: number, car: Pose) {
     if (this.reduced.matches) return;
-    const color = MOTE_COLOR[this.biom];
+    const color = PALETTE[this.biom][1];
     const isIce = this.biom === "eis";
     g.fillStyle(color, isIce ? 0.55 : 0.34);
     for (const m of this.motes) {

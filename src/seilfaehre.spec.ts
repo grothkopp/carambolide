@@ -1,6 +1,6 @@
 import { imZielhof } from "./hofprobe";
 import { expect, test } from "./deutscher-spieltest";
-import { collectErrors, pose, touchShot } from "./spieltest";
+import { collectErrors, pose, selectWorld, touchShot, unlockFor } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 
@@ -12,11 +12,12 @@ for (const canvas of [false, true]) {
         await page.addInitScript(`const original=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(type,...args){ return type.includes("webgl")?null:original.call(this,type,...args); };`);
       const errors = collectErrors(page);
+      await unlockFor(page, "seilfaehre");
       await page.goto("/examples/restwert/");
       await imZielhof(page);
       await page.getByRole("button", { name: "Welten", exact: true }).tap();
       const atlas = page.locator("#weltatlas");
-      await atlas.getByRole("combobox").selectOption({ label: "Dschungel" });
+      await selectWorld(atlas, "Dschungel");
       await atlas.getByRole("button", { name: "Seilfähre", exact: true }).tap();
       await expect(atlas.locator(".atlas-start")).toBeEnabled({ timeout: 2000 });
       await atlas.locator(".atlas-start").tap();

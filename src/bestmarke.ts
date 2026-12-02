@@ -1,10 +1,24 @@
 import { fmt, setText } from "./sprache";
-import type courses from "./bahnen.json";
+import courses from "./bahnen.json";
 
 export type CourseId = keyof typeof courses;
+export const courseOrder = Object.keys(courses) as CourseId[];
 type Score = { best: number; target: boolean };
 export function earnedStars(score: Score, par: number) {
   return Number(Number.isFinite(score.best)) + Number(score.best <= par) + Number(score.target);
+}
+export function unlockRequirement(id: CourseId): CourseId | undefined {
+  const index = courseOrder.indexOf(id);
+  return index > 0 ? courseOrder[index - 1] : undefined;
+}
+export function isUnlocked(scores: ClubScores, id: CourseId): boolean {
+  const prev = unlockRequirement(id);
+  if (!prev) return true;
+  return Number.isFinite(scores.score(id).best) || Number.isFinite(scores.score(prev).best);
+}
+export function campaignStars(scores: ClubScores) {
+  const earned = courseOrder.reduce((sum, id) => sum + earnedStars(scores.score(id), courses[id].par), 0);
+  return { earned, max: courseOrder.length * 3 };
 }
 function strokesFrom(text: string | null) {
   const n = Number(text);

@@ -2,6 +2,7 @@ import { setText } from "./sprache";
 import type { Anlauf } from "./anfahrten";
 import { abschlag } from "./kurseinrichtung";
 import { bindYard, resizeYard, startGame } from "./hofstart";
+import { isNearCar } from "./steuerung";
 import { Holztransport } from "./holztransport";
 import { Pendelsteg } from "./pendelsteg";
 import { Eisbrecher } from "./eisbrecher";
@@ -55,15 +56,14 @@ class Yard extends Phaser.Scene {
   private strokes = 0;
   private zone!: PickupZone;
   private finished = false;
-  private readonly menu = document.querySelector<HTMLDetailsElement>("#spielmenue")!;
+  readonly menu = document.querySelector<HTMLDetailsElement>("#spielmenue")!;
   private lie = { x: 0, y: 0 };
   private setBackdrop!: ReturnType<typeof yardBackdrop>;
   private readonly counter = document.querySelector<HTMLElement>("#strokes")!;
   readonly note = document.querySelector<HTMLElement>("#shot-note")!;
   private pointer: number | null = null;
-  private startX = 0;
-  private startY = 0;
-  private oldHeading = 0;
+  private pullAnywhere = () => false;
+  private drag = { x: 0, y: 0, heading: 0 };
 
   preload() {
     loadCourts(this.load);
@@ -100,21 +100,13 @@ class Yard extends Phaser.Scene {
       ferry: this.ferry,
       ship: this.ship,
     });
-    bindYard(this, {
-      view: this.view,
-      selection: this.selection,
-      menu: this.menu,
-      begin: this.begin,
-      move: this.move,
-      end: this.end,
-      cancel: this.cancel,
-      abort: this.abort,
-      restart: this.restart,
-      resize: this.resizeField,
-    });
+    bindYard(this, this);
   }
 
-  private resizeField = () => resizeYard(this, this.strokes, this.abort, () => this.placeCourse());
+  onPullMode = (read: () => boolean) => {
+    this.pullAnywhere = read;
+  };
+  resize = () => resizeYard(this, this.strokes, this.abort, () => this.placeCourse());
 
   private placeCourse() {
     const height = fieldHeight(this),
@@ -132,31 +124,32 @@ class Yard extends Phaser.Scene {
     this.events.emit("bahnstart", course);
   }
 
-  private begin = (e: PointerEvent) => {
+  begin = (e: PointerEvent) => {
     if (this.menu.open || busyMechanisms(this) || this.finished) return;
     if (e.button !== 0 || !e.isPrimary || this.pointer !== null || this.speed > 0) return;
+    const rect = this.game.canvas.getBoundingClientRect();
+    const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    if (!this.pullAnywhere() && !isNearCar(this.game.canvas, this.view, this.car, at)) return;
     this.pointer = e.pointerId;
-    this.startX = e.clientX;
-    this.startY = e.clientY;
-    this.oldHeading = this.car.rotation;
+    this.drag = { x: e.clientX, y: e.clientY, heading: this.car.rotation };
     this.game.canvas.setPointerCapture(e.pointerId);
   };
 
   private aim(e: PointerEvent) {
-    const { angle, power } = pullAim(this.game.canvas, this.startX - e.clientX, this.startY - e.clientY);
+    const { angle, power } = pullAim(this.game.canvas, this.drag.x - e.clientX, this.drag.y - e.clientY);
     this.view.aim(power);
     this.arrow.setVisible(power > 0);
     this.sight.setVisible(power > 0.04);
     if (power > 0) this.fx.hideCue();
-    this.car.rotation = power > 0 ? angle : this.oldHeading;
+    this.car.rotation = power > 0 ? angle : this.drag.heading;
     return power;
   }
 
-  private move = (e: PointerEvent) => {
+  move = (e: PointerEvent) => {
     if (this.pointer === e.pointerId) this.aim(e);
   };
 
-  private end = (e: PointerEvent) => {
+  end = (e: PointerEvent) => {
     if (this.pointer !== e.pointerId) return;
     const power = this.aim(e);
     // With constant drag the stopping distance grows with the square of launch speed.
@@ -177,14 +170,14 @@ class Yard extends Phaser.Scene {
     this.sight.setVisible(false);
   };
 
-  private cancel = (e: PointerEvent) => {
+  cancel = (e: PointerEvent) => {
     if (this.pointer === e.pointerId) this.abort();
   };
 
-  private abort = () => {
+  abort = () => {
     if (this.pointer === null) return;
     this.view.aim(0);
-    this.car.rotation = this.oldHeading;
+    this.car.rotation = this.drag.heading;
     this.pointer = null;
     this.arrow.setVisible(false);
     this.sight.setVisible(false);
@@ -193,7 +186,8 @@ class Yard extends Phaser.Scene {
   update(_time: number, delta: number) {
     this.ferry.tick(delta, this.car, !this.finished && this.speed === 0);
     tickMechanisms(this, delta);
-    this.fx.tick(delta, this.car, this.arrow.visible, this.strokes);
+    const grabRing = !this.pullAnywhere() && this.speed === 0 && !this.finished;
+    this.fx.tick(delta, this.car, this.arrow.visible, this.strokes, grabRing);
     if (this.sight.visible) drawSightline(this.sight, this.car, this.view.power, this.objects);
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
     if (this.speed <= 0) return;
@@ -206,19 +200,19 @@ class Yard extends Phaser.Scene {
   private settle() {
     if (!this.zone.contains(this.car)) return;
     this.finished = true;
-    this.audio.fx("pickup");
+    this.audio.fx(this.selection.isFinal ? "finale" : "pickup");
     this.fx.smash(this.car.x, this.car.y, "★");
     this.selection.pickup(this.zone, this.car, this.strokes, this.target.cleared, this.note);
   }
 
-  private restart = () => {
+  restart = () => {
     this.abort();
     this.speed = 0;
     this.audio.drive(0);
     this.zone.cancelPickup();
     this.finished = false;
     this.strokes = 0;
-    this.resizeField();
+    this.resize();
     this.counter.textContent = "0";
     setText(this.note, "");
     this.selection.closeResult();
@@ -254,7 +248,7 @@ class Yard extends Phaser.Scene {
     this.audio.fx(water ? "splash" : traffic ? "horn" : "pit");
     this.view.kick(0, 1, 0.5);
     this.speed = 0;
-    this.car.setPosition(this.lie.x, this.ferry.restoreY(this.lie.y)).setRotation(this.oldHeading);
+    this.car.setPosition(this.lie.x, this.ferry.restoreY(this.lie.y)).setRotation(this.drag.heading);
     this.jump.reset(this.car);
     this.wood.supports(this.car);
     setText(this.note, reason);
