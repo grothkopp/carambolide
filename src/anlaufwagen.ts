@@ -1,6 +1,6 @@
 import type { Blechspuren } from "./blechspuren";
 import { groundAngle } from "./blechspuren";
-import { fieldHeight } from "./bildraum";
+import { DICHTE, fieldHeight } from "./bildraum";
 import { WAGENFELD, wagenTextur } from "./wagenlack";
 import { schadenTextur } from "./schadensbild";
 import { schaden } from "./wagenschaden";
@@ -16,7 +16,10 @@ export function anlaufwagen(scene: Phaser.Scene, wear: Blechspuren) {
     .image(0, 0, "anlaufwagen", 0)
     .setScale(48 / WAGENFELD)
     .setDepth(3);
-  const bar = scene.add.image(0, 0, "blechspuren", 0).setDepth(3.1);
+  const bar = scene.add
+    .image(0, 0, "anlaufblech", 0)
+    .setScale(1 / DICHTE)
+    .setDepth(3.1);
   const shadow = scene.add.ellipse(0, 0, 31, 13, 0x413332, 0.31).setDepth(2.85);
   function draw() {
     const out = aufAnfahrt(car.x, car.y, fieldHeight(scene));

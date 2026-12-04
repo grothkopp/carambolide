@@ -9,6 +9,8 @@ const bake = `(() => {
     perUnit: 1 / tiles[0].scaleX,
     longest: Math.max(...tiles.map((o) => Math.max(o.texture.source[0].width, o.texture.source[0].height))),
     carFrame: s.textures.get("anlaufwagen").get(0).width,
+    bumperPerUnit: s.textures.get("anlaufblech").get(0).width / 32,
+    words: Math.min(...s.fx.bursts.map((b) => b.text.style.resolution)),
   };
 })()`;
 
@@ -45,7 +47,7 @@ test("A wide window bakes the approach at four pixels per unit in tiles that mee
   await page.goto("/examples/restwert/?bahn=kippwerk");
   await page.waitForFunction(ready);
   const picture = await page.evaluate<{ tiles: number; longest: number }>(bake);
-  expect(picture).toMatchObject({ perUnit: 4, carFrame: 192 });
+  expect(picture).toMatchObject({ perUnit: 4, carFrame: 192, bumperPerUnit: 4, words: 8 });
   expect(picture.tiles).toBeGreaterThan(1);
   expect(picture.longest).toBeLessThanOrEqual(2048);
   await page.evaluate(watch);
@@ -68,7 +70,7 @@ test("A phone keeps the approach in one texture at two pixels per unit or less",
   await page.goto("/examples/restwert/?bahn=kippwerk");
   await page.waitForFunction(ready);
   const picture = await page.evaluate<{ perUnit: number; longest: number }>(bake);
-  expect(picture).toMatchObject({ tiles: 1, carFrame: 96 });
+  expect(picture).toMatchObject({ tiles: 1, carFrame: 96, bumperPerUnit: 2, words: 4 });
   expect(picture.perUnit).toBeLessThanOrEqual(2);
   expect(picture.longest).toBeLessThanOrEqual(2048);
 });

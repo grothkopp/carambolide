@@ -21,6 +21,8 @@ import fein1 from "./assets/anfahrtsbild-requisiten-4-1.webp";
 import fein2 from "./assets/anfahrtsbild-requisiten-4-2.webp";
 import wagen from "./assets/anfahrtsbild-wagen.webp";
 import wagenFein from "./assets/anfahrtsbild-wagen-4.webp";
+import blech from "./assets/anfahrtsbild-blech.webp";
+import blechFein from "./assets/anfahrtsbild-blech-4.webp";
 
 type Bild = { id: string; height: number; abbauen: () => void };
 const alt = new WeakMap<Phaser.Scene, Bild>();
@@ -31,6 +33,11 @@ export function ladeAnfahrtsbild(loader: Phaser.Loader.LoaderPlugin) {
   for (const [i, seite] of seiten.entries()) loader.image("anlaufrequisiten-" + i, seite);
   const feld = { frameWidth: WAGENFELD, frameHeight: WAGENFELD };
   loader.spritesheet("anlaufwagen", DICHTE > 2 ? wagenFein : wagen, feld);
+  const kante = 32 * DICHTE;
+  loader.spritesheet("anlaufblech", DICHTE > 2 ? blechFein : blech, {
+    frameWidth: kante,
+    frameHeight: kante,
+  });
 }
 
 function ausschnitt(waende: Wand[]): Rechteck {

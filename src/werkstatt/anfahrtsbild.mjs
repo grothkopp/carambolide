@@ -88,16 +88,24 @@ function zeichnen() {
     }
     seiten[seiten.length - 1].drawImage(tile.canvas, (k % spalten) * feld, Math.floor(k / spalten) * feld);
   }
-  const frame = surface(48, 48),
-    car = surface(48 * 8, 48 * 8);
-  for (let i = 0; i < 64; i++) {
-    render(frame, 7.3, "car", (i * Math.PI) / 32, 24);
-    car.drawImage(frame.canvas, (i % 8) * frame.canvas.width, Math.floor(i / 8) * frame.canvas.width);
-  }
+  /** @param {string[]} meshes @param {number} side @param {number} columns */
+  const headings = (meshes, side, columns) => {
+    const frame = surface(side, side),
+      sheet = surface(side * columns, (side * 64 * meshes.length) / columns);
+    for (let i = 0; i < 64 * meshes.length; i++) {
+      render(frame, 7.3, meshes[i >> 6], (i * Math.PI) / 32, side / 2);
+      if (clipped(frame)) throw Error(meshes[i >> 6] + " leaves its frame at heading " + (i % 64));
+      const at = frame.canvas.width;
+      sheet.drawImage(frame.canvas, (i % columns) * at, Math.floor(i / columns) * at);
+    }
+    return encode(sheet.canvas);
+  };
+  const car = headings(["car"], 48, 8),
+    blech = headings(["blech-heil", "blech-krumm"], 32, 16);
   destroy();
   const fein = DETAIL > 2 ? "-" + DETAIL : "";
   /** @type {Record<string, string>} */
-  const out = { ["wagen" + fein]: encode(car.canvas) };
+  const out = { ["wagen" + fein]: car, ["blech" + fein]: blech };
   for (const [i, seite] of seiten.entries())
     out["requisiten" + (fein && fein + "-" + i)] = encode(seite.canvas);
   return out;

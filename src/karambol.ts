@@ -6,6 +6,7 @@ import { abrissLaunch } from "./abriss";
 import { showKaputt } from "./abriss-anzeige";
 import { drawCue, drawGrabRing } from "./zughinweis";
 import { fmt } from "./sprache";
+import { DETAIL } from "./bildraum";
 
 type Biom = Anlauf["biom"];
 type Pose = { x: number; y: number; rotation: number };
@@ -54,6 +55,8 @@ export class Karambol {
           color: "#ffdf78",
           stroke: "#292331",
           strokeThickness: 3,
+          // The camera and the pop enlarge the 11 px lettering up to this much.
+          resolution: 2 * DETAIL,
         })
         .setOrigin(0.5)
         .setDepth(3.9)
