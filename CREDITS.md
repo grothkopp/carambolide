@@ -8,3 +8,7 @@ Die vier Mono-Ausschnitte stammen aus den öffentlichen HQ-Hörproben der jeweil
 | [kies.wav](assets/audio/kies.wav)   | [Car Tires Start and Stop on Gravel Shoulder.wav](https://freesound.org/people/UnplugTheFridge/sounds/529225/) von UnplugTheFridge | Reifen auf Kies von 4,90 bis 5,33 s. Ein Hochpass dämpft das tiefe Fahrgeräusch unter dem Knirschen.          |
 | [bande.wav](assets/audio/bande.wav) | [Dropping sheet metal](https://freesound.org/people/SamsterBirdies/sounds/587442/) von SamsterBirdies                              | Die ersten 0,62 s des ersten Blechschlags mit kurzer Ausblendung.                                             |
 | [blech.wav](assets/audio/blech.wav) | [Light Metal Trash Impacts](https://freesound.org/people/loganzsound/sounds/850720/) von loganzsound                               | Ein Wurf von 6,00 bis 6,83 s. Kompression hebt das Nachrasseln der einzelnen Teile an.                        |
+
+# Schrift
+
+Der Titelschriftzug nutzt [Bangers](https://github.com/googlefonts/bangers) Regular von den Bangers Project Authors (Copyright 2010) unter der [SIL Open Font License 1.1](https://openfontlicense.org/). Die Datei kommt aus dem Paket `@fontsource/bangers` 5.3.0 und wird mit dem Spiel ausgeliefert, der Lizenztext steht in `licenses.md` des Builds.

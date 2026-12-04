@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" href="data:," />
     <title>Carambolide</title>
+    <!-- The loading screen opens with the lettering: without this the title first shows in a fallback font. -->
+    <link
+      rel="preload"
+      href="../../node_modules/@fontsource/bangers/files/bangers-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="./clubhaus.css" />
     <link rel="stylesheet" href="./spielfeld.css" />
   </head>

@@ -43,28 +43,49 @@
   justify-self: start;
   position: relative;
   margin: clamp(16px, 5vw, 60px);
-  padding: 14px 20px;
-  background: #282432;
-  box-shadow: -5px 0 #ffce69;
 }
-.ladestand b,
-.clubkopf h2,
 #bahninfo h3 {
   font-style: italic;
   font-weight: 900;
   letter-spacing: -0.04em;
 }
-.ladestand b {
-  display: block;
-  margin-bottom: 5px;
-  color: #ffce69;
-  font-size: clamp(38px, 7vw, 80px);
+/* The game's lettering, everywhere its title stands. Sizes in em keep outline and shadow in proportion. */
+.ladestand b,
+.clubkopf h2 {
+  --kontur: #1b1030;
+  width: max-content;
+  color: #ffd23f;
+  font-family: Bangers, Impact, "Arial Narrow", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   line-height: 1;
   text-transform: uppercase;
+  text-shadow:
+    0.05em 0 var(--kontur),
+    -0.05em 0 var(--kontur),
+    0 0.05em var(--kontur),
+    0 -0.05em var(--kontur),
+    0.05em 0.05em var(--kontur),
+    -0.05em 0.05em var(--kontur),
+    0.05em -0.05em var(--kontur),
+    -0.05em -0.05em var(--kontur),
+    0.125em 0.125em #ff4f5e;
+  transform: rotate(-3deg);
+}
+.ladestand b {
+  display: block;
+  margin-bottom: 0.22em;
+  font-size: clamp(56px, 11vw, 136px);
 }
 .ladestand label,
 .ladestand progress {
   display: block;
+}
+.ladestand label {
+  max-width: 420px;
+  padding: 10px 16px;
+  background: #282432;
+  box-shadow: -5px 0 #ffce69;
 }
 .ladestand progress {
   accent-color: #ffce69;
@@ -92,11 +113,7 @@
 }
 .clubkopf h2 {
   margin: 0;
-  color: #ffdc81;
-  font-size: clamp(29px, 4.7vw, 68px);
-  line-height: 0.95;
-  text-transform: uppercase;
-  text-shadow: 2px 2px #162c31;
+  font-size: clamp(31px, 4.6vw, 64px);
 }
 .clubkopf h2:focus {
   outline: none;
@@ -413,7 +430,7 @@
     grid-column: 1;
     grid-row: 1;
     align-self: end;
-    font-size: clamp(18px, 5vw, 30px);
+    font-size: clamp(25px, 7.6vw, 36px);
   }
   .clubkopf .punktestand {
     grid-column: 1;
@@ -561,7 +578,7 @@
     padding: 6px 12px;
   }
   .clubkopf h2 {
-    font-size: 27px;
+    font-size: 30px;
   }
   .clublayout {
     grid-template-columns: minmax(0, 1fr) clamp(195px, 34vw, 260px);

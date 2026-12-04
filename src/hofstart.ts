@@ -4,6 +4,7 @@ import { bindPan } from "./kartenblick";
 import { setupLanguage } from "./sprache";
 import { bindMenu } from "./menue";
 import { bindPullMode, isNearCar } from "./steuerung";
+import "@fontsource/bangers/latin-400.css";
 import Phaser from "phaser";
 import { WIDTH, DETAIL, canvasHeight, fieldHeight } from "./bildraum";
 
