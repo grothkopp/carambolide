@@ -29,7 +29,7 @@ export function wagenTextur(scene: Phaser.Scene) {
   const g = canvas.getContext("2d", { willReadFrequently: true })!;
   g.drawImage(quelle, 0, 0);
   umlackieren(g, canvas.width, canvas.height, lackRGB);
-  const textur = scene.textures.addCanvas(key, canvas)!,
+  const textur = scene.textures.addImage(key, canvas as unknown as HTMLImageElement)!,
     spalten = Math.floor(canvas.width / WAGENFELD);
   for (let i = 0; i < spalten * Math.floor(canvas.height / WAGENFELD); i++)
     textur.add(i, 0, (i % spalten) * WAGENFELD, Math.floor(i / spalten) * WAGENFELD, WAGENFELD, WAGENFELD);

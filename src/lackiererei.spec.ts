@@ -25,5 +25,6 @@ test("Die Lackiererei gibt Lacke nach Sternen frei und färbt den Wagen auf der 
   await page.waitForFunction(
     `window.game?.scene.getScenes(true)[0]?.children.list.some((o) => o.visible && o.texture?.key === "anlaufwagen-post")`,
   );
+  expect(await page.evaluate(`"imageData" in window.game.textures.get("anlaufwagen-post")`)).toBe(false);
   expect(errors).toEqual([]);
 });

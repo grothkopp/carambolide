@@ -38,6 +38,8 @@ test("Harte Bandentreffer verbeulen den Wagen in Stufen und lassen Teile liegen"
   expect(kaputt.beulen).toBeGreaterThanOrEqual(3);
   expect(kaputt.teile).toBe(kaputt.beulen - 1);
   expect(kaputt.bild).toBe("anlaufwagen-s" + kaputt.beulen);
+  // A CanvasTexture reads the whole sheet back at every new level: 30 to 118 ms on a wide screen (4 December 2026).
+  expect(await page.evaluate(`"imageData" in window.game.textures.get("${kaputt.bild}")`)).toBe(false);
 
   await page.evaluate(`${yard}.restart(); void 0`);
   await page.waitForTimeout(200);

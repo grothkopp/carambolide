@@ -163,7 +163,8 @@ function zeichnen(scene: Phaser.Scene, basis: string, stufe: number, key: string
     spalten = Math.floor(canvas.width / FELD);
   g.drawImage(quelle, 0, 0);
   g.lineCap = g.lineJoin = "round";
-  const textur = scene.textures.addCanvas(key, canvas)!;
+  // A plain texture: a CanvasTexture would read the whole sheet back as a second copy of every pixel.
+  const textur = scene.textures.addImage(key, canvas as unknown as HTMLImageElement)!;
   for (let i = 0; i < BILDER; i++) {
     const x = (i % spalten) * FELD,
       y = Math.floor(i / spalten) * FELD,
