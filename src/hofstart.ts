@@ -17,6 +17,13 @@ export function resizeYard(scene: Phaser.Scene, strokes: number, abort: () => vo
   place();
 }
 
+// A restarted graphics process empties every baked canvas, and Chrome then copies no WebGL picture into a 2D
+// canvas for the rest of the page's life. Course, stars and settings survive a reload. The wait keeps a graphics
+// process that fails again and again from reloading without pause.
+function reloadAfterGraphicsLoss() {
+  setTimeout(() => location.reload(), Math.max(0, 5000 - performance.now()));
+}
+
 export function startGame(scene: typeof Phaser.Scene) {
   setupLanguage();
   new Phaser.Game({
@@ -29,6 +36,9 @@ export function startGame(scene: typeof Phaser.Scene) {
     backgroundColor: "#ad805e",
     scale: { mode: Phaser.Scale.NONE },
     scene,
+    callbacks: {
+      postBoot: (game) => game.canvas.addEventListener("contextrestored", reloadAfterGraphicsLoss),
+    },
   });
 }
 
