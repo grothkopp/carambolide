@@ -2,7 +2,9 @@ import type { Hofkamera } from "./hofkamera";
 
 type Contact = { x: number; y: number };
 type Grip = Contact & { span: number };
-type Camera = Pick<Hofkamera, "anchor" | "inspect">;
+type Camera = Pick<Hofkamera, "anchor" | "inspect" | "skip">;
+// A finger rarely lifts where it landed: a press that moves less than this is a tap, never a pan.
+const SLACK = 8;
 export type PanOptions = {
   pullAnywhere: () => boolean;
   nearCar: (point: Contact) => boolean;
@@ -13,6 +15,7 @@ class MapDrag {
   readonly contacts = new Map<number, Contact>();
   active = false;
   private baseline?: { anchor: ReturnType<Camera["anchor"]>; span: number };
+  private rest?: Contact;
   private readonly camera: Camera;
   constructor(camera: Camera) {
     this.camera = camera;
@@ -25,22 +28,25 @@ class MapDrag {
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, span: Math.max(2, Math.hypot(a.x - b.x, a.y - b.y)) };
   }
 
-  rebase() {
+  rebase(resting = false) {
     const grip = this.grip();
     if (!grip) return this.clear();
     this.baseline = { anchor: this.camera.anchor(grip), span: grip.span };
+    this.rest = resting ? grip : undefined;
   }
 
   move() {
     const grip = this.grip();
-    if (grip && this.baseline)
-      this.camera.inspect(this.baseline.anchor, grip, grip.span / this.baseline.span);
+    if (!grip || !this.baseline) return;
+    if (this.rest && Math.hypot(grip.x - this.rest.x, grip.y - this.rest.y) < SLACK) return;
+    this.rest = undefined;
+    this.camera.inspect(this.baseline.anchor, grip, grip.span / this.baseline.span);
   }
 
   clear() {
     this.contacts.clear();
     this.active = false;
-    this.baseline = undefined;
+    this.baseline = this.rest = undefined;
   }
 }
 
@@ -87,17 +93,19 @@ export function bindPan(canvas: HTMLCanvasElement, camera: Camera, abortAim: () 
     const rect = canvas.getBoundingClientRect();
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
+  const offCar = (at: Contact) => drag.contacts.size === 0 && !opts.pullAnywhere() && !opts.nearCar(at);
   function down(e: PointerEvent) {
     if (opts.blocked()) return;
     const { mouseAlt, primary } = pointerKind(e);
     if (!primary && !mouseAlt) return;
     const at = point(e);
-    const singlePan = !opts.pullAnywhere() && primary && drag.contacts.size === 0 && !opts.nearCar(at);
+    const singlePan = !mouseAlt && offCar(at);
+    if (singlePan && camera.skip()) return;
     drag.contacts.set(e.pointerId, at);
     if (drag.contacts.size === 1 && !mouseAlt && !singlePan) return;
     drag.active = true;
     abortAim();
-    drag.rebase();
+    drag.rebase(singlePan);
     drag.move();
     canvas.setPointerCapture(e.pointerId);
     e.stopImmediatePropagation();

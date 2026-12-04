@@ -99,3 +99,16 @@ test("Die Weltkarte füllt das Fenster und der Kopf startet den ersten Kurs der 
   await expect(page).toHaveURL(/bahn=palmenlager/);
   await expect(page.locator("#bahn")).toHaveText("Palmenlager");
 });
+
+test("Die Pfeiltasten wechseln die Welt auch vor lauter gesperrten Bahnen", async ({ page }) => {
+  await page.goto("/examples/restwert/");
+  await page.getByRole("button", { name: "Welten", exact: true }).tap();
+  const atlas = page.getByRole("dialog", { name: "Weltkarten" });
+  for (const world of ["Dschungel", "Eis", "Stadt"]) {
+    await page.keyboard.press("ArrowRight");
+    await expect(atlas.locator(".welt-titel")).toHaveText(world);
+    await expect(atlas.getByRole("button", { name: /Erst .* abschließen|Finish .* first/ })).toBeDisabled();
+  }
+  await page.keyboard.press("ArrowLeft");
+  await expect(atlas.locator(".welt-titel")).toHaveText("Eis");
+});

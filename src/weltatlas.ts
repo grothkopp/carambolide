@@ -136,9 +136,11 @@ function bindNavigation(dialog: HTMLDialogElement, step: (delta: -1 | 1) => void
     tracking = false;
   dialog.querySelector(".welt-links")!.addEventListener("click", () => step(-1), { signal });
   dialog.querySelector(".welt-rechts")!.addEventListener("click", () => step(1), { signal });
-  dialog.addEventListener(
+  // The page hears the keys: a world of locked stops disables the focused play button, and focus falls to the body.
+  document.addEventListener(
     "keydown",
     (e) => {
+      if (!dialog.open) return;
       if (e.key === "ArrowLeft") step(-1);
       else if (e.key === "ArrowRight") step(1);
     },

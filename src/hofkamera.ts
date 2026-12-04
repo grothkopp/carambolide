@@ -81,6 +81,13 @@ export class Hofkamera {
     return { x: (point.x - this.x) * scale, y: (point.y - this.y) * scale };
   }
 
+  skip() {
+    if (this.progress() === 1) return false;
+    this.look = { x: this.x, y: this.y, width: this.width };
+    this.since = -Infinity;
+    return (this.returning = true);
+  }
+
   beginAim() {
     this.releaseAt = Infinity;
     this.power = 0;
