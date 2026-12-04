@@ -54,6 +54,8 @@ export const spielmeldungen: Record<string, string> = {
   "Rampe unten · über die Baugrube zum P": "Ramp down · cross the pit to the P",
   "In der Baugrube · Riegel am X lösen": "In the excavation · hit the X to lower the ramp",
   "In der Baugrube · neuer Anlauf": "In the excavation · try again",
+  "6 Dinge in einem Schnipper zerlegt · der geht aufs Haus":
+    "Wreck 6 things in one flick · it's on the house",
   "KAPUTT! Der Schnipper geht aufs Haus.": "KAPUTT! This flick is on the house.",
   "Alle Bahnen geschafft!": "All courses cleared!",
   "Zurück zu den Welten": "Back to Worlds",

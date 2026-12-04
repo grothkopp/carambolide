@@ -1,0 +1,51 @@
+import type { YardParts } from "./hofablauf";
+import { setText } from "./sprache";
+
+// Water, pits, trains and vans send the car back to where its shot began.
+export class Missgeschick {
+  private readonly yard: YardParts;
+  private x = 0;
+  private y = 0;
+  private heading = 0;
+  constructor(yard: YardParts) {
+    this.yard = yard;
+  }
+
+  mark(heading: number) {
+    const { car, city, ferry } = this.yard;
+    ferry.markLie(car.x, car.y);
+    if (city.onLane(car.x)) return;
+    this.x = car.x;
+    this.y = car.y;
+    this.heading = heading;
+  }
+
+  // Returns the speed that keeps the shot open while the car goes under: no new pull, no pickup.
+  strike(reason: string, water: boolean, traffic: boolean) {
+    const { car, fx, audio, view, beat, note } = this.yard;
+    fx.hazard(car.x, car.y, water, traffic);
+    audio.fx(water ? "splash" : traffic ? "horn" : "pit");
+    view.kick(0, 1, 0.5);
+    setText(note, reason);
+    if (beat.fall(!traffic)) return 1;
+    return this.back();
+  }
+
+  // A restart can fall into the middle of it.
+  cancel() {
+    this.yard.beat.clear();
+    this.yard.car.setSink(0);
+    this.yard.audio.drive(0);
+    return 0;
+  }
+
+  back() {
+    const { car, ferry, jump, wood, view } = this.yard;
+    car.setSink(0);
+    car.setPosition(this.x, ferry.restoreY(this.y)).setRotation(this.heading);
+    jump.reset(car);
+    wood.supports(car);
+    view.shotStopped();
+    return 0;
+  }
+}

@@ -87,6 +87,12 @@ export class ReliefSprite extends Phaser.GameObjects.Container {
     this.groundShadow?.setVisible(value > 0);
     this.art.setPosition(-value * Math.sin(this.rotation), -value * Math.cos(this.rotation));
   }
+  // 0 on the ground, 1 gone under: the water or the pit has swallowed the car.
+  sink = 0;
+  setSink(value: number) {
+    this.sink = value;
+    this.art.setScale(1 - 0.75 * value).setVisible(value < 1);
+  }
   private drawnHeading = NaN;
 
   constructor(scene: Phaser.Scene, x: number, y: number, key: string) {

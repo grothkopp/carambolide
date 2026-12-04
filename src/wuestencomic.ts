@@ -68,11 +68,12 @@ function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone, w
     y: car.y + lift,
     z: (lift + car.altitude) / 0.74,
     angle: groundAngle(car.rotation),
-    size: 7.3,
+    size: 7.3 * (1 - 0.75 * car.sink),
   };
   const imHof = !aufAnfahrt(car.x, car.y, fieldHeight(car.scene));
-  if (imHof) models.push(body);
-  wear.models(body, models, imHof);
+  const zuSehen = imHof && car.sink < 1;
+  if (zuSehen) models.push(body);
+  wear.models(body, models, zuSehen);
   return models;
 }
 

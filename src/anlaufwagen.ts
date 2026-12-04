@@ -28,18 +28,22 @@ export function anlaufwagen(scene: Phaser.Scene, wear: Blechspuren) {
     wear.bar.setAlpha(out || webgl ? 0 : 1);
     wear.loose.setAlpha(!webgl || aufAnfahrt(wear.loose.x, wear.loose.y, fieldHeight(scene)) ? 1 : 0);
     sprite.setVisible(out);
-    bar.setVisible(out && wear.stage < 2);
-    shadow.setVisible(out);
+    const klein = 1 - 0.75 * car.sink;
+    bar.setVisible(out && wear.stage < 2 && car.sink < 1).setScale(klein / DICHTE);
+    shadow.setVisible(out && !car.sink);
     if (!out) return;
     const a = groundAngle(car.rotation),
       key = schadenTextur(scene, wagenTextur(scene), schaden.stufe);
     if (sprite.texture.key !== key) sprite.setTexture(key);
     const frame = (64 + Math.round((a * 64) / (2 * Math.PI))) % 64;
-    sprite.setPosition(car.x, car.y - car.altitude).setFrame(frame);
-    if (wear.stage < 2)
-      bar
-        .setPosition(car.x + 16 * Math.cos(a), car.y - 0.78 * 16 * Math.sin(a) - car.altitude)
-        .setFrame(64 * wear.stage + frame);
+    sprite
+      .setPosition(car.x, car.y - car.altitude)
+      .setFrame(frame)
+      .setScale((klein * 48) / WAGENFELD)
+      .setVisible(car.sink < 1);
+    bar
+      .setPosition(car.x + 16 * klein * Math.cos(a), car.y - 0.78 * 16 * klein * Math.sin(a) - car.altitude)
+      .setFrame(64 * Math.min(1, wear.stage) + frame);
     shadow.setPosition(car.x + 3, car.y + 2).setRotation(car.rotation);
   }
   scene.events.on("prerender", draw);

@@ -9,6 +9,8 @@ import { Eisbrecher } from "./eisbrecher";
 import { Sandgrube } from "./sandgrube";
 import { Stadthof } from "./stadthof";
 import { Karambol } from "./karambol";
+import { Auszeit } from "./auszeit";
+import { Missgeschick } from "./missgeschick";
 import { bam, busyMechanisms, handleStep, placeMechanisms, tickMechanisms, triggerTarget } from "./hofablauf";
 import { wasserkontakt } from "./wasserkontakt";
 import { wasserlauf } from "./wasserlauf";
@@ -52,12 +54,13 @@ class Yard extends Phaser.Scene {
   readonly jump = new Verladung();
   city!: Stadthof;
   fx!: Karambol;
+  readonly beat = new Auszeit();
+  private readonly mishap = new Missgeschick(this);
   speed = 0;
   private strokes = 0;
   private zone!: PickupZone;
   private finished = false;
   readonly menu = document.querySelector<HTMLDetailsElement>("#spielmenue")!;
-  private lie = { x: 0, y: 0 };
   private setBackdrop!: ReturnType<typeof yardBackdrop>;
   private readonly counter = document.querySelector<HTMLElement>("#strokes")!;
   readonly note = document.querySelector<HTMLElement>("#shot-note")!;
@@ -157,8 +160,7 @@ class Yard extends Phaser.Scene {
       this.view.launch();
       this.audio.drive(this.speed / MAX_SPEED);
       this.audio.hit("kies", 0.24 + (0.43 * this.speed) / MAX_SPEED);
-      this.ferry.markLie(this.car.x, this.car.y);
-      if (!this.city.onLane(this.car.x)) this.lie = { x: this.car.x, y: this.car.y };
+      this.mishap.mark(this.drag.heading);
       this.counter.textContent = String(++this.strokes);
       setText(this.note, "");
       for (const heap of this.heaps) heap.beginPass();
@@ -186,15 +188,27 @@ class Yard extends Phaser.Scene {
   };
 
   update(_time: number, delta: number) {
-    this.ferry.tick(delta, this.car, !this.finished && this.speed === 0);
-    tickMechanisms(this, delta);
+    const held = this.beat.holds(delta);
+    if (!held) {
+      this.ferry.tick(delta, this.car, !this.finished && this.speed === 0);
+      tickMechanisms(this, delta);
+    }
     const grabRing = !this.pullAnywhere() && this.speed === 0 && !this.finished;
     this.fx.tick(delta, this.car, this.arrow.visible, this.strokes, grabRing);
     if (this.sight.visible) drawSightline(this.sight, this.car, this.view.power, this.objects);
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
+    if (!held) this.drive(delta);
+  }
+
+  private drive(delta: number) {
+    if (this.beat.falling) {
+      if (this.beat.sink(delta, this.car)) this.speed = this.mishap.back();
+      this.audio.drive(0);
+      return;
+    }
     if (this.speed <= 0) return this.rest();
     let remaining = delta / 1000;
-    while (this.speed > 0 && remaining > 0) remaining = this.roll(remaining);
+    while (this.speed > 0 && remaining > 0 && !this.beat.pausing) remaining = this.roll(remaining);
     if (this.speed === 0) this.view.shotStopped();
     this.audio.drive(this.speed / MAX_SPEED);
   }
@@ -204,8 +218,7 @@ class Yard extends Phaser.Scene {
     const reason = this.finished ? "" : this.city.restHazard(this.car);
     if (!reason) return;
     this.abort();
-    this.resetLie(reason, false, true);
-    this.view.shotStopped();
+    this.speed = this.mishap.strike(reason, false, true);
   }
 
   private settle() {
@@ -218,8 +231,7 @@ class Yard extends Phaser.Scene {
 
   restart = () => {
     this.abort();
-    this.speed = 0;
-    this.audio.drive(0);
+    this.speed = this.mishap.cancel();
     this.zone.cancelPickup();
     this.finished = false;
     this.strokes = 0;
@@ -244,25 +256,14 @@ class Yard extends Phaser.Scene {
     const ditch = this.jump.advance(this.car, next, this.tracks);
     if (!wasAir && this.car.altitude > 4) this.audio.fx("jump");
     this.wear.cross(fromX, fromY, this.speed);
-    handleStep(this, next);
+    handleStep(this, next, this.speed);
     this.speed = next.speed;
     const water = wasserkontakt(this.car, this.ground, this.ferry, this.wood);
     const city = this.city.hazard(this.car, this.car.altitude);
     const reason = ditch || water || this.pit.fallAt(this.car.x, this.car.y) || city;
-    if (reason) this.resetLie(reason, !!water, !!city && !reason.includes("Baugrube"));
+    if (reason) this.speed = this.mishap.strike(reason, !!water, !!city && !reason.includes("Baugrube"));
     else if (this.speed === 0) this.settle();
     return remaining - seconds + next.time;
-  }
-
-  private resetLie(reason: string, water: boolean, traffic: boolean) {
-    this.fx.hazard(this.car.x, this.car.y, water, traffic);
-    this.audio.fx(water ? "splash" : traffic ? "horn" : "pit");
-    this.view.kick(0, 1, 0.5);
-    this.speed = 0;
-    this.car.setPosition(this.lie.x, this.ferry.restoreY(this.lie.y)).setRotation(this.drag.heading);
-    this.jump.reset(this.car);
-    this.wood.supports(this.car);
-    setText(this.note, reason);
   }
 }
 

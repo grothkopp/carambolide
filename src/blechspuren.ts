@@ -128,6 +128,7 @@ export class Blechspuren {
   private face = () => {
     const car = this.car;
     this.teile.smoke(car);
+    this.bar.setVisible(this.stage < 2 && !car.sink);
     if (this.bar.visible && this.bar.alpha) {
       this.bar.setPosition(
         car.x + 10 * Math.cos(car.rotation),
@@ -159,12 +160,13 @@ export class Blechspuren {
         size: SCALE,
       });
     else if (showBar) {
-      const angle = body.angle ?? 0;
+      const angle = body.angle ?? 0,
+        front = (16 * body.size) / SCALE;
       models.push({
         ...body,
         mesh: barMesh[this.stage],
-        x: body.x + 16 * Math.cos(angle),
-        y: body.y - 0.78 * 16 * Math.sin(angle),
+        x: body.x + front * Math.cos(angle),
+        y: body.y - 0.78 * front * Math.sin(angle),
       });
     }
   }

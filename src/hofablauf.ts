@@ -2,7 +2,7 @@ import { setText } from "./sprache";
 import { MAX_SPEED } from "./zugpfeil";
 import { caromHit } from "./carambolage";
 import { abrissHit, abrissLaunch } from "./abriss";
-import { showKaputt } from "./abriss-anzeige";
+import { kaputtHint, showKaputt } from "./abriss-anzeige";
 import type { travel } from "./fahrweg";
 import type { Course, Fixture } from "./hofplan";
 import type { Holztransport } from "./holztransport";
@@ -12,6 +12,7 @@ import type { Sandgrube } from "./sandgrube";
 import type { Verladung } from "./verladung";
 import type { Stadthof } from "./stadthof";
 import type { Karambol } from "./karambol";
+import type { Auszeit } from "./auszeit";
 import type { YardAudio } from "./hofklang";
 import type { Hofkamera } from "./hofkamera";
 import type { Blechspuren } from "./blechspuren";
@@ -28,6 +29,7 @@ export type YardParts = {
   view: Hofkamera;
   audio: YardAudio;
   fx: Karambol;
+  beat: Auszeit;
   wood: Holztransport;
   ferry: Pendelsteg;
   ship: Eisbrecher;
@@ -63,10 +65,14 @@ function wrecked(p: YardParts) {
   const hit = abrissHit();
   showKaputt(hit.stufe);
   p.audio.fx("carom", hit.stufe + 1);
+  if (hit.stufe === 2 && !p.note.textContent && kaputtHint(false))
+    setText(p.note, "6 Dinge in einem Schnipper zerlegt · der geht aufs Haus");
   if (hit.kaputt) {
+    kaputtHint(true);
     p.refund();
     p.audio.fx("kaputt");
     p.view.kick(0, 1, 0.9);
+    p.beat.hold(70);
     setText(p.note, "KAPUTT! Der Schnipper geht aufs Haus.");
   }
   return hit;
@@ -113,7 +119,19 @@ export function tickMechanisms(p: YardParts, delta: number) {
   }
 }
 
-export function handleStep(p: YardParts, next: ReturnType<typeof travel>) {
+// A wreck or a raised ramp takes the whole speed, so the stop shows as much as a bank does.
+function ram(p: YardParts, next: ReturnType<typeof travel>, speed: number, word: boolean) {
+  const hit = next.contact ?? { nx: -next.dx, ny: -next.dy },
+    { nx, ny } = hit;
+  const strength = (Math.abs(next.dx * nx + next.dy * ny) * speed) / MAX_SPEED;
+  p.audio.hit("blech", 0.38 + 0.4 * strength);
+  if (strength < 0.1) return;
+  p.fx.ram({ x: p.car.x - nx * 11, y: p.car.y - ny * 11 }, hit, strength, word);
+  p.view.kick(-nx, -ny, 0.4 + strength);
+  if (strength > 0.35) p.beat.hold(35 + 40 * strength);
+}
+
+export function handleStep(p: YardParts, next: ReturnType<typeof travel>, speed: number) {
   if (next.event === "bank") {
     p.wear.impact(next.normalSpeed);
     p.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
@@ -122,19 +140,19 @@ export function handleStep(p: YardParts, next: ReturnType<typeof travel>) {
       if (next.speed > 0) p.audio.fx("carom", caromHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny));
       p.fx.bankHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny, strength);
       p.view.kick(-next.contact.nx, -next.contact.ny, strength);
+      if (strength > 0.5) p.beat.hold(15 + 45 * strength);
     }
     for (const heap of p.heaps) heap.beginPass();
     p.tracks.rebound(p.car, next.heading);
   }
   if (next.event === "raised") setText(p.note, "Rampe oben · erst die Busflanke anstoßen");
-  if (p.jump.latch.hit(next.contact)) {
+  const bus = p.jump.latch.hit(next.contact);
+  if (bus) {
     setText(p.note, "Bus rutscht · Rampe fällt");
     p.audio.fx("chain");
     p.fx.chain(p.car.x, p.car.y);
     p.view.kick(1, 0, 0.85);
   }
-  if (next.event === "solid") {
-    p.audio.hit("blech", 0.38 + (0.4 * next.speed) / MAX_SPEED);
-    p.wear.dent(0.45);
-  }
+  if (next.event === "solid") p.wear.dent(0.45);
+  if (next.event === "solid" || next.event === "raised") ram(p, next, speed, !bus);
 }
