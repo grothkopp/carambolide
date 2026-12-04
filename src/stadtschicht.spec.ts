@@ -1,4 +1,5 @@
 import { expect, test } from "./deutscher-spieltest";
+import courses from "./bahnen.json" with { type: "json" };
 import { imZielhof } from "./hofprobe";
 import { carPointer, collectErrors, pose, touchShot } from "./spieltest";
 
@@ -104,6 +105,22 @@ test("Unter der Hochbahn: Baugrube fängt den Wagen, X senkt die Rampe zum P", a
   await expect(page.locator("#ergebnis")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+for (const [id, x, dy, note] of [
+  ["hochbahn", 165, -24, "In der Baugrube · neuer Anlauf"],
+  ["kronenwinde", 175, -30, "Im Wasser · neuer Anlauf"],
+] as const)
+  test(`Neben der gesenkten Brücke schickt ${id} niemanden mehr zum X`, async ({ page }) => {
+    await page.goto("/examples/restwert/?bahn=" + id);
+    await imZielhof(page);
+    const baseline = await page.evaluate<number>(`${yard}.ground.height * 0.6`);
+    const flick = await touchShot(page);
+    const [tx, ty] = courses[id].target;
+    await flick(tx, baseline + ty);
+    await expect(page.locator("#shot-note")).toContainText(/(Rampe|Brücke) unten/);
+    await flick(x, baseline + dy);
+    await expect(page.locator("#shot-note")).toHaveText(note);
+  });
 
 test("Ziellinie erscheint beim Zielen, Clubrunde überlebt Neuladen", async ({ page }) => {
   const errors = collectErrors(page);

@@ -7,13 +7,8 @@ export class Fahrgrund {
   private readonly sample: boolean;
   readonly height: number;
   private readonly wasser?: Wasserlauf;
-  private readonly wasserHinweis: string;
   constructor(course: Course, height: number, wasser?: Wasserlauf) {
     this.wasser = wasser;
-    this.wasserHinweis =
-      "holz" in course && course.holz === "kronenwinde"
-        ? "Im Seitenarm · am X die Brücke senken oder am Ufer entlang"
-        : "Im Wasser · neuer Anlauf";
     this.height = height;
     this.ice = "ice" in course ? course.ice : undefined;
     this.sample =
@@ -28,7 +23,7 @@ export class Fahrgrund {
       "baugrube" in course;
   }
   wasserBei(car: Punkt, getragen: boolean) {
-    return !getragen && freiesWasser(this.wasser, car) ? this.wasserHinweis : "";
+    return !getragen && freiesWasser(this.wasser, car) ? "Im Wasser · neuer Anlauf" : "";
   }
   interval(remaining: number) {
     return this.sample ? Math.min(remaining, 1 / 120) : remaining;

@@ -8,6 +8,7 @@ export function wasserkontakt(car: ReliefSprite, ground: Fahrgrund, ferry: Pende
   const getragen = bruecke || car.altitude > 0 || ferry.aboard(car.x, car.y);
   const meldung = ground.wasserBei(car, getragen);
   if (!meldung) return "";
+  const hinweis = wood.waterHint || meldung;
   const scene = car.scene;
   // Leave the impact visible at the river after the car returns to its last lie.
   const ring = scene.add
@@ -29,5 +30,5 @@ export function wasserkontakt(car: ReliefSprite, ground: Fahrgrund, ferry: Pende
     ease: "Sine.Out",
     onComplete: clear,
   });
-  return meldung;
+  return hinweis;
 }

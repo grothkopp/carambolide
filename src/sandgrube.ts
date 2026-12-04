@@ -67,6 +67,7 @@ export class Sandgrube {
     if (!this.pit || this.progress === 1) return "";
     const [cx, cy, rx, ry] = this.pit;
     if (((x - cx) / rx) ** 2 + ((y - this.baseline - cy) / ry) ** 2 >= 1) return "";
-    return this.course ? "In der Senke · Keil am X lösen" : "Im Staubtrichter · außen herum";
+    if (!this.course) return "Im Staubtrichter · außen herum";
+    return this.moving ? "In der Senke · neuer Anlauf" : "In der Senke · Keil am X lösen";
   }
 }

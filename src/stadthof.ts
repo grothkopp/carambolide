@@ -183,7 +183,9 @@ export class Stadthof {
     const dx = Math.abs(car.x - this.laneX),
       dy = Math.abs(car.y - this.base);
     if (dx > this.pitHalfW - 2 || dy > this.pitHalfH - 2) return "";
-    return this.bridge >= 1 && dy <= 20 ? "" : "In der Baugrube · Riegel am X lösen";
+    if (this.bridge >= 1 && dy <= 20) return "";
+    const released = this.lowering || this.bridge > 0;
+    return released ? "In der Baugrube · neuer Anlauf" : "In der Baugrube · Riegel am X lösen";
   }
 
   private paintFloor = (ctx: CanvasRenderingContext2D, scale: number) => {

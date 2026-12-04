@@ -47,6 +47,12 @@ export class Holztransport {
     this.moving = true;
     return this.log ? "Stamm gelöst · er treibt ab" : "Winde gelöst · Brücke sinkt";
   }
+  // Until the X has let the winch go: afterwards there is nothing left to hit.
+  get waterHint() {
+    return this.id === "kronenwinde" && !this.progress && !this.moving
+      ? "Im Seitenarm · am X die Brücke senken oder am Ufer entlang"
+      : "";
+  }
   position(t: number) {
     this.progress = t;
     if (this.log) {
