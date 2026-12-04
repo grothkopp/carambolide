@@ -1,11 +1,13 @@
 import type Phaser from "phaser";
 import { LACKE, lackId } from "./lackiererei";
 import { schaden } from "./wagenschaden";
+import { DICHTE } from "./bildraum";
 
 type Stift = CanvasRenderingContext2D;
 type Wagen = { x: number; y: number; rotation: number; altitude: number };
 const TINTE = "#292331",
-  FELD = 48;
+  K = DICHTE / 2,
+  FELD = 48 * K;
 
 function platte(g: Stift, farbe: string, ecken: number[][]) {
   g.fillStyle = farbe;
@@ -96,7 +98,7 @@ function textur(scene: Phaser.Scene) {
   g.lineWidth = 1.6;
   g.lineJoin = "round";
   for (const [i, male] of teile.entries()) {
-    g.setTransform(1, 0, 0, 0.82, FELD * (i + 0.5), FELD / 2);
+    g.setTransform(K, 0, 0, 0.82 * K, FELD * (i + 0.5), FELD / 2);
     male(g, lack);
     flaeche.add(i, 0, FELD * i, 0, FELD, FELD);
   }
@@ -143,7 +145,7 @@ export class Blechteile {
       dy = Math.sin(car.rotation);
     const teil = this.scene.add
       .image(car.x, car.y, textur(this.scene), stufe - 2)
-      .setScale(0.38)
+      .setScale(0.38 / K)
       .setDepth(2.7)
       .setFlipY(seite < 0);
     this.liegen.push(teil);

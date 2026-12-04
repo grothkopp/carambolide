@@ -2,6 +2,7 @@ import courses from "./bahnen.json" with { type: "json" };
 import { wasserlauf } from "./wasserlauf";
 import { fernwasser, flussbild } from "./flussbild";
 import type Phaser from "phaser";
+import { DICHTE } from "./bildraum";
 import type { Anlauf } from "./anfahrten";
 import { anlaufBoden, strassenStil, umlandMuster, zufall, type Rechteck } from "./anfahrtsbild-gelaende";
 import { fernStrasse } from "./anfahrtsbild-marken";
@@ -9,18 +10,27 @@ import { requisitenbild } from "./anfahrtsbild-requisiten";
 import { wandbild, type Wand } from "./anfahrtsbild-wand";
 import { dschungelWelt, eisWelt } from "./naturwelt";
 import { hofkulisse } from "./hofkulisse";
+import { landschaft } from "./landschaftsbild";
 import { fernKorridor, korridorFuer } from "./stadtkorridor";
 import { stadtWelt } from "./stadtwelt";
 import { wuestenWelt } from "./wuestenwelt";
+import { WAGENFELD } from "./wagenlack";
 import requisiten from "./assets/anfahrtsbild-requisiten.webp";
+import fein0 from "./assets/anfahrtsbild-requisiten-4-0.webp";
+import fein1 from "./assets/anfahrtsbild-requisiten-4-1.webp";
+import fein2 from "./assets/anfahrtsbild-requisiten-4-2.webp";
 import wagen from "./assets/anfahrtsbild-wagen.webp";
+import wagenFein from "./assets/anfahrtsbild-wagen-4.webp";
 
 type Bild = { id: string; height: number; abbauen: () => void };
 const alt = new WeakMap<Phaser.Scene, Bild>();
 
+const seiten = DICHTE > 2 ? [fein0, fein1, fein2] : [requisiten];
+
 export function ladeAnfahrtsbild(loader: Phaser.Loader.LoaderPlugin) {
-  loader.image("anlaufrequisiten", requisiten);
-  loader.spritesheet("anlaufwagen", wagen, { frameWidth: 96, frameHeight: 96 });
+  for (const [i, seite] of seiten.entries()) loader.image("anlaufrequisiten-" + i, seite);
+  const feld = { frameWidth: WAGENFELD, frameHeight: WAGENFELD };
+  loader.spritesheet("anlaufwagen", DICHTE > 2 ? wagenFein : wagen, feld);
 }
 
 function ausschnitt(waende: Wand[]): Rechteck {
@@ -32,33 +42,22 @@ function ausschnitt(waende: Wand[]): Rechteck {
   return { x, y, w, h };
 }
 
-function landschaft(scene: Phaser.Scene, r: Rechteck, name: string, depth: number) {
-  const scale = Math.min(2, 2048 / r.w, 2048 / r.h);
-  const texture = scene.textures.createCanvas(name, Math.ceil(r.w * scale), Math.ceil(r.h * scale))!;
-  const image = scene.add
-    .image(r.x, r.y, name)
-    .setOrigin(0)
-    .setDepth(depth)
-    .setScale(1 / scale)
-    .setName(name);
-  texture.context.setTransform(scale, 0, 0, scale, -r.x * scale, -r.y * scale);
-  return { texture, image };
-}
-
 export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, bahn: Anlauf, waende: Wand[]) {
   const bisher = alt.get(scene);
   if (bisher?.id === id && bisher.height === height) return;
   bisher?.abbauen();
   const r = ausschnitt(waende),
     z = zufall(id);
-  const muster = scene.textures.createCanvas("anlauf-kies", 256, 256)!;
+  const muster = scene.textures.createCanvas("anlauf-kies", 256 * DICHTE, 256 * DICHTE)!;
+  muster.context.scale(DICHTE, DICHTE);
   umlandMuster(muster.context, bahn.biom);
   muster.refresh();
   const cx = r.x + r.w / 2,
     cy = r.y + r.h / 2;
   const weit = scene.add
     .tileSprite(cx, cy, 4096, 4096, muster.key)
-    .setTilePosition(cx - 2048, cy - 2048)
+    .setTileScale(1 / DICHTE)
+    .setTilePosition((cx - 2048) * DICHTE, (cy - 2048) * DICHTE)
     .setDepth(-3)
     .setName("anlauf-umland");
   const lauf = wasserlauf(id, height, bahn),
@@ -70,29 +69,28 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   const trasse = fernKorridor(scene, korridor);
   const boden = landschaft(scene, r, "anlauf-boden", -1.5);
   const info = { bahn, height, id, lauf, torY: park.y, korridor };
-  const wueste = bahn.biom === "wueste" ? wuestenWelt(boden.texture.context, r, info) : undefined;
-  anlaufBoden(boden.texture.context, r, muster.canvas, { ...info, course, grund: wueste?.grund });
-  flussbild(boden.texture.context, lauf, bahn.biom, r, z);
-  const atlas = scene.textures.get("anlaufrequisiten").getSourceImage() as HTMLImageElement;
-  requisitenbild(boden.texture.context, atlas, r, { ...info, sperren: wueste?.sperren }, z);
+  const wueste = bahn.biom === "wueste" ? wuestenWelt(boden.context, r, info) : undefined;
+  anlaufBoden(boden.context, r, muster.canvas, { ...info, course, grund: wueste?.grund });
+  flussbild(boden.context, lauf, bahn.biom, r, z);
+  const atlas = seiten.map(
+    (_, i) => scene.textures.get("anlaufrequisiten-" + i).getSourceImage() as HTMLImageElement,
+  );
+  requisitenbild(boden.context, atlas, r, { ...info, sperren: wueste?.sperren }, z);
   wueste?.zeichnen();
-  if (bahn.biom === "stadt") stadtWelt(boden.texture.context, r, info, z);
-  else if (bahn.biom === "dschungel") dschungelWelt(boden.texture.context, r, info, z);
-  else if (bahn.biom === "eis") eisWelt(boden.texture.context, r, info, z);
-  boden.texture.refresh();
+  if (bahn.biom === "stadt") stadtWelt(boden.context, r, info, z);
+  else if (bahn.biom === "dschungel") dschungelWelt(boden.context, r, info, z);
+  else if (bahn.biom === "eis") eisWelt(boden.context, r, info, z);
+  boden.refresh();
   const mauer = landschaft(scene, r, "anlauf-waende", 2.7);
-  wandbild(mauer.texture.context, waende, { ...info, biom: bahn.biom });
-  mauer.texture.refresh();
+  wandbild(mauer.context, waende, { ...info, biom: bahn.biom });
+  mauer.refresh();
   // Between the ground and the live models, so a shed in the yard still stands in front of it.
   const kulisse = landschaft(scene, { x: -80, y: -112, w: 480, h: height + 162 }, "hof-kulisse", 2.4);
-  hofkulisse(kulisse.texture.context, { ...info, biom: bahn.biom });
-  kulisse.texture.refresh();
+  hofkulisse(kulisse.context, { ...info, biom: bahn.biom });
+  kulisse.refresh();
   function abbauen() {
     scene.events.off("shutdown", abbauen);
-    for (const obj of [boden, mauer, kulisse]) {
-      obj.image.destroy();
-      scene.textures.remove(obj.texture.key);
-    }
+    for (const obj of [boden, mauer, kulisse]) obj.destroy();
     fluss?.destroy();
     trasse?.destroy();
     zufahrt.destroy();

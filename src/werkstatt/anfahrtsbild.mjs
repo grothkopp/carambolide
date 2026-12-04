@@ -24,75 +24,103 @@ const namen = [
   "blechspuren",
   "kleinteile",
 ];
-try {
-  const page = await browser.newPage({ viewport: { width: 640, height: 640 }, deviceScaleFactor: 1 });
-  await page.goto((process.argv[2] ?? "http://127.0.0.1:5173") + "/examples/restwert/bahnen.json");
-  const pictures = await page.evaluate(async (namen) => {
-    const dir = "/examples/restwert/";
-    const { ComicRenderer } = await import(dir + "comic-renderer.ts");
-    const { surface } = await import(dir + "werkstatt/bildflaeche.ts");
-    const { DETAIL, APRON, BOTTOM } = await import(dir + "bildraum.ts");
-    const { modelle } = await import(dir + "anfahrtsbild-requisiten.ts");
-    const libraries = await Promise.all(
-      namen.map(async (name) => (await fetch(dir + "assets/" + name + ".bin")).arrayBuffer()),
-    );
-    const renderer = new ComicRenderer();
-    renderer.load(...libraries);
-    const tracks = { compose() {}, texture: { canvas: document.createElement("canvas") }, revision: 0 };
-    /** @param {HTMLCanvasElement} canvas */
-    const encode = (canvas) => canvas.toDataURL("image/webp", 0.98).split(",")[1];
-    /** @param {CanvasRenderingContext2D} ctx */
-    function clipped(ctx) {
+/** @typedef {{ DETAIL: number, modelle: readonly string[], surface: (w: number, h: number) => CanvasRenderingContext2D, encode: (c: HTMLCanvasElement) => string, clipped: (g: CanvasRenderingContext2D) => boolean, render: (tile: CanvasRenderingContext2D, size: number, mesh: string, angle: number, pivot: number) => void, destroy: () => void }} Werk */
+
+/** @param {string[]} namen */
+async function einrichten(namen) {
+  const dir = "/examples/restwert/";
+  const { ComicRenderer } = await import(dir + "comic-renderer.ts");
+  const { surface } = await import(dir + "werkstatt/bildflaeche.ts");
+  const { DETAIL, APRON, BOTTOM } = await import(dir + "bildraum.ts");
+  const { modelle } = await import(dir + "anfahrtsbild-requisiten.ts");
+  const libraries = await Promise.all(
+    namen.map(async (name) => (await fetch(dir + "assets/" + name + ".bin")).arrayBuffer()),
+  );
+  const renderer = new ComicRenderer();
+  renderer.load(...libraries);
+  const tracks = { compose() {}, texture: { canvas: document.createElement("canvas") }, revision: 0 };
+  /** @type {Werk} */
+  const werk = {
+    DETAIL,
+    modelle,
+    surface,
+    encode: (canvas) => canvas.toDataURL("image/webp", 0.98).split(",")[1],
+    clipped(ctx) {
       const { width: w, height: h } = ctx.canvas;
       const data = ctx.getImageData(0, 0, w, h).data;
       /** @param {number} x @param {number} y */
       const visible = (x, y) => data[(y * w + x) * 4 + 3] >= 28;
-      for (let x = 0; x < w; x++)
-        if (visible(x, 1) || visible(x, 0) || visible(x, h - 2) || visible(x, h - 1)) return true;
-      for (let y = 0; y < h; y++)
-        if (visible(1, y) || visible(0, y) || visible(w - 1, y) || visible(w - 2, y)) return true;
+      for (let d = 0; d < DETAIL; d++) {
+        for (let x = 0; x < w; x++) if (visible(x, d) || visible(x, h - 1 - d)) return true;
+        for (let y = 0; y < h; y++) if (visible(d, y) || visible(w - 1 - d, y)) return true;
+      }
       return false;
-    }
-    /** @param {CanvasRenderingContext2D} tile @param {number} size @param {string} mesh @param {number} angle @param {number} pivot */
-    function render(tile, size, mesh, angle, pivot) {
+    },
+    render(tile, size, mesh, angle, pivot) {
       const side = tile.canvas.width / DETAIL;
       tile.clearRect(0, 0, tile.canvas.width, tile.canvas.height);
-      renderer.render(
-        tile,
-        side - APRON - BOTTOM,
-        [{ mesh, size, angle, x: side / 2, y: pivot - APRON }],
-        null,
-        tracks,
-      );
+      const model = { mesh, size, angle, x: side / 2, y: pivot - APRON };
+      renderer.render(tile, side - APRON - BOTTOM, [model], null, tracks);
+    },
+    destroy: () => renderer.destroy(),
+  };
+  Object.assign(window, { werk });
+}
+
+function zeichnen() {
+  const { DETAIL, modelle, surface, encode, clipped, render, destroy } = /** @type {{ werk: Werk }} */ (
+    /** @type {unknown} */ (window)
+  ).werk;
+  // Pages stay under 2048 px: eight tiles a row at 192 px, five at 384 px.
+  const tile = surface(96, 96),
+    feld = tile.canvas.width,
+    spalten = Math.min(8, Math.floor(2048 / feld)),
+    seiten = [];
+  for (let i = 0; i < modelle.length * 2; i++) {
+    const k = i % (spalten * spalten),
+      rest = modelle.length * 2 - i;
+    if (!k) seiten.push(surface(96 * spalten, 96 * Math.min(spalten, Math.ceil(rest / spalten))));
+    let size = 8.5;
+    for (let retry = 0; retry < 5; retry++) {
+      render(tile, size, modelle[i >> 1], [-0.26, 0.81][i % 2], 96 * 0.66);
+      if (!clipped(tile)) break;
+      size *= 0.8;
     }
-    const tile = surface(96, 96),
-      atlas = surface(96 * 8, 96 * Math.ceil((modelle.length * 2) / 8));
-    for (let i = 0; i < modelle.length * 2; i++) {
-      const mesh = modelle[i >> 1],
-        angle = [-0.26, 0.81][i % 2];
-      let size = 8.5;
-      for (let retry = 0; retry < 5; retry++) {
-        render(tile, size, mesh, angle, 96 * 0.66);
-        if (!clipped(tile)) break;
-        size *= 0.8;
-      }
-      atlas.drawImage(tile.canvas, (i % 8) * 192, Math.floor(i / 8) * 192);
-    }
-    const frame = surface(48, 48),
-      car = surface(48 * 8, 48 * 8);
-    for (let i = 0; i < 64; i++) {
-      render(frame, 7.3, "car", (i * Math.PI) / 32, 24);
-      car.drawImage(frame.canvas, (i % 8) * 96, Math.floor(i / 8) * 96);
-    }
-    renderer.destroy();
-    return { requisiten: encode(atlas.canvas), wagen: encode(car.canvas) };
-  }, namen);
+    seiten[seiten.length - 1].drawImage(tile.canvas, (k % spalten) * feld, Math.floor(k / spalten) * feld);
+  }
+  const frame = surface(48, 48),
+    car = surface(48 * 8, 48 * 8);
+  for (let i = 0; i < 64; i++) {
+    render(frame, 7.3, "car", (i * Math.PI) / 32, 24);
+    car.drawImage(frame.canvas, (i % 8) * frame.canvas.width, Math.floor(i / 8) * frame.canvas.width);
+  }
+  destroy();
+  const fein = DETAIL > 2 ? "-" + DETAIL : "";
+  /** @type {Record<string, string>} */
+  const out = { ["wagen" + fein]: encode(car.canvas) };
+  for (const [i, seite] of seiten.entries())
+    out["requisiten" + (fein && fein + "-" + i)] = encode(seite.canvas);
+  return out;
+}
+
+// The phone sheets come from a 640 px page (2 px per unit), the wide-screen ones from 1280 px (4 px).
+/** @param {number} breite */
+async function bilder(breite) {
+  const page = await browser.newPage({ viewport: { width: breite, height: 640 }, deviceScaleFactor: 1 });
+  await page.goto((process.argv[2] ?? "http://127.0.0.1:5173") + "/examples/restwert/bahnen.json");
+  await page.evaluate(einrichten, namen);
+  const pictures = await page.evaluate(zeichnen);
+  await page.close();
   for (const [name, data] of Object.entries(pictures)) {
     await writeFile(
       new URL("../assets/anfahrtsbild-" + name + ".webp", import.meta.url),
       Buffer.from(data, "base64"),
     );
   }
+}
+try {
+  await bilder(640);
+  await bilder(1280);
 } finally {
   await browser.close();
 }

@@ -3,6 +3,7 @@ import type { Anlauf, Punkt } from "./anfahrten";
 import type { Rechteck, Zufall } from "./anfahrtsbild-gelaende";
 import { einfahrtFrei, einfahrtPunkt } from "./anfahrtsbild-marken";
 import { blockiertKorridor, type Korridor } from "./stadtkorridor";
+import { DICHTE } from "./bildraum";
 
 export const modelle = [
   "bluff",
@@ -94,10 +95,12 @@ function frei(o: Objekt, b: Anlauf, height: number, andere: Objekt[]) {
   return andere.every((a) => Math.hypot(a.x - o.x, a.y - o.y) > (a.radius + o.radius) * 0.86);
 }
 
-function schattenAtlas(src: CanvasImageSource) {
+type Seite = HTMLImageElement | HTMLCanvasElement;
+
+function schattenAtlas(src: Seite) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1536;
-  canvas.height = 1536;
+  canvas.width = src.width;
+  canvas.height = src.height;
   const g = canvas.getContext("2d")!;
   g.drawImage(src, 0, 0);
   g.globalCompositeOperation = "source-in";
@@ -106,10 +109,16 @@ function schattenAtlas(src: CanvasImageSource) {
   return canvas;
 }
 
-function zeichnen(g: CanvasRenderingContext2D, o: Objekt, atlas: CanvasImageSource) {
-  const sx = (o.frame % 8) * 192,
-    sy = Math.floor(o.frame / 8) * 192;
-  g.drawImage(atlas, sx, sy, 192, 192, -48 * o.groesse, -63.36 * o.groesse, 96 * o.groesse, 96 * o.groesse);
+// The atlas is one page of 192 px tiles on phones and three of 384 px tiles on wide screens.
+function zeichnen(g: CanvasRenderingContext2D, o: Objekt, atlas: Seite[]) {
+  const feld = 96 * DICHTE,
+    spalten = Math.floor(atlas[0].width / feld),
+    jeSeite = spalten * Math.floor(atlas[0].height / feld),
+    k = o.frame % jeSeite;
+  const seite = atlas[Math.floor(o.frame / jeSeite)],
+    sx = (k % spalten) * feld,
+    sy = Math.floor(k / spalten) * feld;
+  g.drawImage(seite, sx, sy, feld, feld, -48 * o.groesse, -63.36 * o.groesse, 96 * o.groesse, 96 * o.groesse);
 }
 
 type Stellen = (x: number, y: number, mesh: Modell, groesse: number) => boolean;
@@ -141,8 +150,8 @@ function kurvengruppen(bahn: Anlauf, held: Modell[], stelle: Stellen, z: Zufall)
   }
 }
 
-function zeichneAlle(g: CanvasRenderingContext2D, objekte: Objekt[], atlas: CanvasImageSource) {
-  const schatten = schattenAtlas(atlas);
+function zeichneAlle(g: CanvasRenderingContext2D, objekte: Objekt[], atlas: Seite[]) {
+  const schatten = atlas.map(schattenAtlas);
   objekte.sort((a, b) => a.y - b.y);
   for (const o of objekte) {
     g.save();
@@ -170,7 +179,7 @@ function belegt(info: Sperren, x: number, y: number, radius: number) {
 
 export function requisitenbild(
   g: CanvasRenderingContext2D,
-  atlas: CanvasImageSource,
+  atlas: HTMLImageElement[],
   r: Rechteck,
   info: {
     bahn: Anlauf;

@@ -1,5 +1,8 @@
 import { lackId, lackRGB } from "./lackiererei";
+import { DICHTE } from "./bildraum";
 import type Phaser from "phaser";
+
+export const WAGENFELD = 48 * DICHTE;
 
 // Teal bodywork is the only paint on the car whose green and blue both outweigh red this far.
 export function umlackieren(g: CanvasRenderingContext2D, w: number, h: number, rgb: readonly number[]) {
@@ -27,8 +30,8 @@ export function wagenTextur(scene: Phaser.Scene) {
   g.drawImage(quelle, 0, 0);
   umlackieren(g, canvas.width, canvas.height, lackRGB);
   const textur = scene.textures.addCanvas(key, canvas)!,
-    spalten = Math.floor(canvas.width / 96);
-  for (let i = 0; i < spalten * Math.floor(canvas.height / 96); i++)
-    textur.add(i, 0, (i % spalten) * 96, Math.floor(i / spalten) * 96, 96, 96);
+    spalten = Math.floor(canvas.width / WAGENFELD);
+  for (let i = 0; i < spalten * Math.floor(canvas.height / WAGENFELD); i++)
+    textur.add(i, 0, (i % spalten) * WAGENFELD, Math.floor(i / spalten) * WAGENFELD, WAGENFELD, WAGENFELD);
   return key;
 }

@@ -1,10 +1,10 @@
 import type Phaser from "phaser";
+import { WAGENFELD as FELD } from "./wagenlack";
 
 type Stift = CanvasRenderingContext2D;
 type Lage = { cos: number; sin: number };
 type Ort = [number, number, number];
-const FELD = 96,
-  BILDER = 64,
+const BILDER = 64,
   DUNKEL = "#1c1820",
   BLANK = "#e9f4f0";
 
@@ -137,7 +137,7 @@ const stufen = [
     biss(g, l, [15.5, 7.5, 8.5], 2.1);
     biss(g, l, [0, -8.6, 13], 1.7);
     g.fillStyle = "rgba(46,34,40,0.32)";
-    g.fillRect(0, 0, FELD, FELD);
+    g.fillRect(0, 0, 96, 96);
     strich(
       g,
       l,
@@ -173,6 +173,7 @@ function zeichnen(scene: Phaser.Scene, basis: string, stufe: number, key: string
     g.rect(x, y, FELD, FELD);
     g.clip();
     g.translate(x, y);
+    g.scale(FELD / 96, FELD / 96);
     g.globalCompositeOperation = "source-atop";
     for (const male of stufen.slice(0, stufe)) male(g, { cos: Math.cos(a), sin: Math.sin(a) });
     g.restore();
@@ -184,6 +185,8 @@ export function schadenTextur(scene: Phaser.Scene, basis: string, stufe: number)
   if (!stufe) return basis;
   if (merk.basis === basis && merk.stufe === stufe) return merk.key;
   const key = basis + "-s" + stufe;
+  // One damaged sheet at a time: on a wide screen each is a 1536 px canvas.
+  if (merk.key && scene.textures.exists(merk.key)) scene.textures.remove(merk.key);
   if (!scene.textures.exists(key)) zeichnen(scene, basis, stufe, key);
   Object.assign(merk, { basis, stufe, key });
   return key;

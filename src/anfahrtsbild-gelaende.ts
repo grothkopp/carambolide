@@ -61,6 +61,13 @@ function platte(g: Stift, x: number, y: number, groesse: number, z: Zufall) {
   g.fill();
 }
 
+// The pattern tile is drawn at the bake's density, so one of its pixels is not one unit.
+function kies(g: Stift, muster: HTMLCanvasElement) {
+  const fuellung = g.createPattern(muster, "repeat")!;
+  fuellung.setTransform(new DOMMatrix().scale(256 / muster.width));
+  return fuellung;
+}
+
 export function umlandMuster(g: Stift, biom: Biom) {
   const feld = 256,
     z = zufall(biom),
@@ -157,7 +164,7 @@ function fahrstreifen(
   }
   g.globalAlpha = dashes ? 0.12 : 0.2;
   g.lineWidth = breite + 3;
-  g.strokeStyle = g.createPattern(muster, "repeat")!;
+  g.strokeStyle = kies(g, muster);
   g.stroke(pfad);
   for (const seite of [-7, 7]) {
     const spur = strasse(punkte, seite);
@@ -217,7 +224,7 @@ export function anlaufBoden(
     grund,
   }: { bahn: Anlauf; course: Course; height: number; korridor?: Korridor; grund?: () => void },
 ) {
-  g.fillStyle = g.createPattern(muster, "repeat")!;
+  g.fillStyle = kies(g, muster);
   g.fillRect(r.x, r.y, r.w, r.h);
   grund?.();
   const h = height * 0.6,
