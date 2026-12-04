@@ -1,0 +1,62 @@
+import type { Page } from "@playwright/test";
+import courses from "./bahnen.json" with { type: "json" };
+import { expect, test } from "./deutscher-spieltest";
+
+const order = Object.keys(courses);
+async function open(page: Page, done: number) {
+  await page.addInitScript(
+    (ids: string[]) => {
+      for (const id of ids) localStorage.setItem(`restwert:langbahn:club:${id}:6:p`, "1");
+    },
+    order.slice(0, done),
+  );
+  await page.goto("/examples/restwert/");
+  await expect(page.locator("#clubhaus")).toBeVisible();
+}
+
+test("Nach sieben Bahnen führt die Tafel mit einem Klick zur achten", async ({ page }) => {
+  await open(page, 7);
+  await expect(page.locator("#bahninfo h3")).toHaveText("Wurzelbogen");
+  await expect(page.locator('.halt[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator("#abschlag")).toHaveText("Weiter");
+  await page.locator("#abschlag").click();
+  await expect(page.locator("#bahn")).toHaveText("Wurzelbogen");
+  expect(new URL(page.url()).searchParams.get("bahn")).toBe("wurzelbogen");
+  await page.getByRole("button", { name: "Spielmenü" }).click();
+  await page.locator("#spielmenue .club-oeffnen").click();
+  await expect(page.locator("#weltatlas h3")).toHaveText("Wurzelbogen");
+});
+
+test("Der Atlas öffnet bei der nächsten offenen Bahn, auch nach einem Weltwechsel", async ({ page }) => {
+  await open(page, 7);
+  await page.locator("#atlas-oeffnen").click();
+  const name = page.locator("#weltatlas h3");
+  await expect(name).toHaveText("Wurzelbogen");
+  await page.keyboard.press("ArrowLeft");
+  await expect(name).toHaveText("Übungshof");
+  await page.keyboard.press("ArrowRight");
+  await expect(name).toHaveText("Wurzelbogen");
+});
+
+for (const [done, name] of [
+  [0, "Übungshof"],
+  [1, "Prallhof"],
+  [20, "Übungshof"],
+] as const)
+  test(`Mit ${done} fertigen Bahnen ist auf der Tafel ${name} gewählt`, async ({ page }) => {
+    await open(page, done);
+    await expect(page.locator("#bahninfo h3")).toHaveText(name);
+    await expect(page.locator('.halt[aria-pressed="true"] span')).toHaveText(name);
+    await expect(page.locator("#abschlag")).toHaveText("Bahn spielen");
+  });
+
+test.describe("auf dem kleinsten Handy", () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
+  test("Die längste Bahntafel verdeckt keinen Halt", async ({ page }) => {
+    await open(page, 19);
+    await expect(page.locator("#bahninfo h3")).toHaveText("Unter der Hochbahn");
+    const label = (await page.locator('[data-course="hof"] span').boundingBox())!;
+    const panel = (await page.locator("#bahninfo").boundingBox())!;
+    expect(label.y + label.height).toBeLessThanOrEqual(panel.y);
+  });
+});

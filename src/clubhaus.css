@@ -233,6 +233,10 @@
   object-fit: cover;
   object-position: center;
 }
+/* A course past the board's three stops: the world map around it fills the frame. */
+.weiter .panorama {
+  object-fit: cover;
+}
 .kartendaten {
   padding: clamp(12px, 2vw, 24px);
 }
@@ -490,6 +494,13 @@
   }
 }
 @media (max-width: 360px) and (orientation: portrait) {
+  /* Its longer names and jobs would push the panel over stop 1. */
+  .weiter .auftragstext {
+    display: none;
+  }
+  #bahninfo.weiter h3 {
+    font-size: 22px;
+  }
   .clubkopf #atlas-oeffnen,
   .clubkopf select {
     padding-inline: 5px;
@@ -536,6 +547,13 @@
   }
 }
 @media (orientation: landscape) and (max-height: 430px) {
+  .weiter .auftragstext {
+    display: none;
+  }
+  .weiter #abschlag {
+    justify-content: center;
+    padding: 0 3px;
+  }
   .clubplatte {
     width: 100%;
   }

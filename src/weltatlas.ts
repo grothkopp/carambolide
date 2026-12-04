@@ -30,6 +30,13 @@ function makeButtons(
   });
 }
 
+// The map around a course, for a picture that crops to its frame.
+export function mapView(id: CourseId) {
+  const index = worlds.findIndex((world) => world.bahnen.some((b) => b.id === id)),
+    stop = worlds[index].bahnen.find((b) => b.id === id)!;
+  return { src: maps[index], position: `${stop.x}% ${stop.y}%` };
+}
+
 function lockHint(id: CourseId) {
   const req = unlockRequirement(id);
   return req ? fmt("Erst {name} abschließen", "Complete {name} first", { name: tr(courses[req].name) }) : "";
@@ -226,8 +233,9 @@ export function bindAtlas(play: (id: CourseId) => void, scores: ClubScores, sign
     if (next < 0 || next >= worlds.length || next === index) return;
     const dir = next > index ? "next" : "prev";
     index = next;
-    const unlockedIdx = worlds[index].bahnen.findIndex((b) => playable(b.id) && isUnlocked(scores, b.id));
-    selected = unlockedIdx >= 0 ? unlockedIdx : 0;
+    const open = worlds[index].bahnen.filter((b) => playable(b.id) && isUnlocked(scores, b.id));
+    const fresh = open.find((b) => playable(b.id) && !Number.isFinite(scores.score(b.id).best));
+    selected = Math.max(0, worlds[index].bahnen.indexOf(fresh ?? open[0]));
     delete mapEl.dataset.slide;
     if (mapEl.offsetWidth >= 0) mapEl.dataset.slide = dir;
     draw();

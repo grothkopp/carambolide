@@ -16,6 +16,10 @@ export function isUnlocked(scores: ClubScores, id: CourseId): boolean {
   if (!prev) return true;
   return Number.isFinite(scores.score(id).best) || Number.isFinite(scores.score(prev).best);
 }
+// Where a returning player goes on: the first open course without a best score.
+export function nextUp(scores: ClubScores) {
+  return courseOrder.find((id) => isUnlocked(scores, id) && !Number.isFinite(scores.score(id).best));
+}
 export function campaignStars(scores: ClubScores) {
   const earned = courseOrder.reduce((sum, id) => sum + earnedStars(scores.score(id), courses[id].par), 0);
   return { earned, max: courseOrder.length * 3 };

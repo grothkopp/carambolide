@@ -119,6 +119,7 @@ export class Bahnwahl {
       this.round.start(!!round);
       select(id);
     }, toMenu);
+    this.club.resume();
     if (!routeId()) this.club.open();
     return () => {
       listeners.abort();
