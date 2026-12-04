@@ -114,8 +114,9 @@ for (const [id, finish] of Object.entries(finishes)) {
     for (const [x, y] of finish) {
       if (id === "lieferfenster" && x > 140) {
         const crossY = baseline + 33;
+        // The vans drive towards larger y: leave as one has just passed, with the next still 50 away.
         await page.waitForFunction(
-          `((s) => s.city.vanYs.every((vy) => Math.abs(vy - ${crossY}) > 36))(window.game.scene.getScenes(true)[0])`,
+          `((s) => s.city.vanYs.every((vy) => vy - ${crossY} > 36 || ${crossY} - vy > 50))(window.game.scene.getScenes(true)[0])`,
         );
       }
       if (id === "flachwagen" && x > 140) {
