@@ -158,7 +158,7 @@ class Yard extends Phaser.Scene {
       this.audio.drive(this.speed / MAX_SPEED);
       this.audio.hit("kies", 0.24 + (0.43 * this.speed) / MAX_SPEED);
       this.ferry.markLie(this.car.x, this.car.y);
-      this.lie = { x: this.car.x, y: this.car.y };
+      if (!this.city.onLane(this.car.x)) this.lie = { x: this.car.x, y: this.car.y };
       this.counter.textContent = String(++this.strokes);
       setText(this.note, "");
       for (const heap of this.heaps) heap.beginPass();
@@ -192,11 +192,20 @@ class Yard extends Phaser.Scene {
     this.fx.tick(delta, this.car, this.arrow.visible, this.strokes, grabRing);
     if (this.sight.visible) drawSightline(this.sight, this.car, this.view.power, this.objects);
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
-    if (this.speed <= 0) return;
+    if (this.speed <= 0) return this.rest();
     let remaining = delta / 1000;
     while (this.speed > 0 && remaining > 0) remaining = this.roll(remaining);
     if (this.speed === 0) this.view.shotStopped();
     this.audio.drive(this.speed / MAX_SPEED);
+  }
+
+  // Traffic honks a car that stopped in its way back to the last lie outside the lane.
+  private rest() {
+    const reason = this.finished ? "" : this.city.restHazard(this.car);
+    if (!reason) return;
+    this.abort();
+    this.resetLie(reason, false, true);
+    this.view.shotStopped();
   }
 
   private settle() {

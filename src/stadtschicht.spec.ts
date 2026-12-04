@@ -2,6 +2,8 @@ import { expect, test } from "./deutscher-spieltest";
 import { imZielhof } from "./hofprobe";
 import { carPointer, collectErrors, pose, touchShot } from "./spieltest";
 
+const yard = "window.game.scene.getScenes(true)[0]";
+
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 
 test("Lieferfenster: Lieferwagen stoppt den Schuss, die Lücke trägt bis zur Abholung", async ({
@@ -45,6 +47,45 @@ test("Flachwagen: Hoher Güterwagen blockiert, Flachwagen lässt sich übersprin
   await expect(page.locator("#ergebnis")).toBeVisible();
   await expect(page.locator("#stern-auftrag")).toHaveAccessibleName(/verdient/);
   expect(errors).toEqual([]);
+});
+
+test("Flachwagen: Neben der Rampe führt kein Weg über das Gleis", async ({ page }) => {
+  await page.goto("/examples/restwert/?bahn=flachwagen");
+  await imZielhof(page);
+  const row = (await page.evaluate<number>(`${yard}.ground.height * 0.6`)) + 45;
+  const flick = await touchShot(page);
+  await flick(120, row);
+  expect((await pose(page)).x).toBeCloseTo(120, 0);
+  for (const x of [205, 157]) {
+    await flick(x, row);
+    await expect(page.locator("#shot-note")).toContainText(/Hoher Güterwagen|Im Gleisbett/);
+    expect((await pose(page)).x).toBeCloseTo(120, 0);
+  }
+});
+
+test("Lieferfenster: Wer auf der Spur hält, wird ohne Extraschnipper zurückgehupt", async ({ page }) => {
+  await page.goto("/examples/restwert/?bahn=lieferfenster");
+  await imZielhof(page);
+  const baseline = await page.evaluate<number>(`${yard}.ground.height * 0.6`);
+  const flick = await touchShot(page);
+  await flick(115, baseline);
+  // A van has just passed the crossing, the next one is a good second away.
+  const gap = () => page.evaluate(`{ ${yard}.city.elapsed = 560; }`);
+  await gap();
+  await flick(154, baseline);
+  expect((await pose(page)).x).toBeCloseTo(154, 0);
+  const strokes = await page.locator("#strokes").textContent();
+  await expect(page.locator("#shot-note")).toContainText("Lieferwagen getroffen");
+  expect((await pose(page)).x).toBeCloseTo(115, 0);
+  await expect(page.locator("#strokes")).toHaveText(strokes!);
+  // A nudge from inside the lane leaves no lie there to be sent back to.
+  await gap();
+  await flick(148, baseline);
+  await gap();
+  await flick(158, baseline);
+  expect((await pose(page)).x).toBeCloseTo(158, 0);
+  await expect(page.locator("#shot-note")).toContainText("Lieferwagen getroffen");
+  expect((await pose(page)).x).toBeCloseTo(115, 0);
 });
 
 test("Unter der Hochbahn: Baugrube fängt den Wagen, X senkt die Rampe zum P", async ({ page }, info) => {

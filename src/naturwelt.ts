@@ -201,6 +201,27 @@ export function eisGrat(g: Stift, x: number, y: number, w: number, h: number) {
   g.restore();
 }
 
+// The ridge is wide and flat: its whole foot and its peak stay off the road and the water.
+function gratFrei(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  info: { bahn: Anlauf; height: number; lauf?: Wasserlauf },
+) {
+  for (let dx = -w; dx <= w; dx += w / 4)
+    for (const p of [
+      { x: x + dx, y: y + 6 },
+      { x: x + dx, y: y - h },
+    ])
+      if (
+        imWeg(p, info.bahn, info.height, info.bahn.breite * 0.54 + 6) ||
+        (info.lauf && imPolygon(p, info.lauf.ufer))
+      )
+        return false;
+  return true;
+}
+
 export function eisWelt(
   g: Stift,
   r: Rechteck,
@@ -210,7 +231,9 @@ export function eisWelt(
   for (let x = r.x + 36; x < r.x + r.w - 36; x += 64) {
     const y = -48 - z() * 54;
     if (info.lauf && imPolygon({ x, y }, info.lauf.ufer)) continue;
-    eisGrat(g, x, y, 26 + z() * 26, 14 + z() * 14);
+    const w = 26 + z() * 26,
+      h = 14 + z() * 14;
+    if (gratFrei(x, y, w, h, info)) eisGrat(g, x, y, w, h);
   }
   for (const [bx, by] of [
     [32, -8],

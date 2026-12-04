@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import type { Course } from "./hofplan";
 import type { SandTracks } from "./fahrspuren";
+import { carReach } from "./bildraum";
 import {
   drawBoxcars,
   drawOuterFlatcars,
@@ -12,7 +13,7 @@ import {
 } from "./stadthof-bild";
 
 type Mode = "none" | "verkehr" | "depot" | "zug" | "baugrube";
-type CarPose = { x: number; y: number };
+type CarPose = { x: number; y: number; rotation: number };
 
 const VAN_SPAN = 188;
 const VAN_STEP = 94;
@@ -135,8 +136,8 @@ export class Stadthof {
     }
   }
 
-  private boxcarAt(y: number) {
-    for (let i = 0; i < TRAIN_COUNT; i++) if (Math.abs(y - this.boxYs[i]) <= 30) return true;
+  private boxcarAt(y: number, gap = 30) {
+    for (let i = 0; i < TRAIN_COUNT; i++) if (Math.abs(y - this.boxYs[i]) <= gap) return true;
     return false;
   }
 
@@ -156,9 +157,26 @@ export class Stadthof {
   }
 
   private trainHazard(car: CarPose, altitude: number) {
-    if (Math.abs(car.x - this.laneX) > 17 || Math.abs(car.y - this.base) > 29) return "";
+    if (Math.abs(car.x - this.laneX) > 17) return "";
     if (this.boxcarAt(car.y)) return "Hoher Güterwagen · Flachwagen abwarten";
     return altitude < 2 ? "Im Gleisbett · über einen Flachwagen springen" : "";
+  }
+
+  // The default reach covers the car in any direction, so a lie outside it stays clear after a turn.
+  onLane(x: number, reach = 14) {
+    const half = this.mode === "verkehr" ? 10 : this.mode === "zug" ? 13 : -99;
+    return Math.abs(x - this.laneX) < half + reach;
+  }
+
+  // The whole car counts at rest, its nose included. A flatcar passes below it; vans and boxcars do not.
+  restHazard(car: CarPose) {
+    if (!this.onLane(car.x, carReach(Math.cos(car.rotation), Math.sin(car.rotation)))) return "";
+    const reach = carReach(Math.sin(car.rotation), Math.cos(car.rotation));
+    if (this.mode === "zug")
+      return this.boxcarAt(car.y, 26 + reach) ? "Hoher Güterwagen · Flachwagen abwarten" : "";
+    for (let i = 0; i < VAN_COUNT; i++)
+      if (Math.abs(car.y - this.vanYs[i]) < 17 + reach) return "Lieferwagen getroffen · Lücke abpassen";
+    return "";
   }
 
   private pitHazard(car: CarPose) {
