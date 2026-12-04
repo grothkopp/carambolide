@@ -148,15 +148,21 @@ const BEAMS = [
   [29, 6.5, 0.085],
 ] as const;
 
+// The car is a model seen from a slant: 0.78 foreshortens the ground and the lamps sit above it.
+const LAMP = { front: 14.5, side: 5, lift: 4 };
+
 export function drawCarHeadlights(
   g: Phaser.GameObjects.Graphics,
-  car: { x: number; y: number; rotation: number },
+  car: { x: number; y: number; rotation: number; altitude?: number },
 ) {
   const fx = Math.cos(car.rotation),
-    fy = Math.sin(car.rotation);
+    fy = Math.sin(car.rotation),
+    ground = Math.hypot(fx, fy / 0.78),
+    c = fx / ground,
+    s = fy / 0.78 / ground;
   for (let side = -1; side <= 1; side += 2) {
-    const ox = car.x + fx * 10 - fy * side * 4.2,
-      oy = car.y + fy * 10 + fx * side * 4.2,
+    const ox = car.x + c * LAMP.front - s * side * LAMP.side,
+      oy = car.y + 0.78 * (s * LAMP.front + c * side * LAMP.side) - LAMP.lift - (car.altitude ?? 0),
       bx = Math.cos(car.rotation + side * 0.07),
       by = Math.sin(car.rotation + side * 0.07);
     for (const [reach, half, alpha] of BEAMS)
@@ -168,7 +174,8 @@ export function drawCarHeadlights(
         ox + bx * reach + by * half,
         oy + by * reach - bx * half,
       );
-    g.fillStyle(0xfff8dc, 0.92).fillCircle(ox, oy, 1.7);
+    // Driving away from the viewer, the lamps are behind the bonnet and only their light shows.
+    if (s > -0.3) g.fillStyle(0xfff8dc, 0.92).fillCircle(ox, oy, 1.7);
   }
 }
 

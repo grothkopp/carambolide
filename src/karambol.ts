@@ -9,7 +9,7 @@ import { fmt } from "./sprache";
 import { DETAIL } from "./bildraum";
 
 type Biom = Anlauf["biom"];
-type Pose = { x: number; y: number; rotation: number };
+type Pose = { x: number; y: number; rotation: number; altitude?: number };
 type Spark = {
   x: number;
   y: number;
