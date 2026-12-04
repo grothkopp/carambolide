@@ -54,3 +54,21 @@ test("Ein Schnipper ohne Bande lässt Wertung und Bestmarke leer", async ({ page
   expect(await page.evaluate(() => localStorage.getItem("restwert:carambolage:hof"))).toBeNull();
   await expect(page.locator("#carambolage-ergebnis")).toBeHidden();
 });
+
+test("Ein Wagen, der am Abschlag zwischen zwei Leitplanken pendelt, verdient kein ◆", async ({ page }) => {
+  await page.goto("/examples/restwert/?bahn=hof");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+  const p = await carPointer(page, true);
+  await page.evaluate(`{
+    const fx = window.game.scene.getScenes(true)[0].fx, treffer = fx.bankHit.bind(fx);
+    window.__banden = 0;
+    fx.bankHit = (...lage) => (window.__banden++, treffer(...lage));
+  }`);
+  await p("start");
+  // A full pull straight down the screen: the car leaves across the road.
+  await p("move", 0, 110);
+  await p("end");
+  await page.waitForFunction("window.game.scene.getScenes(true)[0].speed===0");
+  expect(await page.evaluate("window.__banden")).toBeGreaterThanOrEqual(4);
+  expect(await page.evaluate(() => Number(localStorage.getItem("restwert:carambolage:hof")))).toBe(2);
+});

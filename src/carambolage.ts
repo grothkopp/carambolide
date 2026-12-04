@@ -2,9 +2,12 @@ import courses from "./bahnen.json" with { type: "json" };
 
 // A carambolage counts the banks one flick touches while the car keeps rolling.
 export const BADGE_AT = 3;
+// One place on a bank counts once per flick: a car swinging between the same two rails is no carambolage.
+const FRESH = 48,
+  seen = new Float32Array(4 * 16);
 type CourseId = keyof typeof courses;
 const ids = Object.keys(courses) as CourseId[];
-const state = { id: ids[0], chain: 0, round: 0, call: 0 };
+const state = { id: ids[0], chain: 0, round: 0, call: 0, seen: 0 };
 const memory = new Map<CourseId, number>();
 const key = (id: CourseId) => `restwert:carambolage:${id}`;
 
@@ -27,6 +30,7 @@ export function caromBadges() {
 export function caromLaunch() {
   state.chain = 0;
   state.call = 0;
+  state.seen = 0;
 }
 
 export function caromRound() {
@@ -40,7 +44,17 @@ export function caromCourse(course: { name: string }) {
   caromRound();
 }
 
-export function caromHit() {
+// The car's place and the bank's normal at the contact. A repeat returns 0 and leaves the chain alone.
+export function caromHit(x: number, y: number, nx: number, ny: number) {
+  for (let i = 0; i < state.seen; i += 4)
+    if (Math.hypot(x - seen[i], y - seen[i + 1]) < FRESH && nx * seen[i + 2] + ny * seen[i + 3] > 0.5)
+      return 0;
+  if (state.seen < seen.length) {
+    seen[state.seen++] = x;
+    seen[state.seen++] = y;
+    seen[state.seen++] = nx;
+    seen[state.seen++] = ny;
+  }
   const id = state.id;
   state.call = ++state.chain;
   state.round = Math.max(state.round, state.chain);

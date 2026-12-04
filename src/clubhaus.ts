@@ -76,9 +76,8 @@ export class ClubBoard {
     this.panel.querySelector(".auftragstext")!.textContent = tr(course.job);
     this.panel.querySelector(".rekord")!.textContent =
       !unlocked && req
-        ? fmt("Gesperrt · Erst {name} abschließen", "Locked · Complete {name} first", {
-            name: tr(courses[req].name),
-          })
+        ? // Short enough for one line beside the preview at 320 px: a second line pushed the panel over stop 1.
+          fmt("Gesperrt · erst {name}", "Locked · {name} first", { name: tr(courses[req].name) })
         : played
           ? fmt("Bestmarke {best}", "Best {best}", { best })
           : tr("Keine Bestmarke");

@@ -104,7 +104,7 @@ test("Level schalten sich erst nach Abschluss der vorherigen Bahn frei", async (
   await board.locator('[data-course="prallhof"]').tap();
   await expect(board.locator("#abschlag")).toBeDisabled();
   await expect(board.locator("#abschlag")).toHaveText("Gesperrt");
-  await expect(board.locator(".rekord")).toHaveText("Gesperrt · Erst Übungshof abschließen");
+  await expect(board.locator(".rekord")).toHaveText("Gesperrt · erst Übungshof");
 
   await page.locator("#atlas-oeffnen").tap();
   const atlas = page.locator("#weltatlas");
@@ -210,4 +210,44 @@ test("Beim Ziehen bleibt der Wagen als Zoom-Fokuspunkt fix, manueller Rauszoom b
   await expect.poll(async () => (await getView()).power).toBeGreaterThan(0.95);
   await edgePull("cancel");
   expect(errors).toEqual([]);
+});
+
+test.describe("auf dem kleinsten Handy", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+  for (const sprache of ["de", "en"])
+    test(`Eine gewählte gesperrte Bahn bleibt lesbar und die Tafel verdeckt keinen Halt (${sprache})`, async ({
+      page,
+    }) => {
+      await page.addInitScript((l) => localStorage.setItem("carambolet:language", l), sprache);
+      await page.goto("/examples/restwert/");
+      const board = page.locator("#clubhaus");
+      await expect(board.locator("#abschlag")).toBeEnabled();
+      const lage = () =>
+        board.evaluate((b) => {
+          const hell = (farbe: string) => {
+            const [r, g, bl] = farbe
+              .match(/[\d.]+/g)!
+              .slice(0, 3)
+              .map((v) =>
+                Number(v) / 255 <= 0.03928 ? Number(v) / 3294.6 : ((Number(v) / 255 + 0.055) / 1.055) ** 2.4,
+              );
+            return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+          };
+          const schild = getComputedStyle(b.querySelector('[data-course="prallhof"] span')!),
+            [dunkel, licht] = [hell(schild.color), hell(schild.backgroundColor)].sort((x, y) => x - y);
+          return {
+            kontrast: (licht + 0.05) / (dunkel + 0.05),
+            tafel: b.querySelector("#bahninfo")!.getBoundingClientRect().top,
+            ersterHalt: b.querySelector('[data-course="hof"] span')!.getBoundingClientRect().bottom,
+          };
+        });
+      await expect.poll(async () => (await lage()).tafel).toBeGreaterThan(0);
+      const offen = await lage();
+      await board.locator('[data-course="prallhof"]').tap();
+      await expect(board.locator("#abschlag")).toBeDisabled();
+      const gesperrt = await lage();
+      expect(gesperrt.kontrast).toBeGreaterThanOrEqual(4.5);
+      expect(gesperrt.tafel).toBe(offen.tafel);
+      expect(gesperrt.ersterHalt).toBeLessThanOrEqual(gesperrt.tafel);
+    });
 });

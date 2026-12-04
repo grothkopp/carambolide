@@ -118,8 +118,8 @@ export function handleStep(p: YardParts, next: ReturnType<typeof travel>) {
     p.wear.impact(next.normalSpeed);
     p.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
     const strength = next.normalSpeed / MAX_SPEED;
-    if (next.speed > 0) p.audio.fx("carom", caromHit());
     if (next.contact) {
+      if (next.speed > 0) p.audio.fx("carom", caromHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny));
       p.fx.bankHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny, strength);
       p.view.kick(-next.contact.nx, -next.contact.ny, strength);
     }

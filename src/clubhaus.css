@@ -205,7 +205,7 @@
   border: 2px solid #292432;
   background: #d9c6a9;
 }
-.halt.gesperrt span {
+.halt.gesperrt:not([aria-pressed="true"]) span {
   color: #c7bba9;
 }
 .halt:is(:hover, :focus-visible) b {
