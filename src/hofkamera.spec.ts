@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "./deutscher-spieltest";
 import { carPointer, pointerFor, pose } from "./spieltest";
+import { fullPullPixels } from "./zugpfeil";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -90,7 +91,13 @@ test("Zwei Finger verschieben die Karte und der nächste Schnipper holt den Wage
   await flick("start");
   await flick("move", 199, 340);
   expect((await view(page)).x).toBeGreaterThan(home.x + 6);
-  await expect.poll(async () => (await view(page)).x).toBeLessThan(home.x + 1);
+  // A gentle pull stays gentle: the view comes back until the car has room for a full pull, not to the wide shot.
+  const room = fullPullPixels(390, 844) + 10;
+  const carLeft = () =>
+    page.evaluate<number>("((s) => s.view.screenOf(s.car).x)(window.game.scene.getScenes(true)[0])");
+  expect(await carLeft()).toBeLessThan(room - 30);
+  await expect.poll(carLeft).toBeGreaterThan(room - 1);
+  expect((await view(page)).x).toBeLessThan(far.x - 30);
   await flick("end");
   await expect(page.locator("#strokes")).toHaveText("1");
 });

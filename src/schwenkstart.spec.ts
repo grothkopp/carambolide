@@ -1,12 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { carPointer, pointerFor } from "./spieltest";
+import { carOnScreen, carPointer, pointerFor } from "./spieltest";
 
 const scene = "window.game?.scene.getScenes(true)[0]";
-const carOnScreen = (page: Page) =>
-  page.evaluate(`(() => {
-    const s = ${scene}, at = s.view.screenOf(s.car), canvas = s.game.canvas;
-    return at.x > 0 && at.x < canvas.clientWidth && at.y > 0 && at.y < canvas.clientHeight;
-  })()`);
 
 async function openDuringPan(page: Page) {
   await page.goto("/examples/restwert/?bahn=hof");

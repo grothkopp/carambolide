@@ -2,7 +2,7 @@ import { setText } from "./sprache";
 import type { Anlauf } from "./anfahrten";
 import { abschlag } from "./kurseinrichtung";
 import { bindYard, resizeYard, startGame } from "./hofstart";
-import { createDrag, isNearCar, syncDragAnchor, type DragAnchor } from "./steuerung";
+import { createDrag, isNearCar, pullVector, type DragAnchor } from "./steuerung";
 import { Holztransport } from "./holztransport";
 import { Pendelsteg } from "./pendelsteg";
 import { Eisbrecher } from "./eisbrecher";
@@ -63,7 +63,7 @@ class Yard extends Phaser.Scene {
   readonly note = document.querySelector<HTMLElement>("#shot-note")!;
   private pointer: number | null = null;
   private pullAnywhere = () => false;
-  private drag: DragAnchor = createDrag(0, 0, 0, { x: 0, y: 0 });
+  private drag: DragAnchor = createDrag(0, 0, 0, false);
 
   preload() {
     loadCourts(this.load);
@@ -129,16 +129,13 @@ class Yard extends Phaser.Scene {
     const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     if (!this.pullAnywhere() && !isNearCar(this.game.canvas, this.view, this.car, at)) return;
     this.pointer = e.pointerId;
-    this.view.beginAim();
-    this.drag = createDrag(e.clientX, e.clientY, this.car.rotation, this.view.screenOf(this.car));
+    this.drag = createDrag(e.clientX, e.clientY, this.car.rotation, this.view.beginAim());
     this.game.canvas.setPointerCapture(e.pointerId);
   };
 
   private aim(clientX: number, clientY: number) {
-    syncDragAnchor(this.drag, this.view.screenOf(this.car));
-    this.drag.curX = clientX;
-    this.drag.curY = clientY;
-    const { angle, power } = pullAim(this.game.canvas, this.drag.x - clientX, this.drag.y - clientY);
+    const pull = pullVector(this.drag, clientX, clientY, this.game.canvas);
+    const { angle, power } = pullAim(this.game.canvas, pull.dx, pull.dy);
     this.view.aim(power);
     this.arrow.setVisible(power > 0);
     this.sight.setVisible(power > 0.04);
@@ -189,7 +186,6 @@ class Yard extends Phaser.Scene {
   };
 
   update(_time: number, delta: number) {
-    if (this.pointer !== null && this.arrow.visible) this.aim(this.drag.curX, this.drag.curY);
     this.ferry.tick(delta, this.car, !this.finished && this.speed === 0);
     tickMechanisms(this, delta);
     const grabRing = !this.pullAnywhere() && this.speed === 0 && !this.finished;

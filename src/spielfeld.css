@@ -75,7 +75,8 @@ summary:focus-visible {
 .funk span:not(:empty),
 #spielmenue summary,
 .menu-actions,
-#parkzeiger {
+#parkzeiger,
+#wagenzeiger {
   box-shadow: 2px 3px 0 #302431bd;
   border: 2px solid var(--tinte);
 }
@@ -241,7 +242,8 @@ summary span {
   border-left: 4px solid var(--gold);
   color: var(--gold);
 }
-#parkzeiger:not([hidden]) {
+#parkzeiger:not([hidden]),
+#wagenzeiger:not([hidden]) {
   --richtung: 0rad;
   position: absolute;
   transform: translate(-50%, -50%);
@@ -253,7 +255,27 @@ summary span {
   font-weight: 900;
   pointer-events: none;
 }
-#parkzeiger::after {
+#wagenzeiger:not([hidden]) {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 26px;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+#wagenzeiger svg {
+  width: 21px;
+  fill: var(--tinte);
+}
+/* The chip is small; its tap area is 48 px. */
+#wagenzeiger::before {
+  content: "";
+  position: absolute;
+  inset: -11px -9px;
+}
+#parkzeiger::after,
+#wagenzeiger::after {
   content: "";
   position: absolute;
   left: 50%;

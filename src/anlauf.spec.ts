@@ -129,6 +129,7 @@ for (const [id, finish] of Object.entries(finishes)) {
       );
     }
     await expect(page.getByRole("button", { name: "Noch eine Runde" })).toBeVisible();
+    await expect(page.locator("#wagenzeiger")).toBeHidden();
     await expect(page.locator("#rundenzahl")).toHaveText(String(approach + finish.length));
     expect(approach + finish.length).toBeLessThanOrEqual(courses[id as keyof typeof courses].par);
     expect(errors).toEqual([]);

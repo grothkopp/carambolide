@@ -1,4 +1,5 @@
 import { fmt, onLanguage, setText } from "./sprache";
+import { fullPullPixels } from "./zugpfeil";
 
 const STORAGE_KEY = "carambolide:pull-anywhere";
 
@@ -10,30 +11,29 @@ export function readPullAnywhere(): boolean {
   }
 }
 
-export type DragAnchor = {
-  x: number;
-  y: number;
-  heading: number;
-  carX: number;
-  carY: number;
-  curX: number;
-  curY: number;
-};
+export type DragAnchor = { x: number; y: number; heading: number; framed: boolean };
 
-export function createDrag(
-  clientX: number,
-  clientY: number,
-  heading: number,
-  carAt: { x: number; y: number },
-): DragAnchor {
-  return { x: clientX, y: clientY, heading, carX: carAt.x, carY: carAt.y, curX: clientX, curY: clientY };
+export function createDrag(x: number, y: number, heading: number, framed: boolean): DragAnchor {
+  return { x, y, heading, framed };
 }
 
-export function syncDragAnchor(drag: DragAnchor, carAt: { x: number; y: number }) {
-  drag.x += carAt.x - drag.carX;
-  drag.y += carAt.y - drag.carY;
-  drag.carX = carAt.x;
-  drag.carY = carAt.y;
+// The pull is the finger's own travel from where it pressed, so a finger that holds still holds its aim.
+// In a view the player framed, an edge can leave less room than a full pull: the travel then counts for more.
+export function pullVector(drag: DragAnchor, clientX: number, clientY: number, canvas: HTMLCanvasElement) {
+  const dx = drag.x - clientX,
+    dy = drag.y - clientY,
+    travel = Math.hypot(dx, dy);
+  if (!drag.framed || !travel) return { dx, dy };
+  const rect = canvas.getBoundingClientRect(),
+    clear = Math.min(8, rect.height * 0.02);
+  const roomX = dx > 0 ? drag.x - rect.left - clear : rect.right - clear - drag.x,
+    roomY = dy > 0 ? drag.y - rect.top - clear : rect.bottom - clear - drag.y;
+  const room = Math.min(
+    dx ? (roomX * travel) / Math.abs(dx) : Infinity,
+    dy ? (roomY * travel) / Math.abs(dy) : Infinity,
+  );
+  const gain = Math.max(1, Math.min(4, fullPullPixels(rect.width, rect.height) / Math.max(1, room)));
+  return { dx: dx * gain, dy: dy * gain };
 }
 
 export function isNearCar(

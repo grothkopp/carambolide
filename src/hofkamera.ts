@@ -3,6 +3,7 @@ import { ausdehnung } from "./kursrand";
 import { fullPullPixels, launchSpeed } from "./zugpfeil";
 import * as cam from "./hofkamera-zug";
 import type { PullPin } from "./hofkamera-zug";
+import { Randzeiger } from "./randzeiger";
 import type Phaser from "phaser";
 import type { PickupZone } from "./abschlepper";
 import { APRON, BOTTOM, DETAIL, WIDTH, fieldHeight } from "./bildraum";
@@ -22,7 +23,6 @@ export class Hofkamera {
   private since = 0;
   private leftPx = NaN;
   private topPx = NaN;
-  private markerPos = { x: NaN, y: NaN };
   private spread = 0;
   private releaseAt = Infinity;
   private lead = { x: 0, y: 0 };
@@ -31,7 +31,7 @@ export class Hofkamera {
   private pull?: PullPin;
   private shotFloorW = 0;
   private returning = false;
-  private readonly marker = document.querySelector<HTMLElement>("#parkzeiger")!;
+  private readonly zeiger = new Randzeiger(() => this.home());
   private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private readonly scene: Phaser.Scene;
   private readonly car: Phaser.GameObjects.Container;
@@ -49,7 +49,7 @@ export class Hofkamera {
     const measure = () => {
       this.screenW = canvas.clientWidth;
       this.screenH = canvas.clientHeight;
-      this.markerPos.x = NaN;
+      this.zeiger.reset();
       this.update();
     };
     const observer = new ResizeObserver(measure);
@@ -81,20 +81,27 @@ export class Hofkamera {
     return { x: (point.x - this.x) * scale, y: (point.y - this.y) * scale };
   }
 
-  skip() {
-    if (this.progress() === 1) return false;
+  home() {
     this.look = { x: this.x, y: this.y, width: this.width };
     this.since = -Infinity;
+    this.pull = undefined;
     return (this.returning = true);
   }
 
+  skip() {
+    return this.progress() < 1 && this.home();
+  }
+
   beginAim() {
+    // Only a view the player holds counts as framed, never the camera's own way back after a shot.
+    const held = Boolean(this.look) && !this.returning;
     this.releaseAt = Infinity;
     this.power = 0;
     if (this.progress() < 1) this.look = { x: this.x, y: this.y, width: this.width };
     this.since = -Infinity;
     this.pull = cam.startPullPin(this.car, this, Boolean(this.look));
     this.returning = !this.pull;
+    return held && Boolean(this.pull);
   }
 
   aim(power: number) {
@@ -229,12 +236,9 @@ export class Hofkamera {
     cam.decayShake(this.shake, delta);
     const zoom = baseW / this.width;
     this.project(zoom, cam.crop(cx, WIDTH, baseW), cam.crop(cy, world, baseH), fit);
-    const mx = (this.zone.paint.x - this.x) * fit * zoom,
-      my = (this.zone.paint.y - this.y) * fit * zoom;
-    if (mx !== this.markerPos.x || my !== this.markerPos.y) {
-      this.markerPos = { x: mx, y: my };
-      cam.placeParkMarker(this.marker, mx, my, this.screenW, this.screenH);
-    }
+    // The car's chip never shows the opening pan or the loaded truck leaving.
+    const car = t >= 1 && cx === this.car.x ? this.car : undefined;
+    this.zeiger.place(this, this.screenW, this.screenH, this.zone.paint, car);
   };
 
   private applyPull(baseW: number, marginPx: number, delta: number) {

@@ -37,6 +37,13 @@ export async function carScreen(page: Page): Promise<{ x: number; y: number }> {
   })()`);
 }
 
+export function carOnScreen(page: Page): Promise<boolean> {
+  return page.evaluate(`(() => {
+    const s = window.game.scene.getScenes(true)[0], at = s.view.screenOf(s.car), canvas = s.game.canvas;
+    return at.x > 0 && at.x < canvas.clientWidth && at.y > 0 && at.y < canvas.clientHeight;
+  })()`);
+}
+
 export async function unlockAll(page: Page) {
   await page.addInitScript((ids: string[]) => {
     for (const id of ids) localStorage.setItem(`restwert:langbahn:club:${id}:99:p`, "1");

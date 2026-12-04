@@ -103,23 +103,6 @@ export function decayShake(shake: Point, delta: number) {
   shake.y = Math.abs(shake.y * decay) < 0.05 ? 0 : -shake.y * decay;
 }
 
-export function placeParkMarker(
-  marker: HTMLElement,
-  px: number,
-  py: number,
-  screenW: number,
-  screenH: number,
-) {
-  const outside = px < 12 || px > screenW - 12 || py < 12 || py > screenH - 12;
-  if (marker.hidden === outside) marker.hidden = !outside;
-  if (!outside) return;
-  const mx = clamp(px, 25, screenW - 25),
-    my = clamp(py, 74, screenH - 72);
-  marker.style.left = mx + "px";
-  marker.style.top = my + "px";
-  marker.style.setProperty("--richtung", Math.atan2(py - my, px - mx) + "rad");
-}
-
 export function startPullPin(
   car: Point,
   view: { x: number; y: number; width: number; height: number },
