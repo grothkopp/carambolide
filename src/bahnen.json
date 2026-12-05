@@ -143,7 +143,7 @@
     "target": [174, 1],
     "wreck": [156, -30, 0],
     "rails": [[212, -57, -0.2]],
-    "par": 6,
+    "par": 5,
     "sterne": [800, 1100],
     "job": "Das X hinter dem Wurzelbogen treffen.",
     "holz": "wurzelbogen"
@@ -251,8 +251,8 @@
     "wreck": [217, -52, -0.45],
     "rails": [[206, 56, 0]],
     "ice": [193, 24, 300, 51],
-    "par": 6,
-    "sterne": [800, 1100],
+    "par": 3,
+    "sterne": [650, 800],
     "job": "Das X vor der Eislippe mitnehmen und den dunklen Riss überspringen.",
     "ramp": {
       "foot": 119,
@@ -276,8 +276,8 @@
     "wreck": [166, -6, -1.57],
     "rails": [[219, 62, 0]],
     "ice": [78, 36, 206, 56],
-    "par": 6,
-    "sterne": [1100, 1750],
+    "par": 5,
+    "sterne": [1050, 1650],
     "job": "Die Trosse am X lösen und den Bug ausschwenken lassen.",
     "trosse": true
   },
@@ -307,8 +307,8 @@
     "target": [118, 44],
     "wreck": [214, -52, 0.05],
     "rails": [[206, -64, 0]],
-    "par": 6,
-    "sterne": [800, 1100],
+    "par": 5,
+    "sterne": [800, 1150],
     "job": "Das X am südlichen Bordstein abräumen.",
     "verkehr": [154, 4200]
   },
@@ -327,8 +327,8 @@
       [158, -68, 0],
       [210, -64, -0.22]
     ],
-    "par": 6,
-    "sterne": [800, 1100],
+    "par": 3,
+    "sterne": [650, 850],
     "job": "Das X auf dem oberen Abstellgleis abräumen.",
     "depot": true
   },

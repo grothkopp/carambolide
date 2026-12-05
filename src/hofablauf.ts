@@ -22,6 +22,7 @@ import type { ReliefSprite } from "./relief";
 
 export type YardParts = {
   car: ReliefSprite;
+  objects: Fixture[];
   wear: Blechspuren;
   heaps: ScrapHeap[];
   target: ScrapHeap;
@@ -152,7 +153,19 @@ function bank(p: YardParts, next: ReturnType<typeof travel>) {
   p.tracks.rebound(p.car, next.heading);
 }
 
+// The plank fence gives way: every piece of it leaves the course until the next restart.
+function durchbruch(p: YardParts, next: ReturnType<typeof travel>) {
+  for (let i = p.objects.length - 1; i >= 0; i--) if (p.objects[i].bruch) p.objects.splice(i, 1);
+  p.wear.zaun.brechen();
+  p.fx.combo.trick("abkuerzung");
+  p.audio.hit("blech", 0.9);
+  p.fx.smash(p.car.x, p.car.y, 1.4);
+  if (next.contact) p.view.kick(-next.contact.nx, -next.contact.ny, 0.9);
+  p.beat.hold(60);
+}
+
 export function handleStep(p: YardParts, next: ReturnType<typeof travel>, speed: number, wasAir: boolean) {
+  if (next.event === "durchbruch") durchbruch(p, next);
   if (!wasAir && p.car.altitude > 4) {
     p.audio.fx("jump");
     p.fx.combo.trick("sprung");

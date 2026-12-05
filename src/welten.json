@@ -65,7 +65,7 @@
         "id": "wurzelbogen",
         "x": 44,
         "y": 37,
-        "linie": "Durch die S-Kurve zum Stamm. Ein kurzer Putt richtet den Wagen für die Wurzelrampe aus."
+        "linie": "Lange Schlangenlinie durch den Wald. Zwei weite Schnipper tragen von Bande zu Bande, dann richtet ein kurzer Putt den Wagen für die Wurzelrampe aus."
       },
       {
         "name": "Stauholz",
@@ -114,14 +114,14 @@
         "id": "pressruecken",
         "x": 34,
         "y": 31,
-        "linie": "Zickzack zwischen den Eiskanten. Hinter der letzten Kehre liegt die Eisrampe über die dunkle Rinne."
+        "linie": "Ein Sprint über das Eis. Im Hof liegt die Eisrampe über die dunkle Rinne."
       },
       {
         "name": "Eisbrecher",
         "id": "eisbrecher",
         "x": 77,
         "y": 14,
-        "linie": "Im Bogen um das Hafenbecken. Am Zielkai die Trosse lösen, damit der Bug zur Seite schwenkt."
+        "linie": "Zickzack zwischen den Eiskanten zum Hafenbecken. Am Zielkai die Trosse lösen, damit der Bug zur Seite schwenkt."
       }
     ]
   },
@@ -142,14 +142,14 @@
         "id": "lieferfenster",
         "x": 58,
         "y": 69,
-        "linie": "Durch die Lücke zwischen Lieferwagen schnippen. Die Einfahrt bleibt für einen neuen Versuch frei."
+        "linie": "Zickzack durch die Hinterhöfe. Dann durch die Lücke zwischen den Lieferwagen schnippen."
       },
       {
         "name": "Wagenschuppen",
         "id": "wagenschuppen",
         "x": 62,
         "y": 45,
-        "linie": "Zwei Tore des Straßenbahndepots verbinden parallele Gleise für einen Doppelabprall."
+        "linie": "Ein Sprint ins Straßenbahndepot. Zwei Tore verbinden parallele Gleise für einen Doppelabprall."
       },
       {
         "name": "Flachwagen",

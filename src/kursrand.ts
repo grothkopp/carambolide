@@ -1,8 +1,16 @@
 import type { Anlauf, Punkt } from "./anfahrten";
 import { RAND, UMLAND, WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
+import { durchstich } from "./abkuerzung";
 
-export type Wand = { von: Punkt; bis: Punkt; bande: boolean; torfluegel?: true; starttor?: true };
+export type Wand = {
+  von: Punkt;
+  bis: Punkt;
+  bande: boolean;
+  torfluegel?: true;
+  starttor?: true;
+  bruch?: true;
+};
 const point = (x: number, y: number) => ({ x, y });
 export const TORHALBE = 36;
 export function kursrand(bahn: Anlauf, h: number, torY: number) {
@@ -32,7 +40,7 @@ export function kursrand(bahn: Anlauf, h: number, torY: number) {
     line([point(mitte - halb, h), sw, nw, ne, nord], false);
     line([sued, se, point(mitte + halb, h)], false);
   }
-  return walls;
+  return bahn.abkuerzung ? durchstich(walls, bahn.abkuerzung) : walls;
 }
 
 // Match the renderer’s 0.78 foreshortening. Both the art and these contact faces use the same endpoints.
@@ -48,6 +56,7 @@ export function wandKoerper(wall: Wand): Fixture {
     width: 4,
     angle: Math.atan2(-dy, dx),
     bank: wall.bande,
+    ...(wall.bruch && { bruch: true }),
   };
 }
 

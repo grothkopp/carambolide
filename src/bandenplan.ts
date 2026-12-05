@@ -4,7 +4,14 @@ import { segAbstand } from "./anfahrtsbild-marken";
 import { WIDTH } from "./bildraum";
 import { kreuztWand, type Korridor } from "./stadtkorridor";
 
-export type Wand = { von: Punkt; bis: Punkt; bande: boolean; torfluegel?: true; starttor?: true };
+export type Wand = {
+  von: Punkt;
+  bis: Punkt;
+  bande: boolean;
+  torfluegel?: true;
+  starttor?: true;
+  bruch?: true;
+};
 type Biom = Anlauf["biom"];
 export type Gelaende = { biom: Biom; id: string; bahn: Anlauf; height: number; korridor?: Korridor };
 

@@ -13,6 +13,7 @@ import { WAGENDICHTE } from "./bildraum";
 import type { Course } from "./hofplan";
 import type Phaser from "phaser";
 import type { Model } from "./comic-renderer";
+import { Bruchzaun } from "./bruchzaun";
 import type { ReliefSprite } from "./relief";
 
 const SCALE = 7.3;
@@ -40,12 +41,14 @@ export class Blechspuren {
   readonly teile: Blechteile;
   readonly tiere: Kleintiere;
   private readonly impactSound: (weich?: boolean) => void;
+  readonly zaun: Bruchzaun;
   constructor(car: ReliefSprite, impactSound: (weich?: boolean) => void) {
     this.small = new Kleinteile(car.scene);
     this.reihe = new Kaputtreihe(car.scene);
     this.dickicht = new Dickicht(car.scene);
     this.teile = new Blechteile(car.scene);
     this.tiere = new Kleintiere(car.scene, car);
+    this.zaun = new Bruchzaun(car.scene);
     this.impactSound = impactSound;
     this.car = car;
     const scene = car.scene;

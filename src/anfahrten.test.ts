@@ -20,20 +20,26 @@ function innerhalb(x: number, y: number, rand: Punkt[]) {
 function pruefeFahrt(
   stand: Punkt,
   deg: number,
-  grund: { kurs: string; hoehe: number; rand: Punkt[]; wand: Fixture[]; boden: Fahrgrund },
+  grund: { kurs: string; hoehe: number; rand: Punkt[]; wand: Fixture[]; boden: Fahrgrund; insel?: Punkt[] },
 ) {
   const car = { ...stand, rotation: (deg * Math.PI) / 180 };
+  let wand = grund.wand;
   let speed = MAX_SPEED,
     rest = 4;
   for (let i = 0; i < 60 && speed > 0 && rest > 0; i++) {
-    const step = travel(car, speed, rest, grund.boden, grund.wand);
+    const step = travel(car, speed, rest, grund.boden, wand);
+    // The game takes the broken plank fence away, as here.
+    if (step.event === "durchbruch") wand = wand.filter((w) => !w.bruch);
     car.x += step.dx * step.step;
     car.y += step.dy * step.step;
     car.rotation = step.heading;
     speed = step.speed;
     rest = step.time;
     const imHof = car.x >= 0 && car.x <= 320 && car.y >= 0 && car.y <= grund.hoehe;
-    expect(imHof || innerhalb(car.x, car.y, grund.rand), grund.kurs + " bei " + deg + "°").toBe(true);
+    const imKurz = grund.insel !== undefined && innerhalb(car.x, car.y, grund.insel);
+    expect(imHof || imKurz || innerhalb(car.x, car.y, grund.rand), grund.kurs + " bei " + deg + "°").toBe(
+      true,
+    );
   }
   expect(speed, grund.kurs + " bei " + deg + "°").toBe(0);
 }
@@ -44,12 +50,15 @@ test.each([180, 240])(
     for (const [id, course] of Object.entries(courses)) {
       const lane = anlauf(id, height);
       const rand = [...lane.links, ...[...lane.rechts].reverse()];
+      // The land inside a shortcut's loop: the road's inner banks and the bank that closes it.
+      const kurz = lane.abkuerzung,
+        insel = kurz && [...lane[kurz.seite], ...kurz.riegel];
       const walls = kursrand(lane, height, height * 0.6 + course.park[1]).map(wandKoerper);
       const ground = new Fahrgrund(course, height);
       // Launch from every turn and from inside the yard. Isolate the perimeter from the optional hazards.
       for (const stand of [...lane.punkte, { x: 265, y: height * 0.6 }]) {
         for (let deg = 0; deg < 360; deg += 13) {
-          pruefeFahrt(stand, deg, { kurs: id, hoehe: height, rand, wand: walls, boden: ground });
+          pruefeFahrt(stand, deg, { kurs: id, hoehe: height, rand, wand: walls, boden: ground, insel });
         }
       }
     }

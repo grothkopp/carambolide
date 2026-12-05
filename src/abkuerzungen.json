@@ -1,0 +1,12 @@
+{
+  "verladeplatz": {
+    "von": [-112, 168],
+    "bis": [-48, 6],
+    "breite": 40,
+    "riegel": [
+      [0, 96],
+      [-81, 145]
+    ],
+    "seite": "rechts"
+  }
+}

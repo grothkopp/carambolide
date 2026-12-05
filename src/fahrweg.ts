@@ -1,7 +1,27 @@
 import type { Fahrgrund } from "./fahrgrund";
 import { firstContact, type Fixture } from "./hofplan";
+import { MAX_SPEED } from "./zugpfeil";
+
+// A plank fence over a shortcut gives way when the car hits it this hard, square on.
+export const DURCHBRUCH = 0.45 * MAX_SPEED;
 
 type Pose = { x: number; y: number; rotation: number };
+type Kontakt = NonNullable<ReturnType<typeof firstContact>>;
+
+// A bank sends the car back mirrored; a plank fence hit hard enough lets it through.
+function abprall(contact: Kontakt, dx: number, dy: number, impact: number) {
+  const dot = dx * contact.nx + dy * contact.ny,
+    normalSpeed = Math.abs(dot) * impact;
+  if (contact.object.bruch && normalSpeed > DURCHBRUCH)
+    return { normalSpeed, speed: impact * 0.75, event: "durchbruch" };
+  const rebound = impact * (contact.object.mesh === "kursrand" ? 0.91 : 0.78);
+  return {
+    normalSpeed,
+    speed: rebound < 1 ? 0 : rebound,
+    heading: Math.atan2(dy - 2 * dot * contact.ny, dx - 2 * dot * contact.nx),
+    event: "bank",
+  };
+}
 export function travel(car: Pose, speed: number, remaining: number, ground: Fahrgrund, objects: Fixture[]) {
   const drag = ground.dragAt(car.x, car.y);
   const stopAfter = speed / drag;
@@ -17,17 +37,8 @@ export function travel(car: Pose, speed: number, remaining: number, ground: Fahr
   const base = { normalSpeed: 0, dx, dy, step, contact, speed: endSpeed, time: 0, heading: car.rotation };
   if (distance < limit) return { ...base, event: "roll" };
   if (contact?.bank) {
-    const dot = dx * contact.nx + dy * contact.ny;
     const impact = Math.sqrt(Math.max(0, speed * speed - 2 * drag * step));
-    const rebound = impact * (contact.object.mesh === "kursrand" ? 0.91 : 0.78);
-    return {
-      ...base,
-      normalSpeed: Math.abs(dot) * impact,
-      speed: rebound < 1 ? 0 : rebound,
-      time: remaining - (2 * step) / (speed + impact),
-      heading: Math.atan2(dy - 2 * dot * contact.ny, dx - 2 * dot * contact.nx),
-      event: "bank",
-    };
+    return { ...base, ...abprall(contact, dx, dy, impact), time: remaining - (2 * step) / (speed + impact) };
   }
   return { ...base, speed: 0, event: "solid" };
 }

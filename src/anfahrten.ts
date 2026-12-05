@@ -1,6 +1,7 @@
 import { carReach } from "./bildraum";
 import courses from "./bahnen.json" with { type: "json" };
 import linien from "./anfahrtslinien.json" with { type: "json" };
+import abkuerzungen from "./abkuerzungen.json" with { type: "json" };
 
 export type Punkt = { x: number; y: number };
 type Biom = "wueste" | "dschungel" | "eis" | "stadt";
@@ -87,10 +88,23 @@ export function anlauf(id: string, height: number) {
   const mitte = seite === "west" ? height * 0.6 + lage : lage;
   const tor = { seite, mitte, halb: breite / 2 };
   // Lines end at the local origin heading east. A south gate turns the whole plan north.
-  const punkte = linien[schluessel].map(([x, y]) =>
-    seite === "west" ? { x, y: mitte + y } : { x: mitte + y, y: height - x },
-  );
-  return { punkte, ...banden(punkte, tor.halb), breite, tor, par: courses[schluessel].par, biom };
+  const lokal = ([x, y]: number[]) =>
+    seite === "west" ? { x, y: mitte + y } : { x: mitte + y, y: height - x };
+  const punkte = linien[schluessel].map(lokal);
+  const kurz = (
+    abkuerzungen as Record<
+      string,
+      { von: number[]; bis: number[]; breite: number; riegel: number[][]; seite: string }
+    >
+  )[id];
+  const abkuerzung = kurz && {
+    von: lokal(kurz.von),
+    bis: lokal(kurz.bis),
+    breite: kurz.breite,
+    riegel: kurz.riegel.map(lokal),
+    seite: kurz.seite === "links" ? ("links" as const) : ("rechts" as const),
+  };
+  return { punkte, ...banden(punkte, tor.halb), breite, tor, par: courses[schluessel].par, biom, abkuerzung };
 }
 
 export type Anlauf = ReturnType<typeof anlauf>;

@@ -150,10 +150,14 @@ Aus dem elften Blindreview und Stefans Wünschen vom 5. Dezember 2026.
 
 ## Bauformen
 
-Eine Bahn ist eine Anfahrt aus Geraden (`anfahrtslinien.json`) und der Hof am Ende. Die Bauform legt fest, wie die Anfahrt die Kombo führt.
+Eine Bahn ist eine Anfahrt aus Geraden (`anfahrtslinien.json`) und der Hof am Ende. Die Bauform legt fest, wie die Anfahrt die Kombo führt. `bauform.test.ts` bestimmt sie aus der Linie, in dieser Reihenfolge, und verlangt je Welt fünf verschiedene.
 
-- **Bogen:** wenige weite Ecken, ein Schnipper je Ecke. Die Form der meisten bisherigen Bahnen.
-- **Zickzack:** Kehren über 90 Grad. Ihre schrägen Außenbanden lenken einen mittigen Schnipper in die nächste Gerade, die Kombo kommt aus Bandenfolgen (Staubtrichter, Richtzahl 5).
-- **Sprint:** eine gerade Anfahrt durch die Schrottsperre, der Hof ist der Hauptteil (Kippwerk, Richtzahl 3).
-- **Lange Bahn:** viele Abschnitte, Richtzahl 7 bis 8, mehrere Kombo-Stellen.
+- **Sprint:** eine einzige Gerade, der Hof ist der Hauptteil (Kippwerk, Pressrücken, Wagenschuppen).
+- **Lange Bahn:** mindestens 1000 Einheiten Anfahrt, Richtzahl 8 (Wurzelbogen).
+- **Zickzack:** mindestens zwei Kehren über 90 Grad mit wechselnder Richtung. Ihre schrägen Außenbanden lenken einen mittigen Schnipper in die nächste Gerade (Staubtrichter, Stauholz, Eisbrecher, Lieferfenster).
+- **Spirale:** vier oder mehr Kurven, alle bis auf die letzte in dieselbe Richtung (Kronenwinde, Schlepperkaje, Hinterhof).
+- **Kehre:** der Abschlag zeigt vom Hof weg (Verladeplatz, Palmenlager, Räumhof).
+- **Winkel:** höchstens drei Kurven (Übungshof, Hochbahn).
+- **Schikane:** alles andere, wechselnde Kurven unter 90 Grad (Prallhof, Seilfähre, Schollenpost, Flachwagen).
+- **Abkürzung:** eine gerade, eingezäunte Spur quer über Land (`abkuerzungen.json`). Wo sie die Straße verlässt, schließt ein Bretterzaun die Bande; ein harter Schnipper bricht durch und zählt als Trick „Abkürzung“. Erste auf dem Verladeplatz: quer durch das U, zwei Schnipper statt drei bis zum Hof.
 - **Noch nicht baubar:** Highlight auf der Strecke, Rampen, Steilkurve, Looping, Labyrinth und Start mitten im Hof brauchen Quest 38.

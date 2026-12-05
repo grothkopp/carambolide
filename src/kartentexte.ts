@@ -38,8 +38,8 @@ export const kartentexte: Record<string, string> = {
     "Follow the bends in the riverbank to the landing. When the ferry pulls in, flick onto its deck.",
   "Das X auf dem südlichen Uferweg mitnehmen.": "Hit the X on the south bank.",
   Wurzelbogen: "Root Arch",
-  "Durch die S-Kurve zum Stamm. Ein kurzer Putt richtet den Wagen für die Wurzelrampe aus.":
-    "Take the S-bend to the fallen tree. A short putt lines you up for the root ramp.",
+  "Lange Schlangenlinie durch den Wald. Zwei weite Schnipper tragen von Bande zu Bande, dann richtet ein kurzer Putt den Wagen für die Wurzelrampe aus.":
+    "A long snake through the forest. Two far flicks carry from bank to bank, then a short putt lines the car up for the root ramp.",
   "Das X hinter dem Wurzelbogen treffen.": "Hit the X beyond the root arch.",
   Stauholz: "Logjam",
   "Durch die versetzten Spitzkehren zum Rechen. Ein Treffer löst den Sperrstamm und öffnet die Bucht.":
@@ -67,13 +67,13 @@ export const kartentexte: Record<string, string> = {
     "Follow two offset straights to the drifting floe. The route on solid ground goes past the crane.",
   "Die Postkiste auf dem festen Uferweg abholen.": "Pick up the mail crate on the solid bank.",
   Pressrücken: "Pressure Ridge",
-  "Zickzack zwischen den Eiskanten. Hinter der letzten Kehre liegt die Eisrampe über die dunkle Rinne.":
-    "Zigzag between the ice ridges. Beyond the last bend, an ice ramp takes you over the dark channel.",
+  "Ein Sprint über das Eis. Im Hof liegt die Eisrampe über die dunkle Rinne.":
+    "A sprint across the ice. In the yard the ice ramp crosses the dark crack.",
   "Das X vor der Eislippe mitnehmen und den dunklen Riss überspringen.":
     "Hit the X before the ice lip, then jump the dark crack.",
   Eisbrecher: "Icebreaker",
-  "Im Bogen um das Hafenbecken. Am Zielkai die Trosse lösen, damit der Bug zur Seite schwenkt.":
-    "Loop around the harbor basin. At the far quay, release the mooring line to swing the bow aside.",
+  "Zickzack zwischen den Eiskanten zum Hafenbecken. Am Zielkai die Trosse lösen, damit der Bug zur Seite schwenkt.":
+    "Zigzag between the ice edges to the harbour basin. At the quay, release the line so the bow swings aside.",
   "Die Trosse am X lösen und den Bug ausschwenken lassen.":
     "Hit the X to release the mooring line and swing the bow clear.",
 
@@ -86,12 +86,12 @@ export const kartentexte: Record<string, string> = {
     "Turn two corners around the block. Cross the long delivery yard and pass the dumpster to reach the roll-up door.",
   "Das X an der nördlichen Laderampe abräumen.": "Clear the X at the northern loading ramp.",
   Lieferfenster: "Delivery Slot",
-  "Durch die Lücke zwischen Lieferwagen schnippen. Die Einfahrt bleibt für einen neuen Versuch frei.":
-    "Flick through a gap between the delivery vans. The driveway stays clear for another shot.",
+  "Zickzack durch die Hinterhöfe. Dann durch die Lücke zwischen den Lieferwagen schnippen.":
+    "Zigzag through the back lots, then flick through a gap in the delivery vans.",
   "Das X am südlichen Bordstein abräumen.": "Clear the X along the southern curb.",
   Wagenschuppen: "Tram Shed",
-  "Zwei Tore des Straßenbahndepots verbinden parallele Gleise für einen Doppelabprall.":
-    "Two gates in the tram depot link parallel tracks. Line up a shot that banks twice.",
+  "Ein Sprint ins Straßenbahndepot. Zwei Tore verbinden parallele Gleise für einen Doppelabprall.":
+    "A sprint into the tram depot. Two gates link parallel tracks for a double rebound.",
   "Das X auf dem oberen Abstellgleis abräumen.": "Clear the X on the upper siding.",
   Flachwagen: "Flatcar Crossing",
   "Die Warnlampe blinkt vor dem Zug. Über seine niedrigen Wagen springen, die hohen abwarten.":

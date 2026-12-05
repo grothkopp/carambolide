@@ -4,7 +4,13 @@ import courses from "./bahnen.json";
 import type { Model } from "./comic-renderer";
 
 // x/y denote ground contact on the orthographic driving plane. Footprints use model metres.
-export type Fixture = Model & { length: number; width: number; bank?: boolean; centreX?: number };
+export type Fixture = Model & {
+  length: number;
+  width: number;
+  bank?: boolean;
+  centreX?: number;
+  bruch?: boolean;
+};
 
 export type Course = (typeof courses)[keyof typeof courses];
 const hulls: Record<string, [number, number]> = { rootFoot: [1.45, 1.45], breakerBow: [8.6, 3.2] };
