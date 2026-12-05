@@ -1,0 +1,19 @@
+{
+  "wurzelbogen": [
+    {
+      "punkte": [
+        [-860, 40],
+        [-300, 40]
+      ],
+      "breite": 46
+    },
+    {
+      "punkte": [
+        [-750, 40],
+        [-750, 150]
+      ],
+      "breite": 44,
+      "sackgasse": true
+    }
+  ]
+}

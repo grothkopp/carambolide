@@ -1,6 +1,7 @@
 import type { Anlauf, Punkt } from "./anfahrten";
 import { einfahrtFrei, einfahrtPunkt } from "./anfahrtsbild-marken";
 import { imPolygon, type Wasserlauf } from "./wasserlauf";
+import { segAbstand as streckenAbstand, strecken } from "./abzweig";
 
 type Rechteck = { x: number; y: number; w: number; h: number };
 type Zufall = () => number;
@@ -23,8 +24,9 @@ function abstand(p: Punkt, a: Punkt, b: Punkt) {
 function imWeg(p: Punkt, bahn: Anlauf, height: number, gap: number) {
   if (einfahrtFrei(bahn, height) && abstand(p, bahn.punkte[0], einfahrtPunkt(bahn.punkte, 1400)) < gap)
     return true;
-  for (let i = 1; i < bahn.punkte.length; i++)
-    if (abstand(p, bahn.punkte[i - 1], bahn.punkte[i]) < gap) return true;
+  // Branches count with their own half width.
+  for (const s of strecken(bahn))
+    if (streckenAbstand(p, s.a, s.b) < gap - bahn.breite / 2 + s.halb) return true;
   return false;
 }
 

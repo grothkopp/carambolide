@@ -16,6 +16,8 @@ export type Kunst = {
   aus: Punkt;
   richtung: number;
   mindest: number;
+  // How far beside the axis through `ueber` the car may come out, so it lands on the road.
+  quer: number;
   // The way the car takes, for the picture: entry, the point it bends around, exit.
   ueber: Punkt;
 };
@@ -58,6 +60,7 @@ export function elemente(punkte: Punkt[], plan: Plan | undefined, breite: number
       uy: u.y,
       aus,
       richtung: Math.atan2(ab.y, ab.x),
+      quer: 0,
       ...KURVE,
     };
     liste.push({ art: "steilkurve", ein: k, u, laenge: 0, ecke: k, kunst: { ...kunst, ueber: k } });
@@ -84,6 +87,7 @@ export function elemente(punkte: Punkt[], plan: Plan | undefined, breite: number
         aus,
         richtung: Math.atan2(u.y, u.x),
         ueber: auf(ein, u, weit / 2),
+        quer: breite / 2 - 14,
         ...werte,
       },
     });
@@ -136,8 +140,12 @@ type Ausgang = Punkt & { richtung: number };
 export function ausgang(k: Kunst, at: Punkt, d: Punkt): Ausgang & { weg: number } {
   if (k.art === "steilkurve")
     return { ...k.aus, richtung: k.richtung, weg: Math.hypot(k.aus.x - at.x, k.aus.y - at.y) };
-  const weg = ((k.aus.x - at.x) * k.ux + (k.aus.y - at.y) * k.uy) / (d.x * k.ux + d.y * k.uy);
-  return { ...auf(at, d, weg), richtung: Math.atan2(d.y, d.x), weg };
+  const weg = ((k.aus.x - at.x) * k.ux + (k.aus.y - at.y) * k.uy) / (d.x * k.ux + d.y * k.uy),
+    q = { x: -k.uy, y: k.ux },
+    ende = auf(at, d, weg),
+    seitlich = (ende.x - k.ueber.x) * q.x + (ende.y - k.ueber.y) * q.y,
+    zurueck = seitlich - Math.max(-k.quer, Math.min(k.quer, seitlich));
+  return { ...auf(ende, q, -zurueck), richtung: Math.atan2(d.y, d.x), weg };
 }
 
 // The way the car takes through its trick, for the picture while the world holds: position, height, heading and

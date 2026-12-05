@@ -254,6 +254,8 @@ export function anlaufBoden(
     );
   anfahrt.push(park, { x: r.x + r.w + 80, y: park.y });
   fahrstreifen(g, anfahrt, muster, style);
+  for (const z of bahn.abzweige)
+    fahrstreifen(g, z.punkte, muster, { ...style, breite: (style.breite * z.breite) / bahn.breite });
   bodenKorridor(g, korridor, r);
   hofboden(g, course, h, bahn.biom);
   wegzeichen(g, bahn);

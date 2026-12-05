@@ -6,6 +6,7 @@ import { travel } from "./fahrweg";
 import type { Fixture } from "./hofplan";
 import { launchSpeed, MAX_SPEED } from "./zugpfeil";
 import { Fahrgrund } from "./fahrgrund";
+import { ausgang } from "./skatepark";
 
 function innerhalb(x: number, y: number, rand: Punkt[]) {
   let innen = false;
@@ -17,7 +18,8 @@ function innerhalb(x: number, y: number, rand: Punkt[]) {
   return innen;
 }
 
-// As the game does: a broken plank piece leaves the course; an archway sends the car to its exit (below).
+// As the game does: a broken plank piece leaves the course; an archway and a skatepark trick send the car to their
+// exit (below).
 function wieImSpiel(step: ReturnType<typeof travel>, wand: Fixture[]) {
   return step.event === "durchbruch" ? wand.filter((w) => w.bruch !== step.contact?.object.bruch) : wand;
 }
@@ -25,12 +27,25 @@ function wieImSpiel(step: ReturnType<typeof travel>, wand: Fixture[]) {
 function durchfahren(step: ReturnType<typeof travel>, car: Punkt & { rotation: number }) {
   const tor = step.event === "einfahrt" ? step.contact?.object.tor : undefined;
   if (tor) Object.assign(car, { x: car.x + tor.ux * tor.weit, y: car.y + tor.uy * tor.weit });
+  const kunst = step.event === "kunst" ? step.contact?.object.kunst : undefined;
+  if (kunst) {
+    const aus = ausgang(kunst, car, { x: Math.cos(car.rotation), y: Math.sin(car.rotation) });
+    Object.assign(car, { x: aus.x, y: aus.y, rotation: aus.richtung });
+  }
 }
 
 function pruefeFahrt(
   stand: Punkt,
   deg: number,
-  grund: { kurs: string; hoehe: number; rand: Punkt[]; wand: Fixture[]; boden: Fahrgrund; insel?: Punkt[] },
+  grund: {
+    kurs: string;
+    hoehe: number;
+    rand: Punkt[];
+    wand: Fixture[];
+    boden: Fahrgrund;
+    insel?: Punkt[];
+    zweige: Punkt[][];
+  },
 ) {
   const car = { ...stand, rotation: (deg * Math.PI) / 180 };
   let wand = grund.wand;
@@ -47,9 +62,12 @@ function pruefeFahrt(
     rest = step.time;
     const imHof = car.x >= 0 && car.x <= 320 && car.y >= 0 && car.y <= grund.hoehe;
     const imKurz = grund.insel !== undefined && innerhalb(car.x, car.y, grund.insel);
-    expect(imHof || imKurz || innerhalb(car.x, car.y, grund.rand), grund.kurs + " bei " + deg + "°").toBe(
-      true,
-    );
+    // A branch is road of its own, between its own banks.
+    const imZweig = grund.zweige.some((z) => innerhalb(car.x, car.y, z));
+    expect(
+      imHof || imKurz || imZweig || innerhalb(car.x, car.y, grund.rand),
+      grund.kurs + " bei " + deg + "°",
+    ).toBe(true);
   }
   expect(speed, grund.kurs + " bei " + deg + "°").toBe(0);
 }
@@ -62,13 +80,22 @@ test.each([180, 240])(
       const rand = [...lane.links, ...[...lane.rechts].reverse()];
       // The land inside a shortcut's loop: the road's inner banks and the bank that closes it.
       const kurz = lane.abkuerzung,
-        insel = kurz && [...lane[kurz.seite], ...kurz.riegel];
+        insel = kurz && [...lane[kurz.seite], ...kurz.riegel],
+        zweige = lane.abzweige.map((z) => [...z.links, ...[...z.rechts].reverse()]);
       const walls = kursrand(lane, height, height * 0.6 + course.park[1]).map(wandKoerper);
       const ground = new Fahrgrund(course, height);
       // Launch from every turn and from inside the yard. Isolate the perimeter from the optional hazards.
       for (const stand of [...lane.punkte, { x: 265, y: height * 0.6 }]) {
         for (let deg = 0; deg < 360; deg += 13) {
-          pruefeFahrt(stand, deg, { kurs: id, hoehe: height, rand, wand: walls, boden: ground, insel });
+          pruefeFahrt(stand, deg, {
+            kurs: id,
+            hoehe: height,
+            rand,
+            wand: walls,
+            boden: ground,
+            insel,
+            zweige,
+          });
         }
       }
     }

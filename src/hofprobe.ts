@@ -40,7 +40,8 @@ const route: Record<keyof typeof courses, [number, number?][]> = {
   kippwerk: [[2]],
   palmenlager: [[3, 525.8], [4.5], [8]],
   seilfaehre: [[3.5, 528.4], [5.5, 327.0], [7]],
-  wurzelbogen: [[2.5, 524], [5, 532], [7]],
+  // Up the straight cut through the meander's tips; the wide road takes five flicks (`breiterWeg`).
+  wurzelbogen: [[2], [4], [7]],
   stauholz: [[2.5, 331.0], [5, 335.6], [7]],
   kronenwinde: [[3.5, 462.5], [5], [8, 209.4]],
   raeumhof: [[2.5, 480.8], [5], [6]],
@@ -54,6 +55,9 @@ const route: Record<keyof typeof courses, [number, number?][]> = {
   flachwagen: [[2.5, 459.0], [4.5, 204.0], [6]],
   hochbahn: [[2.5, 462.5], [3], [5]],
 };
+
+// Root Arch's wide road through every dip, for the test that it still leads to the yard.
+export const breiterWeg: [number, number?][] = [[1], [2], [4, 396], [5.5], [7]];
 
 function station(points: { x: number; y: number }[], index: number) {
   const a = points[Math.floor(index)],
@@ -71,7 +75,7 @@ function screenPull(distance: number, width: number, height: number) {
   return (width * pull) / 320;
 }
 
-export async function spieleAnfahrt(page: Page, touch: boolean) {
+export async function spieleAnfahrt(page: Page, touch: boolean, linie?: [number, number?][]) {
   const id = new URL(page.url()).searchParams.get("bahn") as keyof typeof courses;
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   const height = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height");
@@ -83,7 +87,7 @@ export async function spieleAnfahrt(page: Page, touch: boolean) {
   const initial = Number(await page.locator("#strokes").textContent());
   const { width, height: screenHeight } = page.viewportSize()!;
   let prev = 0;
-  for (const [stop, runout] of route[id]) {
+  for (const [stop, runout] of linie ?? route[id]) {
     const target = station(points, stop);
     const from = await pose(page);
     const origin = await carScreen(page);
@@ -105,7 +109,7 @@ export async function spieleAnfahrt(page: Page, touch: boolean) {
     prev = stop;
   }
   const played = Number(await page.locator("#strokes").textContent()) - initial;
-  expect(played).toBe(route[id].length);
+  expect(played).toBe((linie ?? route[id]).length);
   return played;
 }
 

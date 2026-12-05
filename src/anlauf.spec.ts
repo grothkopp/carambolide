@@ -112,7 +112,8 @@ for (const [id, finish] of Object.entries(finishes)) {
     // A sprint has no corner; switchbacks and the long meander bank twice in each of their two long flicks.
     const sprint = { kippwerk: 0, pressruecken: 0, wagenschuppen: 0 } as Record<string, number>;
     // Dust Bowl takes its second switchback as a banked turn instead of a bank.
-    const kehren = { staubtrichter: 3, eisbrecher: 4, lieferfenster: 4, wurzelbogen: 4 } as Record<
+    // Root Arch's line runs up the straight cut and needs no bank.
+    const kehren = { staubtrichter: 3, eisbrecher: 4, lieferfenster: 4, wurzelbogen: 0 } as Record<
       string,
       number
     >;

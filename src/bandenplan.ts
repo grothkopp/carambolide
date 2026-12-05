@@ -1,8 +1,8 @@
 import type { Anlauf, Punkt } from "./anfahrten";
 import { zufall } from "./anfahrtsbild-gelaende";
-import { segAbstand } from "./anfahrtsbild-marken";
 import { WIDTH } from "./bildraum";
 import { kreuztWand, type Korridor } from "./stadtkorridor";
+import { segAbstand as streckenAbstand, strecken } from "./abzweig";
 
 export type Wand = {
   von: Punkt;
@@ -76,9 +76,10 @@ export const hoehe = (art: Art) => ARTEN[art][1];
 export const nordkante = (w: Wand) => !w.bande && w.von.y === 0 && w.bis.y === 0;
 
 export function wegNah(p: Punkt, bahn: Anlauf) {
+  // To the nearest road's centre line, a narrower branch counted as if it had the main road's width.
   let nah = Infinity;
-  for (let i = 1; i < bahn.punkte.length; i++)
-    nah = Math.min(nah, segAbstand(p, bahn.punkte[i - 1], bahn.punkte[i]));
+  for (const s of strecken(bahn))
+    nah = Math.min(nah, streckenAbstand(p, s.a, s.b) - s.halb + bahn.breite / 2);
   return nah;
 }
 

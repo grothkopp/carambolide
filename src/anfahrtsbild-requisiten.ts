@@ -4,6 +4,7 @@ import type { Rechteck, Zufall } from "./anfahrtsbild-gelaende";
 import { einfahrtFrei, einfahrtPunkt } from "./anfahrtsbild-marken";
 import { blockiertKorridor, type Korridor } from "./stadtkorridor";
 import { DICHTE } from "./bildraum";
+import { segAbstand as streckenAbstand, strecken } from "./abzweig";
 
 export const modelle = [
   "bluff",
@@ -90,8 +91,7 @@ function frei(o: Objekt, b: Anlauf, height: number, andere: Objekt[]) {
     abstand(krone, b.punkte[0], einfahrtPunkt(b.punkte, 1400)) < r + b.breite / 2
   )
     return false;
-  for (let i = 1; i < b.punkte.length; i++)
-    if (abstand(krone, b.punkte[i - 1], b.punkte[i]) < r + b.breite / 2) return false;
+  for (const s of strecken(b)) if (streckenAbstand(krone, s.a, s.b) < r + s.halb) return false;
   return andere.every((a) => Math.hypot(a.x - o.x, a.y - o.y) > (a.radius + o.radius) * 0.86);
 }
 

@@ -3,6 +3,7 @@ import courses from "./bahnen.json" with { type: "json" };
 import linien from "./anfahrtslinien.json" with { type: "json" };
 import abkuerzungen from "./abkuerzungen.json" with { type: "json" };
 import skateparks from "./skatepark.json" with { type: "json" };
+import abzweigplaene from "./abzweige.json" with { type: "json" };
 import { elemente } from "./skatepark";
 
 export type Punkt = { x: number; y: number };
@@ -61,7 +62,8 @@ function aussenbande(p: Punkt, an: Punkt, ab: Punkt, versatz: number, platz: num
   ];
 }
 
-function banden(punkte: Punkt[], halb: number) {
+// The tee's banks reach `hinten` behind it; a branch starts on another road and needs none.
+function banden(punkte: Punkt[], halb: number, hinten = 24) {
   const gerade = punkte.slice(1).map((p, i) => richtung(punkte[i], p));
   function kante(seite: number) {
     return punkte.flatMap((p, i) => {
@@ -74,9 +76,9 @@ function banden(punkte: Punkt[], halb: number) {
         if (spiegel) return spiegel;
       }
       const miter = (seite * halb) / (1 + an.x * ab.x + an.y * ab.y);
-      const hinten = i === 0 ? 24 : 0;
+      const zurueck = i === 0 ? hinten : 0;
       return [
-        { x: p.x - hinten * ab.x + (an.y + ab.y) * miter, y: p.y - hinten * ab.y - (an.x + ab.x) * miter },
+        { x: p.x - zurueck * ab.x + (an.y + ab.y) * miter, y: p.y - zurueck * ab.y - (an.x + ab.x) * miter },
       ];
     });
   }
@@ -114,6 +116,12 @@ export function anlauf(id: string, height: number) {
     seite: kurz.seite === "links" ? ("links" as const) : ("rechts" as const),
     haus: kurz.haus?.map(lokal),
   };
+  const abzweige = (
+    (abzweigplaene as Record<string, { punkte: number[][]; breite: number; sackgasse?: boolean }[]>)[id] ?? []
+  ).map((z) => {
+    const p = z.punkte.map(lokal);
+    return { punkte: p, breite: z.breite, sackgasse: !!z.sackgasse, ...banden(p, z.breite / 2, 0) };
+  });
   const skatepark = elemente(
     punkte,
     (skateparks as Record<string, Parameters<typeof elemente>[1]>)[id],
@@ -128,6 +136,7 @@ export function anlauf(id: string, height: number) {
     biom,
     abkuerzung,
     skatepark,
+    abzweige,
   };
 }
 

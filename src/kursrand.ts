@@ -3,6 +3,7 @@ import { RAND, UMLAND, WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
 import { durchstich } from "./abkuerzung";
 import { skateWaende, type Kunst } from "./skatepark";
+import { abzweigWaende } from "./abzweig";
 
 export type Wand = {
   von: Punkt;
@@ -45,7 +46,7 @@ export function kursrand(bahn: Anlauf, h: number, torY: number) {
     line([sued, se, point(mitte + halb, h)], false);
   }
   const mitAbkuerzung = bahn.abkuerzung ? durchstich(walls, bahn.abkuerzung) : walls;
-  return skateWaende(mitAbkuerzung, bahn.skatepark, bahn.breite);
+  return abzweigWaende(skateWaende(mitAbkuerzung, bahn.skatepark, bahn.breite), bahn);
 }
 
 // Match the renderer’s 0.78 foreshortening. Both the art and these contact faces use the same endpoints.
@@ -88,7 +89,23 @@ export function streugut(bahn: Anlauf) {
         quer > bahn.breite || t < -20 || t > Math.hypot(e.kunst.aus.x - e.ein.x, e.kunst.aus.y - e.ein.y) + 20
       );
     });
-  return bahn.punkte.slice(1).flatMap((b, i) => {
+  // Scrap as bait at the end of a dead end: worth points, but the way back costs a flick.
+  const koeder = bahn.abzweige
+    .filter((z) => z.sackgasse)
+    .flatMap((z) => {
+      const e = z.punkte.at(-1)!,
+        v = z.punkte.at(-2)!,
+        l = Math.hypot(e.x - v.x, e.y - v.y),
+        u = { x: (e.x - v.x) / l, y: (e.y - v.y) / l };
+      return [0, 1, 2].map((k) => ({
+        mesh: k === 1 ? ("roadTyre" as const) : mesh[bahn.biom],
+        x: e.x - u.x * (16 + 13 * k) - u.y * (k - 1) * 9,
+        y: e.y - u.y * (16 + 13 * k) + u.x * (k - 1) * 9,
+        size: 7.8,
+        angle: k * 0.9,
+      }));
+    });
+  const strasse = bahn.punkte.slice(1).flatMap((b, i) => {
     const a = bahn.punkte[i],
       dx = b.x - a.x,
       dy = b.y - a.y,
@@ -108,4 +125,5 @@ export function streugut(bahn: Anlauf) {
       },
     ];
   });
+  return [...strasse, ...koeder];
 }
