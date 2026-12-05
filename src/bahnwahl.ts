@@ -1,5 +1,6 @@
 import { fmt, formatNumber, onLanguage, setText, tr } from "./sprache";
-import { courseScore, OVER_PAR, PICKUP, starsFor } from "./kombo";
+import { courseScore, PICKUP, starsFor } from "./kombo";
+import { abrechnen } from "./abrechnung";
 import { loadTitle } from "./titelbild";
 import { ladeAnfahrtsbild } from "./anfahrtsbild";
 import { loadKleinteile } from "./kleinteile";
@@ -158,8 +159,7 @@ export class Bahnwahl {
       fmt("Schnipper.", strokes === 1 ? "flick." : "flicks.", {}),
     );
     document.querySelector("#rundenzahl")!.textContent = String(strokes);
-    setText(document.querySelector("#rundenpunkte")!, () => formatNumber(points));
-    this.explainPoints(strokes, combos);
+    abrechnen(strokes, combos, points, this.course.par);
     const stars = starsFor(points, this.course.sterne);
     for (const [i, id] of ["stern-silber", "stern-gold"].entries()) {
       const badge = document.getElementById(id)!;
@@ -200,23 +200,6 @@ export class Bahnwahl {
       badge.querySelector("span")!.textContent = fmt("{n} Punkte", "{n} points", { n });
       badge.setAttribute("aria-label", fmt("{n} Punkte · {state}", "{n} points · {state}", { n, state }));
     }
-  }
-  // Combos, the pickup and what the flicks over par cost.
-  private explainPoints(strokes: number, combos: number) {
-    const over = Math.max(0, strokes - this.course.par),
-      cost = Math.min(combos, over * OVER_PAR);
-    setText(document.querySelector("#punkteweg")!, () =>
-      fmt("Kombos {combos} · Abholung +{pickup}{cost}", "Combos {combos} · pickup +{pickup}{cost}", {
-        combos: formatNumber(combos),
-        pickup: formatNumber(PICKUP),
-        cost: cost
-          ? fmt(" · {over} über Richtzahl −{cost}", " · {over} over par −{cost}", {
-              over,
-              cost: formatNumber(cost),
-            })
-          : "",
-      }),
-    );
   }
   closeResult() {
     this.resultDialog.close();

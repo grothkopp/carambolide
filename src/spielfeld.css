@@ -722,3 +722,75 @@ summary span {
     animation: none;
   }
 }
+
+/* The result's points as a tally that counts up row by row; #punkteweg says the same to screen readers. */
+.nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#abrechnung {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 8px;
+  font-family: Bangers, Impact, "Arial Narrow", sans-serif;
+  font-size: 19px;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+#abrechnung .posten {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  opacity: 0;
+  translate: 0 6px;
+  transition:
+    opacity 0.18s,
+    translate 0.18s;
+}
+#abrechnung .posten.da {
+  opacity: 1;
+  translate: 0 0;
+}
+#abrechnung b {
+  color: #b34a1c;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+#abrechnung .summe {
+  margin-top: 3px;
+  padding-top: 4px;
+  border-top: 2px solid var(--tinte);
+  font-size: 26px;
+}
+#abrechnung .summe b {
+  color: var(--tinte);
+}
+@media (prefers-reduced-motion: reduce) {
+  #abrechnung .posten {
+    transition: none;
+  }
+}
+/* A short landscape screen lays the rows side by side, name above number, so the card still fits. */
+@media (max-height: 430px) and (orientation: landscape) {
+  #abrechnung {
+    grid-auto-flow: column;
+    justify-content: space-between;
+    margin: 2px 0 4px;
+    font-size: 15px;
+  }
+  #abrechnung .posten {
+    flex-direction: column;
+    gap: 0;
+  }
+  #abrechnung .summe {
+    margin: 0;
+    padding: 0 0 0 10px;
+    border-top: 0;
+    border-left: 2px solid var(--tinte);
+    font-size: 19px;
+  }
+}
