@@ -9,7 +9,7 @@ export type Wand = {
   bande: boolean;
   torfluegel?: true;
   starttor?: true;
-  bruch?: true;
+  bruch?: 1 | 2;
 };
 const point = (x: number, y: number) => ({ x, y });
 export const TORHALBE = 36;
@@ -56,7 +56,7 @@ export function wandKoerper(wall: Wand): Fixture {
     width: 4,
     angle: Math.atan2(-dy, dx),
     bank: wall.bande,
-    ...(wall.bruch && { bruch: true }),
+    ...(wall.bruch && { bruch: wall.bruch }),
   };
 }
 

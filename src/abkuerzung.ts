@@ -2,7 +2,8 @@ import type { Punkt } from "./anfahrten";
 import type { Wand } from "./kursrand";
 
 // A shortcut crosses the land a road winds around. Where its straight `von`-`bis` track meets a bank, a plank
-// piece replaces the bank and breaks under a hard hit; nothing else marks the way. `riegel` closes the land on
+// piece replaces the bank; nothing else marks the way. Piece 1, where the track leaves the road, breaks under a
+// hard hit; piece 2, where it rejoins the road, gives way to any car that reaches it. `riegel` closes the land on
 // the side the road leaves open, so a car that broke through stays between the banks.
 export type Spur = { von: Punkt; bis: Punkt; breite: number; riegel: Punkt[] };
 
@@ -34,11 +35,13 @@ function laeufe(w: Wand, s: Spur) {
 
 export function durchstich(waende: Wand[], s: Spur): Wand[] {
   const neu: Wand[] = [];
+  const stueck = (p: Punkt) =>
+    Math.hypot(p.x - s.von.x, p.y - s.von.y) < Math.hypot(p.x - s.bis.x, p.y - s.bis.y) ? 1 : 2;
   for (const w of waende) {
     if (!w.bande || w.starttor) neu.push(w);
     else
       for (const run of laeufe(w, s))
-        neu.push({ ...w, von: run.von, bis: run.bis, ...(run.drauf && { bruch: true }) });
+        neu.push({ ...w, von: run.von, bis: run.bis, ...(run.drauf && { bruch: stueck(run.von) }) });
   }
   for (let i = 1; i < s.riegel.length; i++) neu.push({ von: s.riegel[i - 1], bis: s.riegel[i], bande: true });
   return neu;

@@ -10,9 +10,10 @@ async function open(page: Page) {
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
 }
+// The plank pieces still in the banks and still drawn: 1 where the shortcut leaves the road, 2 where it rejoins.
 const fence = (page: Page) =>
-  page.evaluate<{ standing: boolean; pieces: number }>(
-    `(s => ({ standing: s.wear.zaun.steht, pieces: s.objects.filter((o) => o.bruch).length }))(${yard})`,
+  page.evaluate<{ standing: number[]; pieces: number[] }>(
+    `(s => ({ standing: s.wear.zaun.stehen, pieces: [...new Set(s.objects.filter((o) => o.bruch).map((o) => o.bruch))].sort() }))(${yard})`,
   );
 
 test("Ein sanfter Schnipper prallt am Bretterzaun der Abkürzung ab", async ({ page }) => {
@@ -20,7 +21,7 @@ test("Ein sanfter Schnipper prallt am Bretterzaun der Abkürzung ab", async ({ p
   await (
     await touchShot(page)
   )(-95, 290);
-  expect(await fence(page)).toEqual({ standing: true, pieces: 2 });
+  expect(await fence(page)).toEqual({ standing: [1, 2], pieces: [1, 2] });
   await expect(page.locator("#kombo .tricks")).not.toContainText("Shortcut");
   expect((await pose(page)).y).toBeGreaterThan(289);
 });
@@ -29,8 +30,8 @@ test("Ein harter Schnipper bricht durch und spart einen Schnipper bis zum Hof", 
   const errors = collectErrors(page);
   await open(page);
   const flick = await touchShot(page);
-  await flick(-20, 60);
-  expect(await fence(page)).toEqual({ standing: false, pieces: 0 });
+  await flick(0, 20);
+  expect(await fence(page)).toEqual({ standing: [], pieces: [] });
   await expect(page.locator("#kombo .tricks")).toContainText("Shortcut");
   const [x, dy] = courses.verladeplatz.start;
   const baseline = await page.evaluate<number>(`${yard}.ground.height * 0.6`);
@@ -40,6 +41,21 @@ test("Ein harter Schnipper bricht durch und spart einen Schnipper bis zum Hof", 
   // The authored line around the loop needs three flicks to the same place.
   await expect(page.locator("#strokes")).toHaveText("2");
   await page.evaluate(`${yard}.restart(); void 0`);
-  expect(await fence(page)).toEqual({ standing: true, pieces: 2 });
+  expect(await fence(page)).toEqual({ standing: [1, 2], pieces: [1, 2] });
   expect(errors).toEqual([]);
+});
+
+test("Wer nur das untere Brett bricht, findet das obere noch stehen und fährt es mit jedem Tempo um", async ({
+  page,
+}) => {
+  await open(page);
+  const flick = await touchShot(page);
+  await flick(-60, 180);
+  expect(await fence(page)).toEqual({ standing: [2], pieces: [2] });
+  const stand = await pose(page);
+  expect(stand.y).toBeLessThan(289);
+  // A soft putt up the land reaches the upper piece and still breaks it.
+  await flick(stand.x + 10, 150);
+  expect(await fence(page)).toEqual({ standing: [], pieces: [] });
+  expect((await pose(page)).y).toBeLessThan(179);
 });

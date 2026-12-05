@@ -29,7 +29,7 @@ function pruefeFahrt(
   for (let i = 0; i < 60 && speed > 0 && rest > 0; i++) {
     const step = travel(car, speed, rest, grund.boden, wand);
     // The game takes the broken plank fence away, as here.
-    if (step.event === "durchbruch") wand = wand.filter((w) => !w.bruch);
+    if (step.event === "durchbruch") wand = wand.filter((w) => w.bruch !== step.contact?.object.bruch);
     car.x += step.dx * step.step;
     car.y += step.dy * step.step;
     car.rotation = step.heading;

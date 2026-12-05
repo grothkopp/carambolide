@@ -6,38 +6,47 @@ const TINTE = 0x3a2f2c,
   BRETT = 0x9b7653,
   KANTE = 0xb99670;
 
-// The weak plank fence in front of a shortcut: drawn live above the baked banks, so a hard hit can take it away.
+// A shortcut's plank pieces, drawn live above the baked banks so a hit can take each one away on its own.
 export class Bruchzaun {
-  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly stuecke: Phaser.GameObjects.Graphics[];
   constructor(scene: Phaser.Scene) {
-    this.g = scene.add.graphics().setDepth(2.75).setName("bruchzaun");
+    this.stuecke = [1, 2].map((n) =>
+      scene.add
+        .graphics()
+        .setDepth(2.75)
+        .setName("bruchzaun-" + n),
+    );
   }
 
-  get steht() {
-    return this.g.visible;
+  // The pieces still standing, 1 where the shortcut leaves the road and 2 where it rejoins it.
+  get stehen() {
+    return [1, 2].filter((n) => this.stuecke[n - 1].visible);
   }
 
   place(waende: Wand[]) {
-    const g = this.g.clear().setVisible(true);
-    for (const { von, bis } of waende.filter((w) => w.bruch)) {
-      for (const [breite, farbe, hoehe] of [
-        [3.4, TINTE, 2],
-        [2, BRETT, 2],
-        [3.4, TINTE, 4.6],
-        [2, BRETT, 4.6],
-        [0.8, KANTE, 5],
-      ] as const)
-        g.lineStyle(breite, farbe).lineBetween(von.x, von.y - hoehe, bis.x, bis.y - hoehe);
-      const laenge = Math.hypot(bis.x - von.x, bis.y - von.y);
-      for (let t = 0; t <= laenge; t += 14) {
-        const x = von.x + ((bis.x - von.x) * t) / laenge,
-          y = von.y + ((bis.y - von.y) * t) / laenge;
-        g.fillStyle(TINTE).fillRect(x - 1, y - 6, 2, 6.5);
+    for (const [i, g] of this.stuecke.entries()) {
+      g.clear().setVisible(false);
+      for (const { von, bis } of waende.filter((w) => w.bruch === i + 1)) {
+        g.setVisible(true);
+        for (const [breite, farbe, hoehe] of [
+          [3.4, TINTE, 2],
+          [2, BRETT, 2],
+          [3.4, TINTE, 4.6],
+          [2, BRETT, 4.6],
+          [0.8, KANTE, 5],
+        ] as const)
+          g.lineStyle(breite, farbe).lineBetween(von.x, von.y - hoehe, bis.x, bis.y - hoehe);
+        const laenge = Math.hypot(bis.x - von.x, bis.y - von.y);
+        for (let t = 0; t <= laenge; t += 14) {
+          const x = von.x + ((bis.x - von.x) * t) / laenge,
+            y = von.y + ((bis.y - von.y) * t) / laenge;
+          g.fillStyle(TINTE).fillRect(x - 1, y - 6, 2, 6.5);
+        }
       }
     }
   }
 
-  brechen() {
-    this.g.setVisible(false);
+  brechen(stueck: number) {
+    this.stuecke[stueck - 1]?.setVisible(false);
   }
 }

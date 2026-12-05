@@ -10,7 +10,7 @@ export type Wand = {
   bande: boolean;
   torfluegel?: true;
   starttor?: true;
-  bruch?: true;
+  bruch?: 1 | 2;
 };
 type Biom = Anlauf["biom"];
 export type Gelaende = { biom: Biom; id: string; bahn: Anlauf; height: number; korridor?: Korridor };
