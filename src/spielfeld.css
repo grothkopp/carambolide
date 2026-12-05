@@ -524,3 +524,131 @@ summary span {
   justify-content: space-between;
   gap: 8px;
 }
+/* Between two worlds: the tow truck's picture fills the screen, the headline and scrap confetti sit on its sky. */
+#weltwechsel {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--tinte);
+  overflow: hidden;
+}
+#weltwechsel[open] {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: center;
+  padding: max(5vh, env(safe-area-inset-top)) 16px max(5vh, env(safe-area-inset-bottom));
+}
+#weltwechsel picture,
+#weltwechsel img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The pictures leave little quiet sky in landscape: a dark band carries the lines above the truck. */
+#weltwechsel picture::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 50%;
+  background: linear-gradient(#191420d9, #19142080 55%, transparent);
+}
+#weltwechsel h2 {
+  position: relative;
+  font-size: clamp(38px, min(8vw, 11vh), 88px);
+}
+.willkommen,
+.weltsterne {
+  position: relative;
+  margin: 0.6em 0 0;
+  padding: 0.2em 0.6em;
+  border-radius: 6px;
+  background: #19142099;
+  color: #fff1cf;
+  font:
+    italic 900 clamp(17px, 3vw, 28px) / 1.2 system-ui,
+    sans-serif;
+  text-align: center;
+}
+.weltsterne {
+  align-self: start;
+  color: #ffcf61;
+  font-size: clamp(14px, 2vw, 18px);
+}
+.weiterfahrt {
+  position: relative;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 3px solid var(--tinte);
+  border-radius: 9px;
+  background: #ffcf61;
+  color: var(--tinte);
+  font:
+    900 18px system-ui,
+    sans-serif;
+  box-shadow: 4px 5px 0 #211a28bf;
+}
+.schrottregen {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+}
+.schrottregen i {
+  /* weltwechsel.ts sets each piece's flight. */
+  --dx: 0;
+  --dy: 0;
+  --dreh: 0deg;
+
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transform: translate(var(--dx), var(--dy)) rotate(var(--dreh));
+}
+#weltwechsel[open] .schrottregen i {
+  animation: schrottflug 2.2s cubic-bezier(0.15, 0.7, 0.35, 1) both;
+}
+.schrottregen .bolzen {
+  width: 9px;
+  border: 2px solid var(--tinte);
+  border-radius: 2px;
+  background: #b9c2c9;
+}
+.schrottregen .radkappe {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--tinte);
+  border-radius: 50%;
+  background: radial-gradient(circle, #f4f6f7 30%, #8d989f 32% 46%, #d6dcdf 48%);
+}
+.schrottregen .buchstabe {
+  width: auto;
+  height: auto;
+  color: #ff4f5e;
+  font:
+    400 28px Bangers,
+    Impact,
+    sans-serif;
+  text-shadow: 2px 2px 0 var(--tinte);
+}
+@keyframes schrottflug {
+  from {
+    transform: translate(0, 0) rotate(0deg) scale(0.3);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--dreh));
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + 30vmin)) rotate(calc(var(--dreh) * 1.5));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #weltwechsel[open] .schrottregen i {
+    animation: none;
+  }
+}

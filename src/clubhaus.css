@@ -51,7 +51,8 @@
 }
 /* The game's lettering, everywhere its title stands. Sizes in em keep outline and shadow in proportion. */
 .ladestand b,
-.clubkopf h2 {
+.clubkopf h2,
+#weltwechsel h2 {
   --kontur: #1b1030;
   width: max-content;
   color: #ffd23f;

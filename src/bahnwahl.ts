@@ -5,6 +5,7 @@ import { loadKleinteile } from "./kleinteile";
 import type { PickupZone } from "./abschlepper";
 import type { ReliefSprite } from "./relief";
 import { Clubrunde } from "./clubrunde";
+import { Weltwechsel, worldOf } from "./weltwechsel";
 import woodYards from "./assets/holztransport.bin?url";
 import { loadWoodFrames } from "./holzbild";
 import ferryModels from "./assets/faehrkai.bin?url";
@@ -78,6 +79,7 @@ export class Bahnwahl {
   private readonly resultDialog = document.querySelector<HTMLDialogElement>("#ergebnis")!;
   private readonly next = document.querySelector<HTMLButtonElement>("#wechsel")!;
   private readonly round = new Clubrunde();
+  private readonly border = new Weltwechsel();
   readonly record = new ClubScores();
   private readonly club = new ClubBoard(this.record);
   private get nextCourse(): CourseId | undefined {
@@ -103,7 +105,11 @@ export class Bahnwahl {
     };
     const next = () => {
       const target = this.round.advance() ?? this.nextCourse;
-      if (target) select(target);
+      const from = worldOf(this.courseId);
+      if (target && worldOf(target) !== from) {
+        this.closeResult();
+        this.border.show(from, this.record, target, () => select(target));
+      } else if (target) select(target);
       else {
         const last = toMenu();
         this.club.open(true, last);
