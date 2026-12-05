@@ -4,6 +4,7 @@ import { expect, test } from "./deutscher-spieltest";
 import { collectErrors, pose, selectWorld, touchShot, unlockFor } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
+// From the yard far under par, the course earns all three stars on top of the one the unlock gave before it.
 const trips = [
   {
     world: "Dschungel",
@@ -12,9 +13,9 @@ const trips = [
     start: 22,
     via: [158, 42],
     park: [262, -27],
-    total: 3,
+    total: 4,
   },
-  { world: "Eis", id: "raeumhof", name: "Räumhof", start: -23, via: [155, -45], park: [257, 25], total: 2 },
+  { world: "Eis", id: "raeumhof", name: "Räumhof", start: -23, via: [155, -45], park: [257, 25], total: 4 },
   {
     world: "Stadt",
     id: "hinterhof",
@@ -22,7 +23,7 @@ const trips = [
     start: 26,
     via: [157, -34],
     park: [267, 10],
-    total: 2,
+    total: 4,
   },
 ];
 

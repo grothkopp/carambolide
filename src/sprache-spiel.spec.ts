@@ -35,7 +35,7 @@ test("Change language mid-round and keep the car, flick count and earlier scores
   await expect(page.locator("#ton")).toHaveText("Ton aus");
 });
 
-test("An English one-flick pickup names the earned and missed stars", async ({ page }) => {
+test("An English one-flick pickup names the earned stars", async ({ page }) => {
   await page.goto("/examples/restwert/?bahn=hof");
   await expect(page.locator("#ladebild")).toBeHidden();
   await imZielhof(page);
@@ -45,10 +45,11 @@ test("An English one-flick pickup names the earned and missed stars", async ({ p
   )(252, tee.y - 40);
   await expect(page.getByRole("dialog", { name: "Picked up!" })).toBeVisible();
   await expect(page.locator(".ergebnisstand")).toContainText("1 flick.");
-  await expect(page.locator("#stern-silber")).toHaveAccessibleName("700 points · not earned");
-  await expect(page.locator("#stern-gold")).toHaveAccessibleName("900 points · not earned");
+  // One flick from the yard is three under par: 500 + 3 × 500 earns both thresholds.
+  await expect(page.locator("#stern-silber")).toHaveAccessibleName("700 points · earned");
+  await expect(page.locator("#stern-gold")).toHaveAccessibleName("900 points · earned");
   await expect(page.locator("#wechsel")).toHaveText(/^Next course · /);
   await page.getByRole("button", { name: "Play again", exact: true }).tap();
   await page.locator("#spielmenue summary").tap();
-  await expect(page.locator("#letzte")).toHaveText("Last round · 1 flick · 500 points");
+  await expect(page.locator("#letzte")).toHaveText("Last round · 1 flick · 2,000 points");
 });

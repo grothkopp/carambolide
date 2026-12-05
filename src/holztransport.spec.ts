@@ -4,9 +4,10 @@ import { collectErrors, pose, selectWorld, touchShot, unlockAll } from "./spielt
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 const trips = [
-  { name: "Wurzelbogen", start: 8, via: [174, 1], park: [267, -9], stars: 1 },
-  { name: "Stauholz", start: -1, via: [109, -21], park: [268, -3], stars: 2 },
-  { name: "Kronenwinde", start: 3, via: [108, -22], park: [266, 5], stars: 2 },
+  // From the yard in two flicks, far under par: all three stars.
+  { name: "Wurzelbogen", start: 8, via: [174, 1], park: [267, -9], stars: 3 },
+  { name: "Stauholz", start: -1, via: [109, -21], park: [268, -3], stars: 3 },
+  { name: "Kronenwinde", start: 3, via: [108, -22], park: [266, 5], stars: 3 },
 ];
 for (const trip of trips) {
   test(trip.name + " über den Holzweg in zwei Zügen abschließen", async ({ page }, info) => {

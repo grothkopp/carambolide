@@ -33,6 +33,9 @@ test("Am Ende zählen Kombos, Abholung und Abzug nacheinander zur Summe hoch", a
     .locator("#abrechnung .summe span")
     .evaluate((el) => getComputedStyle(el).fontFamily);
   expect(font).toContain("Bangers");
+  // 1,080 reaches Prallhof's silver threshold and misses its gold one.
+  await expect(page.locator("#stern-silber")).toHaveAccessibleName("1,050 points · earned");
+  await expect(page.locator("#stern-gold")).toHaveAccessibleName("1,650 points · not earned");
   // The sentence stays for screen readers.
   await expect(page.locator("#punkteweg")).toHaveText("Combos 1,030 · pickup +500 · 3 over par −450");
   expect(errors).toEqual([]);
@@ -45,4 +48,16 @@ test.describe("bei reduzierter Bewegung", () => {
     expect(await rows(page)).toEqual(["Combos1,030", "Pickup+500", "3 over par−450", "Points1,080"]);
     expect(await page.locator("#abrechnung .posten.da").count()).toBe(4);
   });
+});
+
+test("Unter der Richtzahl zählt die Abrechnung 500 je gesparten Schnipper dazu", async ({ page }) => {
+  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.selection");
+  // Par 5 in three flicks: 1,030 + 500 + 2 × 500 = 2,530.
+  await page.evaluate("window.game.scene.getScenes(true)[0].selection.result(3, 2530, false, 1030); void 0");
+  await expect(page.locator("#abrechnung .summe")).toHaveClass(/da/, { timeout: 4000 });
+  await expect
+    .poll(() => rows(page))
+    .toEqual(["Combos1,030", "Pickup+500", "2 under par+1,000", "Points2,530"]);
+  await expect(page.locator("#punkteweg")).toHaveText("Combos 1,030 · pickup +500 · 2 under par +1,000");
 });

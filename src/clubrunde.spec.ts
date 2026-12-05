@@ -64,7 +64,8 @@ for (const touch of [false, true]) {
       await expect(card).toBeVisible();
       const shots = hof + anlaufPrall + anlaufDock + (touch ? 5 : 4);
       await expect(card).toContainText(`${shots} Schnipper`);
-      await expect(card).toContainText(touch ? "9 / 9" : "8 / 9");
+      // Prallhof from the yard is under par with either pointer, so the bonus earns all nine stars.
+      await expect(card).toContainText("9 / 9");
       for (const name of ["Übungshof", "Prallhof", "Verladeplatz"]) await expect(card).toContainText(name);
       await page.screenshot({ path: info.outputPath("scorekarte.png") });
       if (touch) {
@@ -76,7 +77,7 @@ for (const touch of [false, true]) {
       await press("#club-ergebnis");
       await expect(page.locator("#clubhaus")).toBeVisible();
       await page.reload();
-      await expect(page.locator(".gesamt")).toContainText(touch ? "9 / " : "8 / ");
+      await expect(page.locator(".gesamt")).toContainText("9 / ");
       await press("#clubrunde-start");
       await press("#spielmenue summary");
       await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).click();

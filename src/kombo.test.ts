@@ -57,6 +57,11 @@ test("Parken bringt 500, Schnipper über der Richtzahl kosten nur Kombopunkte", 
   expect(courseScore(200, 8, 4)).toBe(PICKUP);
 });
 
+test("Jeder Schnipper unter der Richtzahl bringt 500 dazu", () => {
+  expect(courseScore(1200, 2, 4)).toBe(2700);
+  expect(courseScore(0, 3, 4)).toBe(1000);
+});
+
 test("Sterne sind reine Punkteschwellen, der erste ist die Abholung", () => {
   const thresholds = [1200, 2000] as const;
   expect([0, 500, 1199, 1200, 2000].map((p) => starsFor(p, thresholds))).toEqual([0, 1, 1, 2, 3]);

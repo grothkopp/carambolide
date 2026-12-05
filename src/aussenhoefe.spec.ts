@@ -3,8 +3,9 @@ import { expect, test } from "./deutscher-spieltest";
 import { collectErrors, pose, touchShot, unlockAll } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
+// Played from the yard, every trip is far under par: 500 per flick saved earns all three stars.
 const trips = [
-  { name: "Übungshof", start: 0, route: [[252, -40]], stars: 1 },
+  { name: "Übungshof", start: 0, route: [[252, -40]], stars: 3 },
   {
     name: "Prallhof",
     start: -5,
@@ -12,7 +13,7 @@ const trips = [
       [153, 34],
       [266, -10],
     ],
-    stars: 2,
+    stars: 3,
   },
   {
     name: "Verladeplatz",
@@ -21,7 +22,7 @@ const trips = [
       [255, 0],
       [255, 0],
     ],
-    stars: 1,
+    stars: 3,
   },
   {
     name: "Staubtrichter",
@@ -30,7 +31,7 @@ const trips = [
       [160, 42],
       [265, -3],
     ],
-    stars: 1,
+    stars: 3,
   },
   {
     name: "Kippwerk",
@@ -39,7 +40,7 @@ const trips = [
       [116, -24],
       [265, 0],
     ],
-    stars: 2,
+    stars: 3,
   },
 ];
 for (const trip of trips) {

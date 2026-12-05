@@ -26,9 +26,10 @@ test("Von zwei Runden zählt die bessere, auch im neuen Tab", async ({ page, con
   }
   await imZielhof(page);
   const start = await pose(page);
+  // One flick from the yard is four under par and earns all three stars; the slower second round keeps them.
   await flick(1, -0.46, 308);
   await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).click();
-  await expect(info.locator('[data-earned="true"]')).toHaveCount(1);
+  await expect(info.locator('[data-earned="true"]')).toHaveCount(3);
   await expect(info).toContainText(/Bestwert [\d.]+/);
   await prall.click();
   await play.click();
@@ -36,13 +37,13 @@ test("Von zwei Runden zählt die bessere, auch im neuen Tab", async ({ page, con
   const mid = await pose(page);
   await flick(266 - mid.x, start.y - 5 - mid.y);
   await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).click();
-  await expect(info.locator('[data-earned="true"]')).toHaveCount(2);
+  await expect(info.locator('[data-earned="true"]')).toHaveCount(3);
   await page.close();
   const fresh = await context.newPage();
   await fresh.goto("/examples/restwert/");
-  await fresh.getByRole("button", { name: "Prallhof, 2 von 3 Sternen" }).click();
+  await fresh.getByRole("button", { name: "Prallhof, 3 von 3 Sternen" }).click();
   const saved = fresh.locator("#bahninfo");
-  await expect(saved.locator('[data-earned="true"]')).toHaveCount(2);
+  await expect(saved.locator('[data-earned="true"]')).toHaveCount(3);
   await expect(saved).toContainText(/Bestwert [\d.]+/);
   await fresh.getByRole("button", { name: "Übungshof, 1 von 3 Sternen" }).click();
   await expect(saved.locator('[data-earned="true"]')).toHaveCount(1);

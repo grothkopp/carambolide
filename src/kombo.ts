@@ -3,12 +3,15 @@
 export type Trick = "bande" | "schrott" | "ramm" | "sprung" | "mechanik" | "x" | "kaputt" | "abkuerzung";
 type Language = "de" | "en";
 
-// A course's points: parking earns PICKUP, and each flick over par costs OVER_PAR of the combo points only.
-// Stars are thresholds on them: PICKUP for the first, the course's own two for the others.
+// A course's points: parking earns PICKUP, each flick under par UNDER_PAR, and each flick over par costs OVER_PAR
+// of the combo points only. Stars are thresholds on them: PICKUP for the first, the course's own two for the others.
 export const PICKUP = 500,
+  UNDER_PAR = 500,
   OVER_PAR = 150;
 export const courseScore = (combos: number, strokes: number, par: number) =>
-  PICKUP + Math.max(0, combos - OVER_PAR * Math.max(0, strokes - par));
+  PICKUP +
+  UNDER_PAR * Math.max(0, par - strokes) +
+  Math.max(0, combos - OVER_PAR * Math.max(0, strokes - par));
 export const starsFor = (points: number, [silver, gold]: readonly number[]) =>
   Number(points >= PICKUP) + Number(points >= silver) + Number(points >= gold);
 
