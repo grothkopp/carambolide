@@ -136,7 +136,10 @@ for (const [id, finish] of Object.entries(finishes)) {
         "((s)=> !(s.jump.latch.moving || s.pit.moving || s.wood.moving || s.ship.moving || s.city.moving))(window.game.scene.getScenes(true)[0])",
       );
     }
-    await expect(page.getByRole("button", { name: "Noch eine Runde" })).toBeVisible();
+    // After the twentieth course the credits roll instead of the result card.
+    await expect(
+      id === "hochbahn" ? page.locator("#abspann") : page.getByRole("button", { name: "Noch eine Runde" }),
+    ).toBeVisible();
     // The authored line earns every star; kurs-messen sets the thresholds from the combo points it reports.
     const course = courses[id as keyof typeof courses];
     const combos = await page.evaluate<number>("window.game.scene.getScenes(true)[0].fx.combo.total");

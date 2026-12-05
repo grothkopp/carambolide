@@ -137,14 +137,12 @@ test("Nach der letzten Bahn erscheint das Finale und führt ins Menü statt im K
   await flick(106, start.y - 16);
   await expect(page.locator("#shot-note")).toContainText("Rampe unten");
   await flick(262, start.y);
-  const dialog = page.locator("#ergebnis");
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveAttribute("data-finale", "true");
-  await expect(page.locator("#ergebnistitel")).toHaveText("Alle Bahnen geschafft!");
-  await expect(page.locator("#finale-banner")).toBeVisible();
-  await expect(page.locator("#finale-banner")).toContainText("20 Bahnen");
-  await expect(page.locator("#wechsel")).toHaveText("Zurück zu den Welten");
-  await page.locator("#wechsel").tap();
+  // The credits roll instead of the result card; their board leads back to the worlds.
+  const credits = page.locator("#abspann");
+  await expect(credits).toBeVisible();
+  await credits.getByRole("button", { name: "Überspringen" }).tap();
+  await expect(credits.locator(".abspann-tafel")).toContainText("Alle Bahnen geschafft!");
+  await credits.getByRole("button", { name: "Zurück zu den Welten" }).tap();
   await expect(page.locator("#weltatlas")).toBeVisible();
   await expect(page.locator("#weltatlas .welt-titel")).toHaveText("Stadt");
   await expect(page.locator("#weltatlas h3")).toHaveText("Unter der Hochbahn");

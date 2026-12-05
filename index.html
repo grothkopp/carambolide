@@ -105,58 +105,63 @@
         <span id="shot-note" role="status"></span>
         <span id="auftrag" aria-live="polite" data-de="X abräumen · 250 Punkte">Hit the X · 250 points</span>
       </footer>
+      <dialog id="abspann" aria-label="Credits" data-de-label="Abspann">
+        <div class="abspann-band" aria-hidden="true">
+          <img src="./assets/weltwechsel-wueste-dschungel-quer.webp" alt="" />
+          <img src="./assets/weltwechsel-dschungel-eis-quer.webp" alt="" />
+          <img src="./assets/weltwechsel-eis-stadt-quer.webp" alt="" />
+          <img src="./assets/weltwechsel-wueste-dschungel-quer.webp" alt="" />
+          <img src="./assets/weltwechsel-dschungel-eis-quer.webp" alt="" />
+          <img src="./assets/weltwechsel-eis-stadt-quer.webp" alt="" />
+        </div>
+        <button type="button" class="abspann-ueberspringen" data-de="Überspringen">Skip</button>
+        <div class="abspann-rolle">
+          <div class="abspann-text">
+            <h2>Carambolide</h2>
+            <dl>
+              <dt data-de="Spielleitung">Game Director</dt>
+              <dd>Claude</dd>
+              <dt data-de="Programmierung">Lead Programmer</dt>
+              <dd>Claude</dd>
+              <dt data-de="Physik und Banden">Physics and Banks</dt>
+              <dd>Claude</dd>
+              <dt data-de="Bahnbau">Level Design</dt>
+              <dd>Claude</dd>
+              <dt data-de="Kombo-Buchhaltung">Combo Accountant</dt>
+              <dd>Claude</dd>
+              <dt data-de="Abschlepper-Choreografie">Tow Truck Choreography</dt>
+              <dd>Claude</dd>
+              <dt data-de="Ton">Sound</dt>
+              <dd>Claude</dd>
+              <dt data-de="Musikauswahl">Music Selection</dt>
+              <dd>Claude</dd>
+              <dt data-de="Verpflegung">Catering</dt>
+              <dd>Claude</dd>
+              <dt data-de="Qualitätssicherung">Quality Assurance</dt>
+              <dd data-de="Claude und 210 Browsertests">Claude and 210 browser tests</dd>
+              <dt data-de="Weltwechsel-Bilder">Border Pictures</dt>
+              <dd>Codex</dd>
+              <dt data-de="Annoying Prompt Guy">Annoying Prompt Guy</dt>
+              <dd>Stefan</dd>
+            </dl>
+            <p class="abspann-dank" data-de="Danke fürs Spielen.">Thanks for playing.</p>
+          </div>
+        </div>
+        <section class="abspann-tafel" hidden>
+          <h2 data-de="Alle Bahnen geschafft!">All courses cleared!</h2>
+          <ul class="tafel-welten"></ul>
+          <p class="tafel-summen"></p>
+          <p class="tafel-teilen"></p>
+          <div class="tafel-knoepfe">
+            <button type="button" class="tafel-kopieren" data-de="Kopieren">Copy</button>
+            <button type="button" class="tafel-zurueck" data-de="Zurück zu den Welten">Back to Worlds</button>
+          </div>
+        </section>
+      </dialog>
       <dialog id="ergebnis" aria-labelledby="ergebnistitel">
         <div class="ergebnisbild"><span id="ergebnisbahn"></span></div>
         <div class="ergebnistext">
           <h2 id="ergebnistitel" data-de="Abgeholt!">Picked up!</h2>
-          <section
-            id="finale-banner"
-            aria-label="Campaign complete"
-            data-de-label="Kampagne geschafft"
-            hidden
-          >
-            <div class="finale-pokal" aria-hidden="true">
-              <svg viewBox="0 0 80 80" width="64" height="64">
-                <g class="finale-strahlen">
-                  <polygon
-                    points="40,2 45,20 62,8 53,26 75,24 58,36 78,44 57,47 70,64 51,55 54,75 40,60 26,75 29,55 10,64 23,47 2,44 22,36 5,24 27,26 18,8 35,20"
-                    fill="#ffcf61"
-                    stroke="#292331"
-                    stroke-width="2"
-                  />
-                </g>
-                <path
-                  d="M24 22h32v14c0 10-7 17-16 17s-16-7-16-17z"
-                  fill="#ffdf82"
-                  stroke="#292331"
-                  stroke-width="3"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M24 26h-7c0 8 3 13 9 14M56 26h7c0 8-3 13-9 14"
-                  fill="none"
-                  stroke="#292331"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                />
-                <path
-                  d="M36 53h8v7h-8zM28 60h24v6H28z"
-                  fill="#164347"
-                  stroke="#292331"
-                  stroke-width="3"
-                  stroke-linejoin="round"
-                />
-                <polygon
-                  points="40,27 42.6,32.5 48.6,33.2 44.1,37.2 45.3,43 40,40.1 34.7,43 35.9,37.2 31.4,33.2 37.4,32.5"
-                  fill="#292331"
-                />
-              </svg>
-            </div>
-            <div class="finale-text">
-              <strong class="finale-spruch"></strong>
-              <span class="finale-sterne"></span>
-            </div>
-          </section>
           <div id="bericht" role="status">
             <p class="ergebnisstand">
               <strong id="rundenzahl"></strong> <span id="schlag-einheit" data-de="Schnipper.">flicks.</span>

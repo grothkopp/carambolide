@@ -28,7 +28,8 @@ import worlds from "./welten.json";
 import courses from "./bahnen.json";
 import { ClubBoard } from "./clubhaus";
 import { showCaromResult } from "./carambolage-anzeige";
-import { campaignStars, ClubScores, courseOrder, type CourseId } from "./bestmarke";
+import { ClubScores, courseOrder, type CourseId } from "./bestmarke";
+import { Abspann } from "./abspann";
 export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   ladeAnfahrtsbild(loader);
   loadTitle(loader);
@@ -82,6 +83,7 @@ export class Bahnwahl {
   private readonly next = document.querySelector<HTMLButtonElement>("#wechsel")!;
   private readonly round = new Clubrunde();
   private readonly border = new Weltwechsel();
+  private readonly credits = new Abspann();
   readonly record = new ClubScores();
   private readonly club = new ClubBoard(this.record);
   private get nextCourse(): CourseId | undefined {
@@ -169,21 +171,13 @@ export class Bahnwahl {
     this.describeStars();
     showCaromResult();
     const completed = this.round.record(this.courseId, strokes, points);
-    const finale = !completed && !this.nextCourse;
-    this.resultDialog.dataset.finale = String(finale);
-    const finaleBanner = document.getElementById("finale-banner")!;
-    finaleBanner.hidden = !finale;
-    if (finale) {
-      const { earned, max } = campaignStars(this.record);
-      setText(document.querySelector("#ergebnistitel")!, "Alle Bahnen geschafft!");
-      setText(finaleBanner.querySelector(".finale-spruch")!, () =>
-        fmt("Du hast alle {n} Bahnen gemeistert!", "You cleared all {n} courses!", { n: courseOrder.length }),
-      );
-      setText(finaleBanner.querySelector(".finale-sterne")!, () =>
-        fmt("Gesamtwertung · ★ {earned} / {max}", "Campaign total · ★ {earned} / {max}", { earned, max }),
-      );
-      setText(this.next, "Zurück zu den Welten");
-    } else if (completed) {
+    // After the twentieth course the credits roll instead; their board leads back to the worlds.
+    if (!completed && !this.nextCourse) {
+      document.getElementById("shot-note")!.hidden = true;
+      this.credits.show(this.record, () => this.next.click());
+      return;
+    }
+    if (completed) {
       setText(document.querySelector("#ergebnistitel")!, "Clubrunde geschafft!");
       setText(this.next, "Neue Clubrunde");
     }

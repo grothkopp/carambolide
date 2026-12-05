@@ -342,61 +342,7 @@ summary span {
     sans-serif;
   letter-spacing: -0.045em;
 }
-#finale-banner:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 10px 0 8px;
-  padding: 10px 12px;
-  border: 2px solid var(--tinte);
-  border-radius: 7px;
-  background: linear-gradient(135deg, #fff5d6, #ffe08a);
-  box-shadow: 3px 3px 0 var(--tinte);
-  animation: finale-plopp 360ms cubic-bezier(0.2, 1.15, 0.35, 1);
-}
-.finale-pokal {
-  flex: none;
-  line-height: 0;
-}
-.finale-strahlen {
-  transform-origin: 40px 40px;
-  animation: finale-glanz 12s linear infinite;
-}
-.finale-text {
-  display: grid;
-  gap: 2px;
-}
-.finale-spruch {
-  font-size: 15px;
-  font-weight: 850;
-  color: var(--tinte);
-}
-.finale-sterne {
-  font-size: 13px;
-  font-weight: 750;
-  color: var(--petrol);
-  font-variant-numeric: tabular-nums;
-}
-@keyframes finale-plopp {
-  from {
-    opacity: 0;
-    transform: scale(0.86) rotate(-2deg);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-}
-@keyframes finale-glanz {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  #finale-banner:not([hidden]),
-  .finale-strahlen {
-    animation: none;
-  }
 }
 .ergebnisstand {
   display: flex;
@@ -476,9 +422,6 @@ summary span {
 }
 #wechsel::after {
   content: " →";
-}
-#ergebnis[data-finale="true"] #wechsel::after {
-  content: "";
 }
 @media (max-height: 430px) and (orientation: landscape) {
   #ergebnis:has(#clubkarte-ergebnis:not([hidden])) .ergebnisbild {
@@ -792,5 +735,170 @@ summary span {
     border-top: 0;
     border-left: 2px solid var(--tinte);
     font-size: 19px;
+  }
+}
+
+/* The credits: the border pictures pass by behind a roll of names, then the board. */
+#abspann {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: #0d0b12;
+  color: var(--papier);
+}
+.abspann-band {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  height: 100%;
+  animation: abspann-fahrt 48s linear infinite;
+}
+.abspann-band img {
+  height: 100%;
+  width: auto;
+}
+#abspann::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgb(13 11 18 / 0%),
+    rgb(13 11 18 / 72%) 30%,
+    rgb(13 11 18 / 72%) 70%,
+    rgb(13 11 18 / 0%)
+  );
+  content: "";
+  pointer-events: none;
+}
+.abspann-ueberspringen,
+.tafel-knoepfe button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid var(--tinte);
+  border-radius: 6px;
+  background: var(--gold);
+  color: var(--tinte);
+  font-weight: 800;
+}
+.abspann-ueberspringen {
+  position: absolute;
+  top: var(--oben);
+  right: var(--rechts);
+  z-index: 2;
+}
+.abspann-rolle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  text-align: center;
+  text-shadow:
+    0 2px 0 var(--tinte),
+    0 0 10px rgb(13 11 18 / 85%);
+}
+.abspann-text {
+  width: min(88vw, 420px);
+  margin: 0 auto;
+  animation: abspann-rollen 34s linear forwards;
+  translate: 0 100dvh;
+}
+.abspann-text h2,
+.abspann-tafel h2 {
+  margin: 0 0 24px;
+  color: var(--gold);
+  font:
+    400 clamp(40px, 10vw, 72px) / 1 Bangers,
+    Impact,
+    "Arial Narrow",
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.abspann-text dl {
+  margin: 0;
+}
+.abspann-text dt {
+  margin-top: 18px;
+  color: #d8cfe0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.abspann-text dd {
+  margin: 2px 0 0;
+  font:
+    400 30px / 1.1 Bangers,
+    Impact,
+    "Arial Narrow",
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.abspann-dank {
+  margin-top: 48px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.abspann-tafel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: min(92vw, 460px);
+  padding: 20px;
+  border: 3px solid var(--tinte);
+  border-radius: 10px;
+  background: var(--papier);
+  color: var(--tinte);
+  translate: -50% -50%;
+}
+.tafel-welten {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font:
+    400 22px / 1.1 Bangers,
+    Impact,
+    "Arial Narrow",
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.tafel-teilen {
+  padding: 8px 10px;
+  border: 1px dashed var(--tinte);
+  border-radius: 6px;
+  font-weight: 700;
+}
+.tafel-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@keyframes abspann-fahrt {
+  to {
+    translate: -50% 0;
+  }
+}
+@keyframes abspann-rollen {
+  to {
+    translate: 0 -100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .abspann-band,
+  .abspann-text {
+    animation: none;
+  }
+  .abspann-text {
+    max-height: 100dvh;
+    overflow: auto;
+    translate: 0 0;
+    padding: 80px 0 40px;
   }
 }

@@ -102,7 +102,8 @@ test("Unter der Hochbahn: Baugrube fängt den Wagen, X senkt die Rampe zum P", a
   await expect(page.locator("#shot-note")).toContainText("Rampe unten");
   await page.screenshot({ path: info.outputPath("hochbahn-bruecke.png") });
   await flick(262, baseline);
-  await expect(page.locator("#ergebnis")).toBeVisible();
+  // The twentieth course ends in the credits instead of the result card.
+  await expect(page.locator("#abspann")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
