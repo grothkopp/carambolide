@@ -2,6 +2,8 @@ import { carReach } from "./bildraum";
 import courses from "./bahnen.json" with { type: "json" };
 import linien from "./anfahrtslinien.json" with { type: "json" };
 import abkuerzungen from "./abkuerzungen.json" with { type: "json" };
+import skateparks from "./skatepark.json" with { type: "json" };
+import { elemente } from "./skatepark";
 
 export type Punkt = { x: number; y: number };
 type Biom = "wueste" | "dschungel" | "eis" | "stadt";
@@ -112,7 +114,21 @@ export function anlauf(id: string, height: number) {
     seite: kurz.seite === "links" ? ("links" as const) : ("rechts" as const),
     haus: kurz.haus?.map(lokal),
   };
-  return { punkte, ...banden(punkte, tor.halb), breite, tor, par: courses[schluessel].par, biom, abkuerzung };
+  const skatepark = elemente(
+    punkte,
+    (skateparks as Record<string, Parameters<typeof elemente>[1]>)[id],
+    breite,
+  );
+  return {
+    punkte,
+    ...banden(punkte, tor.halb),
+    breite,
+    tor,
+    par: courses[schluessel].par,
+    biom,
+    abkuerzung,
+    skatepark,
+  };
 }
 
 export type Anlauf = ReturnType<typeof anlauf>;

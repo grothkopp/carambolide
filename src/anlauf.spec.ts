@@ -111,7 +111,8 @@ for (const [id, finish] of Object.entries(finishes)) {
     const approach = await spieleAnfahrt(page, true);
     // A sprint has no corner; switchbacks and the long meander bank twice in each of their two long flicks.
     const sprint = { kippwerk: 0, pressruecken: 0, wagenschuppen: 0 } as Record<string, number>;
-    const kehren = { staubtrichter: 4, eisbrecher: 4, lieferfenster: 4, wurzelbogen: 4 } as Record<
+    // Dust Bowl takes its second switchback as a banked turn instead of a bank.
+    const kehren = { staubtrichter: 3, eisbrecher: 4, lieferfenster: 4, wurzelbogen: 4 } as Record<
       string,
       number
     >;

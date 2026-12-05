@@ -21,6 +21,7 @@ import fein1 from "./assets/anfahrtsbild-requisiten-4-1.webp";
 import fein2 from "./assets/anfahrtsbild-requisiten-4-2.webp";
 import wagenFein from "./assets/anfahrtsbild-wagen-4.webp";
 import { durchfahrtbild } from "./abkuerzung";
+import { skateparkBild } from "./skateparkbild";
 import blechFein from "./assets/anfahrtsbild-blech-4.webp";
 
 type Bild = { id: string; height: number; abbauen: () => void };
@@ -46,6 +47,12 @@ function ausschnitt(waende: Wand[]): Rechteck {
   const w = Math.ceil(Math.max(...punkte.map((p) => p.x))) - x + 168;
   const h = Math.ceil(Math.max(...punkte.map((p) => p.y))) - y + 168;
   return { x, y, w, h };
+}
+
+// What stands on the road: a shortcut's passage and the skatepark elements.
+function aufbauten(g: CanvasRenderingContext2D, bahn: Anlauf) {
+  durchfahrtbild(g, bahn.abkuerzung, bahn.biom);
+  skateparkBild(g, bahn.skatepark, bahn.breite);
 }
 
 export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, bahn: Anlauf, waende: Wand[]) {
@@ -89,9 +96,9 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   boden.refresh();
   const mauer = landschaft(scene, r, "anlauf-waende", 2.7);
   // A shortcut's plank pieces are drawn live by `Bruchzaun`, so a hit can take them away.
-  const fest = waende.filter((w) => !w.bruch);
+  const fest = waende.filter((w) => !w.bruch && !w.unsichtbar);
   wandbild(mauer.context, fest, { ...info, biom: bahn.biom });
-  durchfahrtbild(mauer.context, bahn.abkuerzung, bahn.biom);
+  aufbauten(mauer.context, bahn);
   mauer.refresh();
   // Between the ground and the live models, so a shed in the yard still stands in front of it.
   const kulisse = landschaft(scene, { x: -80, y: -112, w: 480, h: height + 162 }, "hof-kulisse", 2.4);

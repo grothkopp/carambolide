@@ -19,6 +19,8 @@ import type { Blechspuren } from "./blechspuren";
 import type { ScrapHeap } from "./schrott";
 import type { SandTracks } from "./fahrspuren";
 import type { ReliefSprite } from "./relief";
+import { ausgang, DAUER, kunstfahrt } from "./skatepark";
+import { wagenbild } from "./anlaufwagen";
 
 export type YardParts = {
   car: ReliefSprite;
@@ -177,11 +179,28 @@ function einfahrt(p: YardParts, next: ReturnType<typeof travel>) {
   p.beat.hold(900);
 }
 
+// A skatepark trick: the car comes out at the element's exit at once; while the world holds, a stand-in takes the
+// way with height and roll, and the car stays hidden until the first step after.
+function kunststueck(p: YardParts, next: ReturnType<typeof travel>) {
+  const k = next.contact?.object.kunst;
+  if (!k) return;
+  const von = { x: p.car.x, y: p.car.y },
+    aus = ausgang(k, von, { x: Math.cos(p.car.rotation), y: Math.sin(p.car.rotation) });
+  p.car.setPosition(aus.x, aus.y).setRotation(aus.richtung);
+  p.fx.combo.trick(k.art);
+  p.audio.fx("jump");
+  p.beat.hold(DAUER[k.art]);
+  if (!p.beat.pausing) return;
+  p.car.setSink(1);
+  kunstfahrt(p.car.scene, wagenbild(p.car.scene), k, [von, aus]);
+}
+
 function abkuerzen(p: YardParts, next: ReturnType<typeof travel>) {
   // The first step after a drive-through shows the car again.
   if (p.car.sink === 1 && !p.beat.falling) p.car.setSink(0);
   if (next.event === "durchbruch") durchbruch(p, next);
   else if (next.event === "einfahrt") einfahrt(p, next);
+  else if (next.event === "kunst") kunststueck(p, next);
 }
 
 export function handleStep(p: YardParts, next: ReturnType<typeof travel>, speed: number, wasAir: boolean) {

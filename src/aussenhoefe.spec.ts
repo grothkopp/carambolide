@@ -3,7 +3,8 @@ import { expect, test } from "./deutscher-spieltest";
 import { collectErrors, pose, touchShot, unlockAll } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
-// Played from the yard, every trip is far under par: 500 per flick saved earns all three stars.
+// Played from the yard, every trip is far under par: 500 per flick saved earns all three stars, except on
+// Dust Bowl, whose skatepark line sets its gold at 2,650.
 const trips = [
   { name: "Übungshof", start: 0, route: [[252, -40]], stars: 3 },
   {
@@ -31,7 +32,7 @@ const trips = [
       [160, 42],
       [265, -3],
     ],
-    stars: 3,
+    stars: 2,
   },
   {
     name: "Kippwerk",

@@ -12,6 +12,7 @@ export type Wand = {
   starttor?: true;
   bruch?: 1 | 2;
   tor?: { ux: number; uy: number; weit: number };
+  unsichtbar?: true;
 };
 type Biom = Anlauf["biom"];
 export type Gelaende = { biom: Biom; id: string; bahn: Anlauf; height: number; korridor?: Korridor };

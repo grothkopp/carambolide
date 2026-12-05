@@ -1,6 +1,17 @@
 // A flick is one combo, skate-game style: each trick scores, each kind of trick raises the multiplier,
 // and the combo counts once the car stands still. A mishap before that loses it.
-export type Trick = "bande" | "schrott" | "ramm" | "sprung" | "mechanik" | "x" | "kaputt" | "abkuerzung";
+export type Trick =
+  | "bande"
+  | "schrott"
+  | "ramm"
+  | "sprung"
+  | "mechanik"
+  | "x"
+  | "kaputt"
+  | "abkuerzung"
+  | "steilkurve"
+  | "rolle"
+  | "looping";
 type Language = "de" | "en";
 
 // A course's points: parking earns PICKUP, each flick under par UNDER_PAR, and each flick over par costs OVER_PAR
@@ -24,6 +35,9 @@ const BASE: Record<Trick, number> = {
   x: 250,
   kaputt: 500,
   abkuerzung: 300,
+  steilkurve: 200,
+  rolle: 250,
+  looping: 300,
 };
 const NAME: Record<Trick, [de: string, en: string]> = {
   bande: ["Bande", "Bank"],
@@ -34,6 +48,9 @@ const NAME: Record<Trick, [de: string, en: string]> = {
   x: ["X-Treffer", "Bonus X"],
   kaputt: ["KAPUTT!", "KAPUTT!"],
   abkuerzung: ["Abkürzung", "Shortcut"],
+  steilkurve: ["Steilkurve", "Banked Turn"],
+  rolle: ["Seitwärtsrolle", "Barrel Roll"],
+  looping: ["Looping", "Loop"],
 };
 
 function label(trick: Trick, n: number, language: Language) {

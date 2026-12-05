@@ -1,6 +1,7 @@
 import type { Fahrgrund } from "./fahrgrund";
 import { firstContact, type Fixture } from "./hofplan";
 import { MAX_SPEED } from "./zugpfeil";
+import { ausgang, KEGEL } from "./skatepark";
 
 // The plank piece where a shortcut leaves the road gives way when the car hits it this hard, square on.
 export const DURCHBRUCH = 0.45 * MAX_SPEED;
@@ -8,7 +9,17 @@ export const DURCHBRUCH = 0.45 * MAX_SPEED;
 const GERADE = Math.cos((25 * Math.PI) / 180);
 
 type Pose = { x: number; y: number; rotation: number };
+type Punkt = { x: number; y: number };
 type Kontakt = NonNullable<ReturnType<typeof firstContact>>;
+
+// A skatepark element taken fast enough and straight enough: the car leaves at its exit with the speed left after
+// rolling that far.
+function kunstfahrt(contact: Kontakt, impact: number, drag: number, at: Punkt & { dx: number; dy: number }) {
+  const k = contact.object.kunst;
+  if (!k || impact < k.mindest || at.dx * k.ux + at.dy * k.uy <= KEGEL) return;
+  const { weg } = ausgang(k, at, { x: at.dx, y: at.dy });
+  return { normalSpeed: 0, speed: Math.sqrt(Math.max(0, impact * impact - 2 * drag * weg)), event: "kunst" };
+}
 
 // A bank sends the car back mirrored; a plank fence hit hard enough lets it through.
 function abprall(contact: Kontakt, dx: number, dy: number, impact: number) {
@@ -43,8 +54,14 @@ export function travel(car: Pose, speed: number, remaining: number, ground: Fahr
   const base = { normalSpeed: 0, dx, dy, step, contact, speed: endSpeed, time: 0, heading: car.rotation };
   if (distance < limit) return { ...base, event: "roll" };
   if (contact?.bank) {
-    const impact = Math.sqrt(Math.max(0, speed * speed - 2 * drag * step));
-    return { ...base, ...abprall(contact, dx, dy, impact), time: remaining - (2 * step) / (speed + impact) };
+    const impact = Math.sqrt(Math.max(0, speed * speed - 2 * drag * step)),
+      time = remaining - (2 * step) / (speed + impact),
+      at = { x: car.x + dx * step, y: car.y + dy * step, dx, dy };
+    return {
+      ...base,
+      ...(kunstfahrt(contact, impact, drag, at) ?? abprall(contact, dx, dy, impact)),
+      time,
+    };
   }
   return { ...base, speed: 0, event: "solid" };
 }

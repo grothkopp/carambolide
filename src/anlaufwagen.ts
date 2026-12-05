@@ -10,6 +10,15 @@ export function aufAnfahrt(x: number, y: number, height: number) {
   return x < -22 || y > height - 3 || y < -12;
 }
 
+// The approach car's sheet in its paint and damage, the frame for a heading and its scale.
+export function wagenbild(scene: Phaser.Scene) {
+  return {
+    key: schadenTextur(scene, wagenTextur(scene), schaden.stufe),
+    frame: (winkel: number) => (64 + Math.round((groundAngle(winkel) * 64) / (2 * Math.PI))) % 64,
+    scale: 48 / WAGENFELD,
+  };
+}
+
 export function anlaufwagen(scene: Phaser.Scene, wear: Blechspuren) {
   const car = wear.car;
   const sprite = scene.add

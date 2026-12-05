@@ -2,6 +2,7 @@ import type { Anlauf, Punkt } from "./anfahrten";
 import { RAND, UMLAND, WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
 import { durchstich } from "./abkuerzung";
+import { skateWaende, type Kunst } from "./skatepark";
 
 export type Wand = {
   von: Punkt;
@@ -11,6 +12,8 @@ export type Wand = {
   starttor?: true;
   bruch?: 1 | 2;
   tor?: { ux: number; uy: number; weit: number };
+  kunst?: Kunst;
+  unsichtbar?: true;
 };
 const point = (x: number, y: number) => ({ x, y });
 export const TORHALBE = 36;
@@ -41,7 +44,8 @@ export function kursrand(bahn: Anlauf, h: number, torY: number) {
     line([point(mitte - halb, h), sw, nw, ne, nord], false);
     line([sued, se, point(mitte + halb, h)], false);
   }
-  return bahn.abkuerzung ? durchstich(walls, bahn.abkuerzung) : walls;
+  const mitAbkuerzung = bahn.abkuerzung ? durchstich(walls, bahn.abkuerzung) : walls;
+  return skateWaende(mitAbkuerzung, bahn.skatepark, bahn.breite);
 }
 
 // Match the renderer’s 0.78 foreshortening. Both the art and these contact faces use the same endpoints.
@@ -59,6 +63,7 @@ export function wandKoerper(wall: Wand): Fixture {
     bank: wall.bande,
     ...(wall.bruch && { bruch: wall.bruch }),
     ...(wall.tor && { tor: wall.tor }),
+    ...(wall.kunst && { kunst: wall.kunst }),
   };
 }
 
@@ -74,6 +79,15 @@ export function ausdehnung(bahn: Anlauf, h: number) {
 
 export function streugut(bahn: Anlauf) {
   const mesh = { wueste: "oilDrum", dschungel: "slatBox", eis: "roadTyre", stadt: "yardCone" } as const;
+  // No props where a skatepark element stands or the car lands after it.
+  const frei = (x: number, y: number) =>
+    bahn.skatepark.every((e) => {
+      const t = (x - e.ein.x) * e.u.x + (y - e.ein.y) * e.u.y,
+        quer = Math.abs((y - e.ein.y) * e.u.x - (x - e.ein.x) * e.u.y);
+      return (
+        quer > bahn.breite || t < -20 || t > Math.hypot(e.kunst.aus.x - e.ein.x, e.kunst.aus.y - e.ein.y) + 20
+      );
+    });
   return bahn.punkte.slice(1).flatMap((b, i) => {
     const a = bahn.punkte[i],
       dx = b.x - a.x,
@@ -82,6 +96,7 @@ export function streugut(bahn: Anlauf) {
     const berth = (i % 2 === 0 ? 1 : -1) * bahn.breite * 0.29;
     const x = (a.x + b.x) / 2 - (dy / len) * berth,
       y = (a.y + b.y) / 2 + (dx / len) * berth;
+    if (!frei(x, y)) return [];
     return [
       { mesh: mesh[bahn.biom], x, y, size: 7.8, angle: Math.atan2(-dy, dx) },
       {

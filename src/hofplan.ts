@@ -2,6 +2,7 @@ import { carReach } from "./bildraum";
 import { biomKulisse } from "./biomkulisse";
 import courses from "./bahnen.json";
 import type { Model } from "./comic-renderer";
+import type { Kunst } from "./skatepark";
 
 // x/y denote ground contact on the orthographic driving plane. Footprints use model metres.
 export type Fixture = Model & {
@@ -11,6 +12,7 @@ export type Fixture = Model & {
   centreX?: number;
   bruch?: number;
   tor?: { ux: number; uy: number; weit: number };
+  kunst?: Kunst;
 };
 
 export type Course = (typeof courses)[keyof typeof courses];
