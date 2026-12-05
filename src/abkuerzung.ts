@@ -1,12 +1,15 @@
 import type { Punkt } from "./anfahrten";
 import type { Wand } from "./kursrand";
 import { carReach } from "./bildraum";
+import { zeichneKrone } from "./naturwelt";
+import { dachaufbau } from "./stadtlicht";
+import { zeichneHaus } from "./stadtwelt";
 
 // A shortcut crosses the land a road winds around. Where its straight `von`-`bis` track meets a bank, a plank
 // piece replaces the bank; nothing else marks the way. Piece 1, where the track leaves the road, breaks under a
 // hard hit; piece 2, where it rejoins the road, gives way to any car that reaches it. `riegel` closes the land on
 // the side the road leaves open, so a car that broke through stays between the banks.
-// A passage (`haus` set) runs straight through a building or thicket between two lanes instead. Both its mouths
+// A passage (`haus` set) runs straight through a building, a clump of trees or a hall between two lanes instead. Both its mouths
 // are archways (`tor`): a car that drives in nearly straight vanishes and comes out at the other mouth in the same
 // direction, however slowly it went in; one that hits at a slant bounces off like a bank.
 export type Spur = {
@@ -75,12 +78,14 @@ export function durchstich(waende: Wand[], s: Spur): Wand[] {
   return neu;
 }
 
+// The gate colours, and the ice hall, a block seen from the south like the other props: its roof and its front wall
+// with one gate; the gate on the far side is hidden behind the roof. `hoehe` is the wall's greatest rise.
 const HAUS = {
-  stadt: { dach: "#3e3a4c", kante: "#56506a", tinte: "#1d1a24", tor: "#0f0d14" },
-  dschungel: { dach: "#1f4a30", kante: "#3c7a46", tinte: "#10261a", tor: "#14321f" },
-  eis: { dach: "#dcebf2", kante: "#ffffff", tinte: "#6d8ea0", tor: "#8fa9b8" },
+  stadt: { tinte: "#1d1a24", tor: "#0f0d14" },
+  eis: { dach: "#eef6f9", kante: "#cfe2ea", tinte: "#4a3636", wand: "#c4573a", tor: "#2a1f22", hoehe: 13 },
 } as const;
-type Farbe = (typeof HAUS)[keyof typeof HAUS];
+type Farbe = typeof HAUS.eis;
+type Rechteck = { x: number; y: number; w: number; h: number };
 
 function flaeche(g: CanvasRenderingContext2D, punkte: Punkt[], fill: string, linie?: string) {
   g.beginPath();
@@ -90,105 +95,116 @@ function flaeche(g: CanvasRenderingContext2D, punkte: Punkt[], fill: string, lin
   g.fill();
   if (!linie) return;
   g.strokeStyle = linie;
-  g.lineWidth = 3;
+  g.lineWidth = 2;
   g.stroke();
 }
 
-// A flat roof with units on it, so the slab reads as a building rather than a blank.
-function dach(
-  g: CanvasRenderingContext2D,
-  haus: Punkt[],
-  farbe: Farbe,
-  an: (t: number, tiefe: number) => Punkt,
-) {
-  flaeche(g, haus, farbe.dach, farbe.tinte);
-  for (let t = 0.08; t < 0.94; t += 0.16) {
-    const p = an(t, 12 + ((t * 100) % 9));
-    flaeche(
-      g,
-      [p, { x: p.x + 14, y: p.y }, { x: p.x + 14, y: p.y + 10 }, { x: p.x, y: p.y + 10 }],
-      farbe.kante,
-      farbe.tinte,
-    );
-  }
-}
+const ecken = (r: Rechteck) => [
+  { x: r.x, y: r.y },
+  { x: r.x + r.w, y: r.y },
+  { x: r.x + r.w, y: r.y + r.h },
+  { x: r.x, y: r.y + r.h },
+];
 
-// Tree crowns over a thicket, or snow drifts over an ice cave, kept inside its outline.
-function kronen(g: CanvasRenderingContext2D, haus: Punkt[], farbe: Farbe) {
-  flaeche(g, haus, farbe.tinte);
-  g.save();
-  g.clip();
+function rahmen(haus: Punkt[]): Rechteck {
   const xs = haus.map((p) => p.x),
     ys = haus.map((p) => p.y);
-  let n = 0;
-  // Crowns sized to the thinner side, so a narrow hedge still shows leaves rather than its dark outline.
-  const gross = Math.max(
-    5,
-    Math.min(12, Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2.4),
-  );
-  for (let y = Math.min(...ys) + gross * 0.6; y <= Math.max(...ys); y += gross * 1.15)
-    for (let x = Math.min(...xs); x <= Math.max(...xs); x += gross * 1.35, n++) {
-      const r = gross + (n % 3) * 1.5;
-      g.beginPath();
-      g.arc(x + (n % 2) * gross * 0.5, y, r, 0, Math.PI * 2);
-      g.fillStyle = farbe.tinte;
-      g.fill();
-      g.beginPath();
-      g.arc(x + (n % 2) * gross * 0.5 - 1, y - 2, r * 0.78, 0, Math.PI * 2);
-      g.fillStyle = n % 4 === 0 ? farbe.kante : farbe.dach;
-      g.fill();
-    }
-  g.restore();
-}
-
-// The edge of `haus` nearest to `p`, with its direction and the normal pointing into the building.
-function kante(haus: Punkt[], p: Punkt) {
-  const mitte = {
-    x: haus.reduce((sum, q) => sum + q.x, 0) / haus.length,
-    y: haus.reduce((sum, q) => sum + q.y, 0) / haus.length,
+  return {
+    x: Math.min(...xs),
+    y: Math.min(...ys),
+    w: Math.max(...xs) - Math.min(...xs),
+    h: Math.max(...ys) - Math.min(...ys),
   };
-  let beste = { a: haus[0], ex: 1, ey: 0, nx: 0, ny: 1, abstand: Infinity, t: 0 };
-  for (const [i, a] of haus.entries()) {
-    const b = haus[(i + 1) % haus.length],
-      laenge = Math.hypot(b.x - a.x, b.y - a.y),
-      ex = (b.x - a.x) / laenge,
-      ey = (b.y - a.y) / laenge,
-      t = Math.max(0, Math.min(laenge, (p.x - a.x) * ex + (p.y - a.y) * ey)),
-      abstand = Math.hypot(a.x + ex * t - p.x, a.y + ey * t - p.y);
-    const seite = Math.sign((mitte.x - a.x) * -ey + (mitte.y - a.y) * ex) || 1;
-    if (abstand < beste.abstand) beste = { a, ex, ey, nx: -ey * seite, ny: ex * seite, abstand, t };
-  }
-  return beste;
 }
 
-// The building or thicket a drive-through passes under, with a dark mouth on its nearest edge where the car goes
-// in and where it comes out. It is drawn with the banks, above the car.
+// A snowy gable roof along the longer side.
+function satteldach(g: CanvasRenderingContext2D, r: Rechteck, farbe: Farbe) {
+  flaeche(g, ecken(r), farbe.dach, farbe.tinte);
+  g.fillStyle = farbe.kante;
+  g.fillRect(r.x + 1, r.y + r.h / 2, r.w - 2, r.h / 2 - 1);
+  g.strokeStyle = "#ffffff";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(r.x + 2, r.y + r.h / 2);
+  g.lineTo(r.x + r.w - 2, r.y + r.h / 2);
+  g.stroke();
+}
+
+// The hall's front wall of red planks.
+function wand(g: CanvasRenderingContext2D, r: Rechteck, farbe: Farbe) {
+  flaeche(g, ecken(r), farbe.wand, farbe.tinte);
+  g.strokeStyle = "#a54630";
+  g.lineWidth = 1;
+  for (let x = r.x + 4; x < r.x + r.w; x += 5) {
+    g.beginPath();
+    g.moveTo(x, r.y + 2);
+    g.lineTo(x, r.y + r.h);
+    g.stroke();
+  }
+}
+
+// A gate in the front wall, round at the top, as wide as the passage.
+function tor(
+  g: CanvasRenderingContext2D,
+  { x, boden, breite, hoch }: Record<"x" | "boden" | "breite" | "hoch", number>,
+  farbe: { tinte: string; tor: string },
+) {
+  const halb = breite / 2;
+  g.beginPath();
+  g.moveTo(x - halb, boden);
+  g.lineTo(x - halb, boden - hoch + halb * 0.6);
+  g.quadraticCurveTo(x, boden - hoch - halb * 0.4, x + halb, boden - hoch + halb * 0.6);
+  g.lineTo(x + halb, boden);
+  g.closePath();
+  g.fillStyle = farbe.tor;
+  g.fill();
+  g.strokeStyle = farbe.tinte;
+  g.lineWidth = 1.5;
+  g.stroke();
+}
+
+// A city block like the others in the street, standing wholly on the footprint, so its roof keeps off the lane
+// behind it.
+function stadthaus(g: CanvasRenderingContext2D, r: Rechteck) {
+  const hoch = Math.min(26, r.h * 0.4),
+    d = r.h - hoch;
+  const haus = { x: r.x + r.w / 2, y: r.y + hoch + d / 2, w: r.w, d, h: hoch, stil: 1, seed: 4127 };
+  zeichneHaus(g, haus);
+  dachaufbau(g, haus);
+  return hoch;
+}
+
+// A few trees over the footprint; the way under them is not drawn.
+function baumgruppe(g: CanvasRenderingContext2D, r: Rechteck) {
+  const rad = r.h * 0.5,
+    n = Math.ceil(r.w / rad);
+  const kronen = Array.from({ length: n }, (_, i) => ({
+    x: r.x + (r.w * (i + 0.5)) / n,
+    y: r.y + r.h / 2 + (i % 2 ? -1.5 : 1.5),
+    r: rad * (i % 2 ? 0.92 : 1),
+    farb: i % 3,
+    seed: 911 + i * 7,
+  }));
+  for (const k of kronen.sort((a, b) => a.y - b.y)) zeichneKrone(g, k);
+}
+
+// What a passage runs through, standing on its footprint `haus`: a city block, a few trees or an ice hall. It is
+// drawn with the banks, above the car, so a car inside goes out of sight. Only the southern gate shows.
 export function durchfahrtbild(g: CanvasRenderingContext2D, s: Spur | undefined, biom: string) {
   if (!s?.haus) return;
-  const farbe = biom === "dschungel" || biom === "eis" ? HAUS[biom] : HAUS.stadt;
+  const r = rahmen(s.haus),
+    vorn = s.von.y > s.bis.y ? s.von : s.bis,
+    torAn = (hoch: number, farbe: { tinte: string; tor: string }) =>
+      tor(g, { x: vorn.x, boden: r.y + r.h, breite: s.breite + 4, hoch }, farbe);
   g.save();
-  if (biom === "stadt") {
-    const k = kante(s.haus, s.haus[0]),
-      laenge = Math.hypot(s.haus[1].x - s.haus[0].x, s.haus[1].y - s.haus[0].y);
-    dach(g, s.haus, farbe, (t, tiefe) => ({
-      x: k.a.x + k.ex * laenge * t + k.nx * tiefe,
-      y: k.a.y + k.ey * laenge * t + k.ny * tiefe,
-    }));
-  } else kronen(g, s.haus, farbe);
-  const breite = s.breite / 2 + 3;
-  for (const mund of [s.von, s.bis]) {
-    const k = kante(s.haus, mund),
-      quer = (q: number, tiefe: number) => ({
-        x: k.a.x + k.ex * (k.t + q) + k.nx * tiefe,
-        y: k.a.y + k.ey * (k.t + q) + k.ny * tiefe,
-      });
-    flaeche(
-      g,
-      [quer(-breite, -2), quer(breite, -2), quer(breite, 12), quer(-breite, 12)],
-      farbe.tor,
-      // A building has a framed gate; between trees or snow it is only a darker gap.
-      biom === "stadt" ? farbe.tinte : undefined,
-    );
-  }
+  if (biom === "dschungel") baumgruppe(g, r);
+  else if (biom === "eis") {
+    const farbe = HAUS.eis,
+      hoch = Math.min(farbe.hoehe, r.h * 0.4);
+    // Wall and roof share the footprint, the wall along its south edge, so the roof keeps off the lane behind.
+    wand(g, { x: r.x, y: r.y + r.h - hoch, w: r.w, h: hoch }, farbe);
+    torAn(hoch * 0.75, farbe);
+    satteldach(g, { ...r, h: r.h - hoch }, farbe);
+  } else torAn(stadthaus(g, r) * 0.8, HAUS.stadt);
   g.restore();
 }
