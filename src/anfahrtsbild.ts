@@ -2,7 +2,7 @@ import courses from "./bahnen.json" with { type: "json" };
 import { wasserlauf } from "./wasserlauf";
 import { fernwasser, flussbild } from "./flussbild";
 import type Phaser from "phaser";
-import { DICHTE } from "./bildraum";
+import { DICHTE, WAGENDICHTE } from "./bildraum";
 import type { Anlauf } from "./anfahrten";
 import { anlaufBoden, strassenStil, umlandMuster, zufall, type Rechteck } from "./anfahrtsbild-gelaende";
 import { fernStrasse } from "./anfahrtsbild-marken";
@@ -19,9 +19,7 @@ import requisiten from "./assets/anfahrtsbild-requisiten.webp";
 import fein0 from "./assets/anfahrtsbild-requisiten-4-0.webp";
 import fein1 from "./assets/anfahrtsbild-requisiten-4-1.webp";
 import fein2 from "./assets/anfahrtsbild-requisiten-4-2.webp";
-import wagen from "./assets/anfahrtsbild-wagen.webp";
 import wagenFein from "./assets/anfahrtsbild-wagen-4.webp";
-import blech from "./assets/anfahrtsbild-blech.webp";
 import blechFein from "./assets/anfahrtsbild-blech-4.webp";
 
 type Bild = { id: string; height: number; abbauen: () => void };
@@ -32,9 +30,9 @@ const seiten = DICHTE > 2 ? [fein0, fein1, fein2] : [requisiten];
 export function ladeAnfahrtsbild(loader: Phaser.Loader.LoaderPlugin) {
   for (const [i, seite] of seiten.entries()) loader.image("anlaufrequisiten-" + i, seite);
   const feld = { frameWidth: WAGENFELD, frameHeight: WAGENFELD };
-  loader.spritesheet("anlaufwagen", DICHTE > 2 ? wagenFein : wagen, feld);
-  const kante = 32 * DICHTE;
-  loader.spritesheet("anlaufblech", DICHTE > 2 ? blechFein : blech, {
+  loader.spritesheet("anlaufwagen", wagenFein, feld);
+  const kante = 32 * WAGENDICHTE;
+  loader.spritesheet("anlaufblech", blechFein, {
     frameWidth: kante,
     frameHeight: kante,
   });

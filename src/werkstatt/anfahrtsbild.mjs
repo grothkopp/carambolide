@@ -105,7 +105,8 @@ function zeichnen() {
   destroy();
   const fein = DETAIL > 2 ? "-" + DETAIL : "";
   /** @type {Record<string, string>} */
-  const out = { ["wagen" + fein]: car, ["blech" + fein]: blech };
+  // The phone path loads the fine bumper sheet too; the coarse car sheet stays for the paint shop's chips.
+  const out = { ["wagen" + fein]: car, ...(fein && { ["blech" + fein]: blech }) };
   for (const [i, seite] of seiten.entries())
     out["requisiten" + (fein && fein + "-" + i)] = encode(seite.canvas);
   return out;

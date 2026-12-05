@@ -1,6 +1,6 @@
 import type { Blechspuren } from "./blechspuren";
 import { groundAngle } from "./blechspuren";
-import { DICHTE, fieldHeight } from "./bildraum";
+import { fieldHeight, WAGENDICHTE } from "./bildraum";
 import { WAGENFELD, wagenTextur } from "./wagenlack";
 import { schadenTextur } from "./schadensbild";
 import { schaden } from "./wagenschaden";
@@ -18,7 +18,7 @@ export function anlaufwagen(scene: Phaser.Scene, wear: Blechspuren) {
     .setDepth(3);
   const bar = scene.add
     .image(0, 0, "anlaufblech", 0)
-    .setScale(1 / DICHTE)
+    .setScale(1 / WAGENDICHTE)
     .setDepth(3.1);
   const shadow = scene.add.ellipse(0, 0, 31, 13, 0x413332, 0.31).setDepth(2.85);
   function draw() {
@@ -29,7 +29,7 @@ export function anlaufwagen(scene: Phaser.Scene, wear: Blechspuren) {
     wear.loose.setAlpha(!webgl || aufAnfahrt(wear.loose.x, wear.loose.y, fieldHeight(scene)) ? 1 : 0);
     sprite.setVisible(out);
     const klein = 1 - 0.75 * car.sink;
-    bar.setVisible(out && wear.stage < 2 && car.sink < 1).setScale(klein / DICHTE);
+    bar.setVisible(out && wear.stage < 2 && car.sink < 1).setScale(klein / WAGENDICHTE);
     shadow.setVisible(out && !car.sink);
     if (!out) return;
     const a = groundAngle(car.rotation),

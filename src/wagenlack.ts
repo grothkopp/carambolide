@@ -1,8 +1,8 @@
 import { lackId, lackRGB } from "./lackiererei";
-import { DICHTE } from "./bildraum";
+import { WAGENDICHTE } from "./bildraum";
 import type Phaser from "phaser";
 
-export const WAGENFELD = 48 * DICHTE;
+export const WAGENFELD = 48 * WAGENDICHTE;
 
 // Teal bodywork is the only paint on the car whose green and blue both outweigh red this far.
 export function umlackieren(g: CanvasRenderingContext2D, w: number, h: number, rgb: readonly number[]) {

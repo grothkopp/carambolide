@@ -12,6 +12,9 @@ export function carReach(along: number, across: number) {
 // A wide window with a mouse shows one unit on four or more device pixels; phones keep the lighter canvas and bake.
 const GROSS = (globalThis.innerWidth || 0) >= 900 && !!globalThis.matchMedia?.("(pointer: fine)").matches;
 export const DICHTE = GROSS ? 4 : 2;
+// The approach car and its bumper keep 4 px per unit on phones too: the camera zooms in on them, and the
+// 2 px sheets looked soft there. On Dust Bowl at 375 × 667 that took the textures from 172 to 184 MB (5 December 2026).
+export const WAGENDICHTE = 4;
 export const DETAIL = Math.max(
   2,
   Math.min(

@@ -9,7 +9,7 @@ import { Blechteile } from "./blechteile";
 import { Kleintiere } from "./kleintiere";
 import { schaden, schadenHit, schadenReset } from "./wagenschaden";
 import { MAX_SPEED } from "./zugpfeil";
-import { DICHTE } from "./bildraum";
+import { WAGENDICHTE } from "./bildraum";
 import type { Course } from "./hofplan";
 import type Phaser from "phaser";
 import type { Model } from "./comic-renderer";
@@ -50,7 +50,7 @@ export class Blechspuren {
     this.car = car;
     const scene = car.scene;
     this.bush = scene.add.image(0, 0, "blechspuren", 128);
-    this.loose = scene.add.image(0, 0, "anlaufblech", 64).setScale(1 / DICHTE);
+    this.loose = scene.add.image(0, 0, "anlaufblech", 64).setScale(1 / WAGENDICHTE);
     this.bar = scene.add.image(0, 0, "blechspuren", 0).setDepth(0.1);
     scene.events.on("prerender", this.face, this);
     scene.events.once("shutdown", () => scene.events.off("prerender", this.face, this));

@@ -65,12 +65,15 @@ test("A wide window bakes the approach at four pixels per unit in tiles that mee
   expect(seen.magenta).toBe(0);
 });
 
-test("A phone keeps the approach in one texture at two pixels per unit or less", async ({ page }) => {
+// The ground stays light on a phone; the car and bumper the camera zooms in on keep the fine sheets.
+test("A phone keeps the approach in one texture at two pixels per unit or less, the car at four", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/examples/restwert/?bahn=kippwerk");
   await page.waitForFunction(ready);
   const picture = await page.evaluate<{ perUnit: number; longest: number }>(bake);
-  expect(picture).toMatchObject({ tiles: 1, carFrame: 96, bumperPerUnit: 2, words: 4 });
+  expect(picture).toMatchObject({ tiles: 1, carFrame: 192, bumperPerUnit: 4, words: 4 });
   expect(picture.perUnit).toBeLessThanOrEqual(2);
   expect(picture.longest).toBeLessThanOrEqual(2048);
 });
