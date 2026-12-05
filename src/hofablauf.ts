@@ -165,8 +165,26 @@ function durchbruch(p: YardParts, next: ReturnType<typeof travel>) {
   p.beat.hold(60);
 }
 
-export function handleStep(p: YardParts, next: ReturnType<typeof travel>, speed: number, wasAir: boolean) {
+// Into the archway: the car vanishes, the world holds while it passes underneath, and it rolls out at the exit.
+function einfahrt(p: YardParts, next: ReturnType<typeof travel>) {
+  const tor = next.contact?.object.tor;
+  if (!tor) return;
+  p.car.setSink(1);
+  p.car.setPosition(tor.x, tor.y).setRotation(tor.heading);
+  p.fx.combo.trick("abkuerzung");
+  p.audio.hit("kies", 0.4);
+  p.beat.hold(900);
+}
+
+function abkuerzen(p: YardParts, next: ReturnType<typeof travel>) {
+  // The first step after a drive-through shows the car again.
+  if (p.car.sink === 1 && !p.beat.falling) p.car.setSink(0);
   if (next.event === "durchbruch") durchbruch(p, next);
+  else if (next.event === "einfahrt") einfahrt(p, next);
+}
+
+export function handleStep(p: YardParts, next: ReturnType<typeof travel>, speed: number, wasAir: boolean) {
+  abkuerzen(p, next);
   if (!wasAir && p.car.altitude > 4) {
     p.audio.fx("jump");
     p.fx.combo.trick("sprung");

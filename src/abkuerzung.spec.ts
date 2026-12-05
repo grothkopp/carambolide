@@ -59,3 +59,33 @@ test("Wer nur das untere Brett bricht, findet das obere noch stehen und fährt e
   expect(await fence(page)).toEqual({ standing: [], pieces: [] });
   expect((await pose(page)).y).toBeLessThan(179);
 });
+
+// Delivery Slot: an archway at the left end of the bank below the first switchback leads under a building.
+test.describe("Durchfahrt im Lieferfenster", () => {
+  async function drive(page: Page, x: number, y: number) {
+    await page.goto("/examples/restwert/?bahn=lieferfenster");
+    await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+    await page.waitForTimeout(1200);
+    await (
+      await touchShot(page)
+    )(x, y);
+    return page.evaluate<{ x: number; y: number; sink: number }>(
+      `(s => ({ x: s.car.x, y: s.car.y, sink: s.car.sink }))(${yard})`,
+    );
+  }
+  for (const [name, x, y] of [
+    ["kräftig", -530, 239],
+    ["gerade eben bis zum Tor", -530, 236],
+  ] as const)
+    test(`Wer ${name} in den Torbogen fährt, kommt hinter der nächsten Kehre wieder heraus`, async ({
+      page,
+    }) => {
+      const errors = collectErrors(page);
+      const end = await drive(page, x, y);
+      expect(end.sink).toBe(0);
+      expect(end.x).toBeGreaterThan(-340);
+      expect(end.y).toBeLessThan(230);
+      await expect(page.locator("#kombo .tricks")).toContainText("Shortcut");
+      expect(errors).toEqual([]);
+    });
+});

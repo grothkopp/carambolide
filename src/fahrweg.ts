@@ -4,6 +4,8 @@ import { MAX_SPEED } from "./zugpfeil";
 
 // The plank piece where a shortcut leaves the road gives way when the car hits it this hard, square on.
 export const DURCHBRUCH = 0.45 * MAX_SPEED;
+// A car that drives into an archway comes out the other side at least this fast, so it never stays inside.
+const AUSROLLEN = 70;
 
 type Pose = { x: number; y: number; rotation: number };
 type Kontakt = NonNullable<ReturnType<typeof firstContact>>;
@@ -12,6 +14,7 @@ type Kontakt = NonNullable<ReturnType<typeof firstContact>>;
 function abprall(contact: Kontakt, dx: number, dy: number, impact: number) {
   const dot = dx * contact.nx + dy * contact.ny,
     normalSpeed = Math.abs(dot) * impact;
+  if (contact.object.tor) return { normalSpeed, speed: Math.max(impact, AUSROLLEN), event: "einfahrt" };
   const noetig = contact.object.bruch === 1 ? DURCHBRUCH : 0;
   if (contact.object.bruch && normalSpeed > noetig)
     return { normalSpeed, speed: impact * 0.75, event: "durchbruch" };

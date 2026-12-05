@@ -20,6 +20,7 @@ import fein0 from "./assets/anfahrtsbild-requisiten-4-0.webp";
 import fein1 from "./assets/anfahrtsbild-requisiten-4-1.webp";
 import fein2 from "./assets/anfahrtsbild-requisiten-4-2.webp";
 import wagenFein from "./assets/anfahrtsbild-wagen-4.webp";
+import { durchfahrtbild } from "./abkuerzung";
 import blechFein from "./assets/anfahrtsbild-blech-4.webp";
 
 type Bild = { id: string; height: number; abbauen: () => void };
@@ -90,6 +91,7 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   // A shortcut's plank pieces are drawn live by `Bruchzaun`, so a hit can take them away.
   const fest = waende.filter((w) => !w.bruch);
   wandbild(mauer.context, fest, { ...info, biom: bahn.biom });
+  durchfahrtbild(mauer.context, bahn.abkuerzung, bahn.biom);
   mauer.refresh();
   // Between the ground and the live models, so a shed in the yard still stands in front of it.
   const kulisse = landschaft(scene, { x: -80, y: -112, w: 480, h: height + 162 }, "hof-kulisse", 2.4);

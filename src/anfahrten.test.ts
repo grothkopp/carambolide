@@ -17,6 +17,16 @@ function innerhalb(x: number, y: number, rand: Punkt[]) {
   return innen;
 }
 
+// As the game does: a broken plank piece leaves the course; an archway sends the car to its exit (below).
+function wieImSpiel(step: ReturnType<typeof travel>, wand: Fixture[]) {
+  return step.event === "durchbruch" ? wand.filter((w) => w.bruch !== step.contact?.object.bruch) : wand;
+}
+
+function durchfahren(step: ReturnType<typeof travel>, car: Punkt & { rotation: number }) {
+  const tor = step.event === "einfahrt" ? step.contact?.object.tor : undefined;
+  if (tor) Object.assign(car, { x: tor.x, y: tor.y, rotation: tor.heading });
+}
+
 function pruefeFahrt(
   stand: Punkt,
   deg: number,
@@ -28,11 +38,11 @@ function pruefeFahrt(
     rest = 4;
   for (let i = 0; i < 60 && speed > 0 && rest > 0; i++) {
     const step = travel(car, speed, rest, grund.boden, wand);
-    // The game takes the broken plank fence away, as here.
-    if (step.event === "durchbruch") wand = wand.filter((w) => w.bruch !== step.contact?.object.bruch);
+    wand = wieImSpiel(step, wand);
     car.x += step.dx * step.step;
     car.y += step.dy * step.step;
     car.rotation = step.heading;
+    durchfahren(step, car);
     speed = step.speed;
     rest = step.time;
     const imHof = car.x >= 0 && car.x <= 320 && car.y >= 0 && car.y <= grund.hoehe;
