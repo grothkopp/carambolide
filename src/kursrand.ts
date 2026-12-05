@@ -10,7 +10,7 @@ export type Wand = {
   torfluegel?: true;
   starttor?: true;
   bruch?: 1 | 2;
-  tor?: { x: number; y: number; heading: number };
+  tor?: { ux: number; uy: number; weit: number };
 };
 const point = (x: number, y: number) => ({ x, y });
 export const TORHALBE = 36;

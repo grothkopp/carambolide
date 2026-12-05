@@ -1,10 +1,11 @@
 import type Phaser from "phaser";
 import type { Wand } from "./kursrand";
 
-// Weathered planks a shade off the banks beside them: a patched spot, not a door.
-const TINTE = 0x3a2f2c,
-  BRETT = 0x9b7653,
-  KANTE = 0xb99670;
+// Weathered planks a shade off the banks beside them, a patched spot rather than a door; on ice, packed snow.
+const STOFF = {
+  holz: { tinte: 0x3a2f2c, brett: 0x9b7653, kante: 0xb99670 },
+  schnee: { tinte: 0x6d8ea0, brett: 0xe3eff4, kante: 0xffffff },
+};
 
 // A shortcut's plank pieces, drawn live above the baked banks so a hit can take each one away on its own.
 export class Bruchzaun {
@@ -23,7 +24,8 @@ export class Bruchzaun {
     return [1, 2].filter((n) => this.stuecke[n - 1].visible);
   }
 
-  place(waende: Wand[]) {
+  place(waende: Wand[], biom: string) {
+    const { tinte: TINTE, brett: BRETT, kante: KANTE } = biom === "eis" ? STOFF.schnee : STOFF.holz;
     for (const [i, g] of this.stuecke.entries()) {
       g.clear().setVisible(false);
       for (const { von, bis } of waende.filter((w) => w.bruch === i + 1)) {

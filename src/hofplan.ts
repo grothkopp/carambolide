@@ -10,7 +10,7 @@ export type Fixture = Model & {
   bank?: boolean;
   centreX?: number;
   bruch?: number;
-  tor?: { x: number; y: number; heading: number };
+  tor?: { ux: number; uy: number; weit: number };
 };
 
 export type Course = (typeof courses)[keyof typeof courses];

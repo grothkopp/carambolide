@@ -165,12 +165,13 @@ function durchbruch(p: YardParts, next: ReturnType<typeof travel>) {
   p.beat.hold(60);
 }
 
-// Into the archway: the car vanishes, the world holds while it passes underneath, and it rolls out at the exit.
+// Into the passage: the car vanishes, the world holds while it passes through, and it comes out of the other
+// mouth straight across, still heading the way it went in.
 function einfahrt(p: YardParts, next: ReturnType<typeof travel>) {
   const tor = next.contact?.object.tor;
   if (!tor) return;
   p.car.setSink(1);
-  p.car.setPosition(tor.x, tor.y).setRotation(tor.heading);
+  p.car.setPosition(p.car.x + tor.ux * tor.weit, p.car.y + tor.uy * tor.weit);
   p.fx.combo.trick("abkuerzung");
   p.audio.hit("kies", 0.4);
   p.beat.hold(900);

@@ -60,32 +60,53 @@ test("Wer nur das untere Brett bricht, findet das obere noch stehen und fährt e
   expect((await pose(page)).y).toBeLessThan(179);
 });
 
-// Delivery Slot: an archway at the left end of the bank below the first switchback leads under a building.
-test.describe("Durchfahrt im Lieferfenster", () => {
-  async function drive(page: Page, x: number, y: number) {
-    await page.goto("/examples/restwert/?bahn=lieferfenster");
-    await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
-    await page.waitForTimeout(1200);
-    await (
-      await touchShot(page)
-    )(x, y);
-    return page.evaluate<{ x: number; y: number; sink: number }>(
-      `(s => ({ x: s.car.x, y: s.car.y, sink: s.car.sink }))(${yard})`,
-    );
-  }
-  for (const [name, x, y] of [
-    ["kräftig", -530, 239],
-    ["gerade eben bis zum Tor", -530, 236],
-  ] as const)
-    test(`Wer ${name} in den Torbogen fährt, kommt hinter der nächsten Kehre wieder heraus`, async ({
-      page,
-    }) => {
-      const errors = collectErrors(page);
-      const end = await drive(page, x, y);
-      expect(end.sink).toBe(0);
-      expect(end.x).toBeGreaterThan(-340);
-      expect(end.y).toBeLessThan(230);
-      await expect(page.locator("#kombo .tricks")).toContainText("Shortcut");
-      expect(errors).toEqual([]);
-    });
+// A straight passage in each of city, jungle and ice, through a building, a thicket or a hall over the ice
+// channel between two lanes: driven nearly straight it lets the car out on the other lane in the same direction;
+// hit at a slant it is a bank.
+const passagen = [
+  { id: "hinterhof", gerade: [183, 560], schraeg: [230, 520], drueben: (y: number) => y > 539 },
+  { id: "palmenlager", gerade: [-268, 240], schraeg: [-320, 280], drueben: (y: number) => y < 291 },
+  { id: "raeumhof", gerade: [-138, 100], schraeg: [-180, 40], drueben: (y: number) => y > 28 },
+] as const;
+
+async function passage(page: Page, id: string, [x, y]: readonly [number, number]) {
+  await page.goto("/examples/restwert/?bahn=" + id);
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+  await page.waitForTimeout(1200);
+  await (
+    await touchShot(page)
+  )(x, y);
+  return page.evaluate<{ x: number; y: number; sink: number }>(
+    `(s => ({ x: s.car.x, y: s.car.y, sink: s.car.sink }))(${yard})`,
+  );
+}
+
+for (const d of passagen) {
+  test(`${d.id}: Gerade durch die Passage kommt der Wagen auf der anderen Spur heraus`, async ({ page }) => {
+    const errors = collectErrors(page);
+    const end = await passage(page, d.id, d.gerade);
+    expect(end.sink).toBe(0);
+    expect(d.drueben(end.y)).toBe(true);
+    await expect(page.locator("#kombo .tricks")).toContainText("Shortcut");
+    expect(errors).toEqual([]);
+  });
+  test(`${d.id}: Schräg gegen die Passage prallt der Wagen ab`, async ({ page }) => {
+    const end = await passage(page, d.id, d.schraeg);
+    expect(d.drueben(end.y)).toBe(false);
+    await expect(page.locator("#kombo .tricks")).not.toContainText("Shortcut");
+  });
+}
+
+test("Räumhof: Durch die Halle über dem Eiskanal sind es zwei Schnipper bis zum Hof statt drei", async ({
+  page,
+}) => {
+  await passage(page, "raeumhof", [-138, 100]);
+  const [sx, dy] = courses.raeumhof.start;
+  const baseline = await page.evaluate<number>(`${yard}.ground.height * 0.6`);
+  await (
+    await touchShot(page)
+  )(sx, baseline + dy);
+  const end = await pose(page);
+  expect(Math.hypot(end.x - sx, end.y - baseline - dy)).toBeLessThan(5);
+  await expect(page.locator("#strokes")).toHaveText("2");
 });

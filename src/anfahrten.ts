@@ -100,8 +100,6 @@ export function anlauf(id: string, height: number) {
         breite: number;
         riegel: number[][];
         seite: string;
-        aus?: number[];
-        ziel?: number[];
         haus?: number[][];
       }
     >
@@ -112,8 +110,6 @@ export function anlauf(id: string, height: number) {
     breite: kurz.breite,
     riegel: kurz.riegel.map(lokal),
     seite: kurz.seite === "links" ? ("links" as const) : ("rechts" as const),
-    aus: kurz.aus && lokal(kurz.aus),
-    ziel: kurz.ziel && lokal(kurz.ziel),
     haus: kurz.haus?.map(lokal),
   };
   return { punkte, ...banden(punkte, tor.halb), breite, tor, par: courses[schluessel].par, biom, abkuerzung };

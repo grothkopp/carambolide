@@ -24,7 +24,7 @@ function wieImSpiel(step: ReturnType<typeof travel>, wand: Fixture[]) {
 
 function durchfahren(step: ReturnType<typeof travel>, car: Punkt & { rotation: number }) {
   const tor = step.event === "einfahrt" ? step.contact?.object.tor : undefined;
-  if (tor) Object.assign(car, { x: tor.x, y: tor.y, rotation: tor.heading });
+  if (tor) Object.assign(car, { x: car.x + tor.ux * tor.weit, y: car.y + tor.uy * tor.weit });
 }
 
 function pruefeFahrt(
