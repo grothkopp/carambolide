@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { LACKE, lackId } from "./lackiererei";
 import { schaden } from "./wagenschaden";
 import { DICHTE } from "./bildraum";
+import { unterAbschlepper } from "./abschlepper";
 
 type Stift = CanvasRenderingContext2D;
 type Wagen = { x: number; y: number; rotation: number; altitude: number };
@@ -110,6 +111,7 @@ export class Blechteile {
   readonly liegen: Phaser.GameObjects.Image[] = [];
   private readonly rauch: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly scene: Phaser.Scene;
+  private truck?: Phaser.GameObjects.Image;
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     const qualm = scene.textures.createCanvas("qualm", 12, 12)!;
@@ -157,6 +159,22 @@ export class Blechteile {
       duration: 460,
       ease: "Cubic.Out",
     });
+  }
+
+  // The parts lie above the yard's 3D layer, which also draws the ground, the car and the tow truck: a part the car or
+  // the truck stands on is hidden until it moves off, so both stay on top.
+  zudecken(car: Wagen) {
+    this.truck ??= this.scene.children.getByName("abschlepper") as Phaser.GameObjects.Image | undefined;
+    const truck = this.truck,
+      c = Math.cos(car.rotation),
+      s = Math.sin(car.rotation);
+    for (const teil of this.liegen) {
+      const dx = teil.x - car.x,
+        dy = teil.y - car.y,
+        unterWagen = Math.abs(dx * c + dy * s) < 13 && Math.abs(dy * c - dx * s) < 7,
+        unterLaster = !!truck && unterAbschlepper(truck, teil.x, teil.y);
+      teil.setVisible(!unterWagen && !unterLaster);
+    }
   }
 
   smoke(car: Wagen) {

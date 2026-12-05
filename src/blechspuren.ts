@@ -131,6 +131,7 @@ export class Blechspuren {
   private face = () => {
     const car = this.car;
     this.teile.smoke(car);
+    this.teile.zudecken(car);
     this.bar.setVisible(this.stage < 2 && !car.sink);
     if (this.bar.visible && this.bar.alpha) {
       this.bar.setPosition(

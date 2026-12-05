@@ -9,6 +9,10 @@ const DECK_HEIGHT = 5;
 const HALF_WIDTH = 22;
 const HALF_HEIGHT = 14;
 
+// The ground the truck covers: its 71 × 38 bed and cab around the pivot (25, 18), turned west by `flipX`.
+export const unterAbschlepper = (truck: { x: number; y: number; visible: boolean }, x: number, y: number) =>
+  truck.visible && x > truck.x - 46 && x < truck.x + 25 && Math.abs(y - truck.y - 1) < 19;
+
 function addTowTruck(scene: Phaser.Scene) {
   const ctx = surface(71, 38);
   function rect(x: number, y: number, w: number, h: number, color: string) {

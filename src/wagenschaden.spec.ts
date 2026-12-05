@@ -38,6 +38,20 @@ test("Harte Bandentreffer verbeulen den Wagen in Stufen und lassen Teile liegen"
   expect(kaputt.beulen).toBeGreaterThanOrEqual(3);
   expect(kaputt.teile).toBe(kaputt.beulen - 1);
   expect(kaputt.bild).toBe("anlaufwagen-s" + kaputt.beulen);
+  // The parts lie above the 3D layer that draws the car and the tow truck: one either stands on is hidden.
+  const sichtbar = (wer: "car" | "truck", wohin: "drauf" | "weg") =>
+    page.evaluate<boolean>(`(async () => {
+      const s = ${yard}, teil = s.wear.teile.liegen[0];
+      const wer = "${wer}" === "car" ? s.car : s.children.getByName("abschlepper").setVisible(true);
+      wer.setPosition(teil.x + ("${wohin}" === "drauf" ? 2 : 200), teil.y);
+      await new Promise((r) => setTimeout(r, 100));
+      return teil.visible;
+    })()`);
+  expect(await sichtbar("truck", "drauf")).toBe(false);
+  expect(await sichtbar("truck", "weg")).toBe(true);
+  await page.evaluate(`${yard}.children.getByName("abschlepper").setVisible(false); void 0`);
+  expect(await sichtbar("car", "drauf")).toBe(false);
+  expect(await sichtbar("car", "weg")).toBe(true);
   // A CanvasTexture reads the whole sheet back at every new level: 30 to 118 ms on a wide screen (4 December 2026).
   expect(await page.evaluate(`"imageData" in window.game.textures.get("${kaputt.bild}")`)).toBe(false);
 
