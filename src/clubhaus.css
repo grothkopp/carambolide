@@ -760,27 +760,35 @@
 .welt-punkte {
   display: flex;
   align-items: center;
-  gap: 14px;
 }
+/* Each dot is a full 44 × 44 touch target; the visible dot sits in its middle. The negative margin keeps the row
+   as low as the dots look, so the map above keeps its height. */
 .welt-punkt {
   position: relative;
-  width: 10px;
-  height: 10px;
+  width: 44px;
+  height: 44px;
+  margin-block: -15px;
   padding: 0;
-  border: 2px solid #fff1d2;
-  border-radius: 50%;
+  border: 0;
   background: transparent;
   cursor: pointer;
 }
 .welt-punkt::before {
   content: "";
   position: absolute;
-  inset: -19px -9px;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff1d2;
+  border-radius: 50%;
+  box-sizing: border-box;
+  translate: -50% -50%;
 }
-.welt-punkt[aria-pressed="true"] {
+.welt-punkt[aria-pressed="true"]::before {
   background: #ffcf61;
   border-color: #ffcf61;
-  transform: scale(1.2);
+  scale: 1.2;
 }
 .karten-mehr {
   grid-area: 2 / 1;
