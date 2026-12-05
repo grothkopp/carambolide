@@ -105,6 +105,31 @@
         <span id="shot-note" role="status"></span>
         <span id="auftrag" aria-live="polite" data-de="X abräumen · 250 Punkte">Hit the X · 250 points</span>
       </footer>
+      <div id="autoradio" role="group" aria-label="Car radio" data-de-label="Autoradio" hidden>
+        <span class="radio-titel" aria-live="polite"></span>
+        <button
+          type="button"
+          class="radio-zurueck"
+          aria-label="Previous song"
+          data-de-label="Vorheriger Song"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM14 2v12L6 8z" /></svg>
+        </button>
+        <button
+          type="button"
+          class="radio-musik"
+          aria-label="Music"
+          data-de-label="Musik"
+          aria-pressed="true"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M6 2l8-1.5v10a2.5 2 0 1 1-1.6-1.9V3.4L7.6 4.3v8.2A2.5 2 0 1 1 6 10.6z" />
+          </svg>
+        </button>
+        <button type="button" class="radio-weiter" aria-label="Next song" data-de-label="Nächster Song">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2h2v12h-2zM2 2v12l8-6z" /></svg>
+        </button>
+      </div>
       <dialog id="abspann" aria-label="Credits" data-de-label="Abspann">
         <div class="abspann-band" aria-hidden="true">
           <img src="./assets/weltwechsel-wueste-dschungel-quer.webp" alt="" />

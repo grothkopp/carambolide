@@ -241,6 +241,64 @@ summary span {
   font-size: clamp(12px, 1.7vw, 15px);
   font-weight: 650;
 }
+#autoradio {
+  --titel: clamp(70px, 24vw, 220px);
+  position: absolute;
+  right: var(--rechts);
+  bottom: var(--unten);
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  border: 2px solid var(--tinte);
+  border-radius: 6px;
+  background: #302937f2;
+  color: #fff4d7;
+  box-shadow: 2px 3px 0 #302431bd;
+}
+#autoradio[hidden] {
+  display: none;
+}
+.radio-titel {
+  max-width: var(--titel);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(12px, 1.7vw, 15px);
+  font-weight: 650;
+}
+#autoradio button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+#autoradio svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+.radio-musik[aria-pressed="false"] {
+  opacity: 0.45;
+}
+/* The notes on the left wrap before they reach the radio. */
+body:has(#autoradio:not([hidden])) .funk {
+  max-width: calc(100% - var(--links) - var(--rechts) - clamp(70px, 24vw, 220px) - 150px);
+}
+@media (max-width: 400px) {
+  .radio-titel {
+    display: none;
+  }
+  #autoradio {
+    padding-left: 0;
+  }
+  body:has(#autoradio:not([hidden])) .funk {
+    max-width: calc(100% - var(--links) - var(--rechts) - 146px);
+  }
+}
 #auftrag:not(:empty) {
   border-left: 4px solid var(--gold);
   color: var(--gold);

@@ -1,4 +1,5 @@
 import { setText } from "./sprache";
+import { autoradio } from "./autoradio";
 import type Phaser from "phaser";
 import kies from "./assets/audio/kies.wav";
 import bande from "./assets/audio/bande.wav";
@@ -22,6 +23,8 @@ export class YardAudio {
   private readonly scene: Phaser.Scene;
   private readonly engine;
   private readonly button = document.querySelector<HTMLButtonElement>("#ton")!;
+  // The music runs on its own switch, so muting the game sound leaves it playing.
+  readonly radio = autoradio();
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
