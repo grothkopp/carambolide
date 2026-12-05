@@ -4,7 +4,7 @@ import { collectErrors, pose, touchShot, unlockAll } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 const trips = [
-  { name: "Übungshof", start: 0, route: [[252, -40]], stars: 2 },
+  { name: "Übungshof", start: 0, route: [[252, -40]], stars: 1 },
   {
     name: "Prallhof",
     start: -5,
@@ -12,7 +12,7 @@ const trips = [
       [153, 34],
       [266, -10],
     ],
-    stars: 3,
+    stars: 2,
   },
   {
     name: "Verladeplatz",
@@ -21,7 +21,7 @@ const trips = [
       [255, 0],
       [255, 0],
     ],
-    stars: 2,
+    stars: 1,
   },
   {
     name: "Staubtrichter",
@@ -30,7 +30,7 @@ const trips = [
       [160, 42],
       [265, -3],
     ],
-    stars: 3,
+    stars: 1,
   },
   {
     name: "Kippwerk",
@@ -39,7 +39,7 @@ const trips = [
       [116, -24],
       [265, 0],
     ],
-    stars: 3,
+    stars: 2,
   },
 ];
 for (const trip of trips) {
@@ -80,7 +80,7 @@ for (const trip of trips) {
       await expect(atlas.locator(".welt-titel")).toHaveText("Wüste");
       await expect(atlas.locator("h3")).toHaveText(trip.name);
       await expect(atlas.locator(".atlas-wertung")).toContainText("★ " + trip.stars + " / 3");
-      await expect(atlas.locator(".atlas-wertung")).toContainText("Bestmarke " + trip.route.length);
+      await expect(atlas.locator(".atlas-wertung")).toContainText(/Bestwert [\d.]+/);
       expect(errors).toEqual([]);
     },
   );
@@ -126,7 +126,7 @@ for (const canvas of [false, true])
         await flick(164, start.y + 44);
         await flick(265, start.y);
         await expect(page.locator("#ergebnis")).toBeVisible();
-        await expect(page.locator("#stern-auftrag")).toHaveAccessibleName(/offen/);
+        await expect(page.locator("#auftrag")).toHaveText("X abräumen · 250 Punkte");
       }
     }
   });

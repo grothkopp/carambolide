@@ -1,4 +1,5 @@
-import { fmt, onLanguage, setText, tr } from "./sprache";
+import { fmt, formatNumber, onLanguage, setText, tr } from "./sprache";
+import { courseScore, OVER_PAR, PICKUP, starsFor } from "./kombo";
 import { loadTitle } from "./titelbild";
 import { ladeAnfahrtsbild } from "./anfahrtsbild";
 import { loadKleinteile } from "./kleinteile";
@@ -138,15 +139,16 @@ export class Bahnwahl {
     else url.searchParams.delete("bahn");
     history.replaceState(null, "", url);
   }
-  pickup(zone: PickupZone, car: ReliefSprite, strokes: number, target: boolean, note: HTMLElement) {
+  pickup(zone: PickupZone, car: ReliefSprite, strokes: number, combos: number, note: HTMLElement) {
     setText(note, "Der Abschlepper kommt.");
-    const improved = this.record.finish(strokes, target);
+    const points = courseScore(combos, strokes, this.course.par);
+    const improved = this.record.finish(strokes, points);
     zone.collect(car, () => {
       setText(note, "");
-      this.result(strokes, target, improved);
+      this.result(strokes, points, improved, combos);
     });
   }
-  result(strokes: number, target: boolean, improved: boolean) {
+  result(strokes: number, points: number, improved: boolean, combos = points - PICKUP) {
     const worldIndex = worlds.findIndex((w) => w.bahnen.some((b) => b.id === this.courseId));
     const biome = ["wueste", "dschungel", "eis", "stadt"][worldIndex] ?? "wueste";
     document.querySelector(".ergebnisbild")!.setAttribute("data-biome", biome);
@@ -156,17 +158,17 @@ export class Bahnwahl {
       fmt("Schnipper.", strokes === 1 ? "flick." : "flicks.", {}),
     );
     document.querySelector("#rundenzahl")!.textContent = String(strokes);
-    for (const [id, earned] of [
-      ["stern-auftrag", target],
-      ["stern-par", strokes <= this.course.par],
-    ] as const) {
+    setText(document.querySelector("#rundenpunkte")!, () => formatNumber(points));
+    this.explainPoints(strokes, combos);
+    const stars = starsFor(points, this.course.sterne);
+    for (const [i, id] of ["stern-silber", "stern-gold"].entries()) {
       const badge = document.getElementById(id)!;
-      badge.classList.toggle("offen", !earned);
-      badge.querySelector("b")!.textContent = earned ? "★" : "☆";
+      badge.classList.toggle("offen", stars <= i + 1);
+      badge.querySelector("b")!.textContent = stars > i + 1 ? "★" : "☆";
     }
     this.describeStars();
     showCaromResult();
-    const completed = this.round.record(this.courseId, strokes, target);
+    const completed = this.round.record(this.courseId, strokes, points);
     const finale = !completed && !this.nextCourse;
     this.resultDialog.dataset.finale = String(finale);
     const finaleBanner = document.getElementById("finale-banner")!;
@@ -191,14 +193,30 @@ export class Bahnwahl {
     this.resultDialog.showModal();
   }
   private describeStars() {
-    for (const [id, label] of [
-      ["stern-auftrag", "Auftragsstern"],
-      ["stern-par", "Richtzahl"],
-    ]) {
-      const badge = document.getElementById(id)!;
-      const state = badge.classList.contains("offen") ? "offen" : "verdient";
-      badge.setAttribute("aria-label", tr(label) + " · " + tr(state));
+    for (const [i, id] of ["stern-silber", "stern-gold"].entries()) {
+      const badge = document.getElementById(id)!,
+        n = formatNumber(this.course.sterne[i]),
+        state = tr(badge.classList.contains("offen") ? "offen" : "verdient");
+      badge.querySelector("span")!.textContent = fmt("{n} Punkte", "{n} points", { n });
+      badge.setAttribute("aria-label", fmt("{n} Punkte · {state}", "{n} points · {state}", { n, state }));
     }
+  }
+  // Combos, the pickup and what the flicks over par cost.
+  private explainPoints(strokes: number, combos: number) {
+    const over = Math.max(0, strokes - this.course.par),
+      cost = Math.min(combos, over * OVER_PAR);
+    setText(document.querySelector("#punkteweg")!, () =>
+      fmt("Kombos {combos} · Abholung +{pickup}{cost}", "Combos {combos} · pickup +{pickup}{cost}", {
+        combos: formatNumber(combos),
+        pickup: formatNumber(PICKUP),
+        cost: cost
+          ? fmt(" · {over} über Richtzahl −{cost}", " · {over} over par −{cost}", {
+              over,
+              cost: formatNumber(cost),
+            })
+          : "",
+      }),
+    );
   }
   closeResult() {
     this.resultDialog.close();

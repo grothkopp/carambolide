@@ -1,8 +1,9 @@
-import { fmt, onLanguage, tr } from "./sprache";
+import { fmt, formatNumber, onLanguage, tr } from "./sprache";
 import { bindAtlas, mapView } from "./weltatlas";
 import courses from "./bahnen.json";
 import {
   campaignStars,
+  earnedStars,
   isUnlocked,
   nextUp,
   unlockRequirement,
@@ -72,30 +73,29 @@ export class ClubBoard {
   }
   private standing(id: CourseId) {
     const course = courses[id],
-      { best, target } = this.scores.score(id),
-      played = Number.isFinite(best);
+      score = this.scores.score(id),
+      stars = earnedStars(score, id);
     return {
       course,
-      best,
-      played,
+      points: score.points,
+      played: Number.isFinite(score.best),
       unlocked: isUnlocked(this.scores, id),
       req: unlockRequirement(id),
-      flags: [played, best <= course.par, target],
+      flags: [stars > 0, stars > 1, stars > 2],
     };
   }
   private paintPanel() {
     const id = this.selected;
-    const { course, best, played, unlocked, req, flags } = this.standing(id);
+    const { course, points, played, unlocked, req, flags } = this.standing(id);
     const art = this.panel.querySelector("img")!,
       map = mapView(id);
     art.src = pictures[id] ?? map.src;
     art.style.objectPosition = pictures[id] ? "" : map.position;
     this.panel.classList.toggle("weiter", !this.onBoard(id));
     this.panel.querySelector("h3")!.textContent = tr(course.name);
-    this.panel.querySelector(".par")!.textContent =
-      course.par === 1
-        ? tr("Mit einem Schnipper parken")
-        : fmt("Mit höchstens {par} Schnippern parken", "Park in {par} flicks or fewer", { par: course.par });
+    this.panel.querySelectorAll(".schwelle").forEach((el, i) => {
+      el.textContent = fmt("{n} Punkte", "{n} points", { n: formatNumber(course.sterne[i]) });
+    });
     this.panel.querySelector(".auftragstext")!.textContent = tr(course.job);
     this.panel.querySelector<HTMLElement>(".zughilfe")!.hidden = id !== "hof";
     this.panel.querySelector(".rekord")!.textContent =
@@ -103,8 +103,11 @@ export class ClubBoard {
         ? // Short enough for one line beside the preview at 320 px: a second line pushed the panel over stop 1.
           fmt("Gesperrt · erst {name}", "Locked · {name} first", { name: tr(courses[req].name) })
         : played
-          ? fmt("Bestmarke {best}", "Best {best}", { best })
-          : tr("Keine Bestmarke");
+          ? fmt("Bestwert {points} · Richtzahl {par}", "Best {points} · par {par}", {
+              points: formatNumber(points),
+              par: course.par,
+            })
+          : fmt("Richtzahl {par} · kein Bestwert", "Par {par} · no best yet", { par: course.par });
     showCaromRecord(this.panel, id);
     this.panel.querySelectorAll<HTMLElement>(".stern").forEach((el, i) => {
       el.dataset.earned = String(flags[i]);

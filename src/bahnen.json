@@ -13,6 +13,7 @@
       [196, -65.4, -0.44]
     ],
     "par": 4,
+    "sterne": [700, 900],
     "job": "Das X neben dem Zerlegeplatz abräumen."
   },
   "prallhof": {
@@ -29,6 +30,7 @@
       [192, -67, 0]
     ],
     "par": 5,
+    "sterne": [1050, 1650],
     "job": "Das X in der unteren Kurve abräumen."
   },
   "verladeplatz": {
@@ -45,6 +47,7 @@
       [196, -65.4, -0.44]
     ],
     "par": 6,
+    "sterne": [900, 1350],
     "job": "Das X am südlichen Umweg abräumen.",
     "ramp": {
       "foot": 110,
@@ -71,6 +74,7 @@
       [193, -52, -0.12]
     ],
     "par": 6,
+    "sterne": [850, 1250],
     "job": "Das X am südlichen Trichterrand abräumen.",
     "pit": [163, 0, 31, 23]
   },
@@ -89,6 +93,7 @@
       [162, 62, 0]
     ],
     "par": 6,
+    "sterne": [1100, 1750],
     "job": "Den Keil mit dem gelben X am Schüttwagen lösen.",
     "pit": [177, 0, 25, 24],
     "tipper": true
@@ -105,6 +110,7 @@
     "wreck": [150, -5, -0.1],
     "rails": [[154, -65, 0]],
     "par": 6,
+    "sterne": [1000, 1550],
     "job": "Das X am südlichen Holzweg abräumen."
   },
   "seilfaehre": {
@@ -120,6 +126,7 @@
     "wreck": [230, -55, -0.26],
     "rails": [[91, -59, 0.12]],
     "par": 7,
+    "sterne": [800, 1100],
     "job": "Das X auf dem südlichen Uferweg mitnehmen.",
     "pendel": [163, 0, 24, 28, 10.92, 8000],
     "rinne": [163, 0, 25, 40]
@@ -137,6 +144,7 @@
     "wreck": [156, -30, 0],
     "rails": [[212, -57, -0.2]],
     "par": 6,
+    "sterne": [800, 1100],
     "job": "Das X hinter dem Wurzelbogen treffen.",
     "holz": "wurzelbogen"
   },
@@ -153,6 +161,7 @@
     "wreck": [201, 46, -0.1],
     "rails": [[203, -62, 0]],
     "par": 6,
+    "sterne": [1050, 1650],
     "job": "Am X den Sperrstamm aus dem Rechen lösen.",
     "holz": "stauholz"
   },
@@ -169,6 +178,7 @@
     "wreck": [107, -46, 0.12],
     "rails": [[214, -62, -0.06]],
     "par": 6,
+    "sterne": [1100, 1750],
     "job": "Das X an der Winde lösen und die Brücke herunterlassen.",
     "holz": "kronenwinde"
   },
@@ -184,6 +194,7 @@
     "wreck": [148, 1, 0.1],
     "rails": [[154, -65, 0]],
     "par": 6,
+    "sterne": [800, 1100],
     "job": "Das X in der geräumten Nordgasse abräumen.",
     "ice": [83, 20, 194, 44]
   },
@@ -205,6 +216,7 @@
     ],
     "ice": [82, 32, 220, 54],
     "par": 6,
+    "sterne": [650, 850],
     "job": "Das X entlang der Pollerreihe abräumen."
   },
   "schollenpost": {
@@ -221,6 +233,7 @@
     "rails": [[84, -61, 0]],
     "ice": [80, -62, 206, -43],
     "par": 6,
+    "sterne": [800, 1100],
     "job": "Die Postkiste auf dem festen Uferweg abholen.",
     "pendel": [157, 0, 22, 25, 11, 5800],
     "rinne": [157, 0, 18, 37]
@@ -239,6 +252,7 @@
     "rails": [[206, 56, 0]],
     "ice": [193, 24, 300, 51],
     "par": 6,
+    "sterne": [800, 1100],
     "job": "Das X vor der Eislippe mitnehmen und den dunklen Riss überspringen.",
     "ramp": {
       "foot": 119,
@@ -263,6 +277,7 @@
     "rails": [[219, 62, 0]],
     "ice": [78, 36, 206, 56],
     "par": 6,
+    "sterne": [1100, 1750],
     "job": "Die Trosse am X lösen und den Bug ausschwenken lassen.",
     "trosse": true
   },
@@ -278,6 +293,7 @@
     "wreck": [151, 16, 0],
     "rails": [[154, -65, 0]],
     "par": 7,
+    "sterne": [850, 1200],
     "job": "Das X an der nördlichen Laderampe abräumen."
   },
   "lieferfenster": {
@@ -292,6 +308,7 @@
     "wreck": [214, -52, 0.05],
     "rails": [[206, -64, 0]],
     "par": 6,
+    "sterne": [800, 1100],
     "job": "Das X am südlichen Bordstein abräumen.",
     "verkehr": [154, 4200]
   },
@@ -311,6 +328,7 @@
       [210, -64, -0.22]
     ],
     "par": 6,
+    "sterne": [800, 1100],
     "job": "Das X auf dem oberen Abstellgleis abräumen.",
     "depot": true
   },
@@ -326,6 +344,7 @@
     "wreck": [216, -54, 0],
     "rails": [[212, 64, 0]],
     "par": 6,
+    "sterne": [800, 1150],
     "job": "Das X vor der Gleisrampe mitnehmen und über einen Flachwagen springen.",
     "ramp": {
       "foot": 110,
@@ -352,6 +371,7 @@
       [208, 62, 0]
     ],
     "par": 6,
+    "sterne": [1100, 1700],
     "job": "Den Bühnenriegel am X lösen, um die Laderampe abzusenken.",
     "baugrube": [158, 0, 26, 26]
   }

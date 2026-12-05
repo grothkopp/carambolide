@@ -6,7 +6,7 @@ import jungle from "./assets/karte-dschungel.webp";
 import ice from "./assets/karte-eis.webp";
 import city from "./assets/karte-stadt.webp";
 import { earnedStars, isUnlocked, unlockRequirement, type ClubScores, type CourseId } from "./bestmarke";
-import { fmt, onLanguage, tr } from "./sprache";
+import { fmt, formatNumber, onLanguage, tr } from "./sprache";
 
 const maps = [desert, jungle, ice, city];
 type World = (typeof worlds)[number];
@@ -65,7 +65,7 @@ function placeStops(stops: HTMLButtonElement[], world: World, selected: number, 
       stop.dataset.stars = "";
     } else {
       stop.removeAttribute("aria-description");
-      const stars = earnedStars(scores.score(id), courses[id].par);
+      const stars = earnedStars(scores.score(id), id);
       stop.dataset.stars = stars > 0 ? "★".repeat(stars) : "";
     }
   });
@@ -82,10 +82,12 @@ function standing(scores: ClubScores, id: CourseId) {
   }
   const score = scores.score(id),
     par = courses[id].par;
-  const best = Number.isFinite(score.best) ? fmt(" · Bestmarke {n}", " · Best {n}", { n: score.best }) : "";
+  const best = Number.isFinite(score.best)
+    ? fmt(" · Bestwert {n}", " · Best {n}", { n: formatNumber(score.points) })
+    : "";
   return (
     fmt("★ {stars} / 3 · Richtzahl {par}", "★ {stars} / 3 · Par {par}", {
-      stars: earnedStars(score, par),
+      stars: earnedStars(score, id),
       par,
     }) + best
   );
@@ -123,7 +125,7 @@ function paintMap(dialog: HTMLDialogElement, world: World, selected: number, sco
   dialog.querySelector(".weltlinie")!.textContent = tr(course.linie);
   dialog.querySelector(".weltleben")!.textContent = tr(world.leben);
   const worldStars = world.bahnen.reduce(
-    (sum, b) => sum + (playable(b.id) ? earnedStars(scores.score(b.id), courses[b.id].par) : 0),
+    (sum, b) => sum + (playable(b.id) ? earnedStars(scores.score(b.id), b.id) : 0),
     0,
   );
   dialog.querySelector(".weltort")!.textContent =

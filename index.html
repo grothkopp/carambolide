@@ -103,7 +103,7 @@
       </button>
       <footer class="funk">
         <span id="shot-note" role="status"></span>
-        <span id="auftrag" aria-live="polite" data-de="X abräumen für ★.">Clear the X for ★.</span>
+        <span id="auftrag" aria-live="polite" data-de="X abräumen · 250 Punkte">Hit the X · 250 points</span>
       </footer>
       <dialog id="ergebnis" aria-labelledby="ergebnistitel">
         <div class="ergebnisbild"><span id="ergebnisbahn"></span></div>
@@ -160,11 +160,13 @@
           <div id="bericht" role="status">
             <p class="ergebnisstand">
               <strong id="rundenzahl"></strong> <span id="schlag-einheit" data-de="Schnipper.">flicks.</span>
+              <strong id="rundenpunkte"></strong> <span data-de="Punkte">points</span>
             </p>
+            <p id="punkteweg"></p>
             <div class="ausbeute">
               <span><b>★</b> <span data-de="Abholung">Pickup</span></span>
-              <span id="stern-auftrag"><b></b> <span data-de="Auftragsstern">Bonus target</span></span>
-              <span id="stern-par"><b></b> <span data-de="Richtzahl">Par</span></span>
+              <span id="stern-silber"><b></b> <span></span></span>
+              <span id="stern-gold"><b></b> <span></span></span>
               <span id="carambolage-ergebnis" hidden><b></b> <span></span></span>
             </div>
           </div>
@@ -277,10 +279,8 @@
                   <span class="stern"
                     ><b aria-hidden="true"></b> <span data-de="Abholung">Pickup</span><i></i
                   ></span>
-                  <span class="stern"><b aria-hidden="true"></b> <span class="par"></span><i></i></span>
-                  <span class="stern"
-                    ><b aria-hidden="true"></b> <span data-de="Auftrag">Bonus target</span><i></i
-                  ></span>
+                  <span class="stern"><b aria-hidden="true"></b> <span class="schwelle"></span><i></i></span>
+                  <span class="stern"><b aria-hidden="true"></b> <span class="schwelle"></span><i></i></span>
                 </div>
                 <div id="lackiererei">
                   <span class="lackname"></span>

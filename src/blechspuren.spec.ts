@@ -114,8 +114,8 @@ test("Die gleiche Parklinie bringt mit heiler und verbeulter Stoßstange die gle
     await page.evaluate(`${yard}.car.setPosition(52,103); void 0`);
     await flick(dx, -0.46 * dx);
     await expect(page.getByRole("status")).toContainText("2 Schnipper");
-    await expect(page.locator("#stern-par")).toHaveAccessibleName(/verdient/);
-    await expect(page.locator("#stern-auftrag")).toHaveClass(/offen/);
+    await expect(page.locator("#punkteweg")).not.toContainText("über Richtzahl");
+    await expect(page.locator("#auftrag")).toHaveText("X abräumen · 250 Punkte");
     await expect(page.locator("#best")).toHaveText("Bestmarke 2");
     await page.getByRole("button", { name: "Noch eine Runde" }).click();
   }

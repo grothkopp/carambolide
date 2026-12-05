@@ -92,10 +92,10 @@ export class Clubrunde {
     );
   }
 
-  record(id: CourseId, strokes: number, target: boolean) {
+  record(id: CourseId, strokes: number, points: number) {
     this.card.hidden = true;
     if (id !== loop[this.index]) return false;
-    this.results.set(id, { strokes, stars: earnedStars({ best: strokes, target }, courses[id].par) });
+    this.results.set(id, { strokes, stars: earnedStars({ best: strokes, points }, id) });
     this.save();
     if (this.results.size < loop.length) return false;
     let total = 0,

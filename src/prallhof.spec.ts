@@ -41,7 +41,7 @@ for (const touch of [false, true])
       const turn = await pose(page);
       await flick(266 - turn.x, start.y - 5 - turn.y);
       await expect(page.getByRole("status")).toContainText("2 Schnipper");
-      await expect(page.locator("#stern-auftrag")).toContainText("★ Auftragsstern");
+      await expect(page.locator("#auftrag")).toHaveText("X geräumt.");
       await expect(page.locator("#best")).toHaveText("Bestmarke 2");
       await page.getByRole("button", { name: "Noch eine Runde" }).click();
       await flick(1, -0.46, 308);

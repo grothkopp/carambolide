@@ -3,6 +3,7 @@ import { spieleAnfahrt } from "./hofprobe";
 import { carPointer, collectErrors, pose, pullForRange, touchShot } from "./spieltest";
 import { anlauf } from "./anfahrten";
 import courses from "./bahnen.json" with { type: "json" };
+import { courseScore } from "./kombo";
 
 const finishes: Record<keyof typeof courses, number[][]> = {
   hof: [[252, -40]],
@@ -130,6 +131,13 @@ for (const [id, finish] of Object.entries(finishes)) {
       );
     }
     await expect(page.getByRole("button", { name: "Noch eine Runde" })).toBeVisible();
+    // The authored line earns every star; kurs-messen sets the thresholds from the combo points it reports.
+    const course = courses[id as keyof typeof courses];
+    const combos = await page.evaluate<number>("window.game.scene.getScenes(true)[0].fx.combo.total");
+    info.annotations.push({ type: "kombo", description: `${id} ${combos}` });
+    await expect(page.locator("#stern-gold")).not.toHaveClass(/offen/);
+    // The same combos in twice the flicks, each extra flick with a fresh bank, stay below the top star.
+    expect(courseScore(combos + 50 * course.par, 2 * course.par, course.par)).toBeLessThan(course.sterne[1]);
     await expect(page.locator("#wagenzeiger")).toBeHidden();
     await expect(page.locator("#rundenzahl")).toHaveText(String(approach + finish.length));
     expect(approach + finish.length).toBeLessThanOrEqual(courses[id as keyof typeof courses].par);

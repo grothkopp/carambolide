@@ -30,10 +30,10 @@ for (const trip of trips) {
     if (trip.name === "Eisbrecher") await expect(page.locator("#shot-note")).toContainText("Fahrrinne frei");
     await flick(trip.park[0], h + trip.park[1]);
     await expect(page.locator("#rundenzahl")).toHaveText("2");
-    await expect(page.locator("#stern-auftrag")).toHaveAccessibleName(/verdient/);
+    await expect(page.locator("#auftrag")).toHaveText("X geräumt.");
     await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).tap();
     await expect(atlas.locator("h3")).toHaveText(trip.name);
-    await expect(atlas.locator(".atlas-wertung")).toContainText("Bestmarke 2");
+    await expect(atlas.locator(".atlas-wertung")).toContainText(/Bestwert [\d.]+/);
     expect(errors).toEqual([]);
   });
 }

@@ -46,7 +46,7 @@ test("Flachwagen: Hoher Güterwagen blockiert, Flachwagen lässt sich übersprin
   );
   await flick(262, baseline);
   await expect(page.locator("#ergebnis")).toBeVisible();
-  await expect(page.locator("#stern-auftrag")).toHaveAccessibleName(/verdient/);
+  await expect(page.locator("#auftrag")).toHaveText("X geräumt.");
   expect(errors).toEqual([]);
 });
 

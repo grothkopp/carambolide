@@ -4,9 +4,9 @@ import { collectErrors, pose, selectWorld, touchShot, unlockAll } from "./spielt
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 const trips = [
-  { name: "Wurzelbogen", start: 8, via: [174, 1], park: [267, -9] },
-  { name: "Stauholz", start: -1, via: [109, -21], park: [268, -3] },
-  { name: "Kronenwinde", start: 3, via: [108, -22], park: [266, 5] },
+  { name: "Wurzelbogen", start: 8, via: [174, 1], park: [267, -9], stars: 1 },
+  { name: "Stauholz", start: -1, via: [109, -21], park: [268, -3], stars: 2 },
+  { name: "Kronenwinde", start: 3, via: [108, -22], park: [266, 5], stars: 2 },
 ];
 for (const trip of trips) {
   test(trip.name + " über den Holzweg in zwei Zügen abschließen", async ({ page }, info) => {
@@ -35,7 +35,7 @@ for (const trip of trips) {
     await expect(page.locator("#rundenzahl")).toHaveText("2");
     await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).tap();
     await expect(atlas.locator("h3")).toHaveText(trip.name);
-    await expect(atlas.locator(".atlas-wertung")).toContainText("★ 3 / 3");
+    await expect(atlas.locator(".atlas-wertung")).toContainText(`★ ${trip.stars} / 3`);
     expect(errors).toEqual([]);
   });
 }
@@ -90,7 +90,7 @@ for (const canvas of [false, true]) {
           await reset();
           for (const [x, y] of [[133, 44], [205, 43], trip.park]) await flick(x, h + y);
           await expect(page.locator("#rundenzahl")).toHaveText("3");
-          await expect(page.locator("#stern-auftrag")).toHaveAccessibleName(/offen/);
+          await expect(page.locator("#auftrag")).toHaveText("X abräumen · 250 Punkte");
         }
       }
       expect(errors).toEqual([]);

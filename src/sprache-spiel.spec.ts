@@ -18,14 +18,14 @@ test("Change language mid-round and keep the car, flick count and earlier scores
   )(tee.x + 30, tee.y);
   const position = await pose(page);
   await page.locator("#spielmenue summary").tap();
-  await expect(page.locator("#letzte")).toHaveText("Last round · 3 flicks ★");
+  await expect(page.locator("#letzte")).toHaveText("Last round · 3 flicks");
   await page.locator("#ton").tap();
   await expect(page.locator("#ton")).toHaveText("Sound off");
   await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("de");
   await expect(page.locator("#ton")).toHaveText("Ton aus");
   await expect(page.locator("#best")).toHaveText("Bestmarke 3");
-  await expect(page.locator("#letzte")).toHaveText("Letzte Runde · 3 Schnipper ★");
-  await expect(page.locator("#auftrag")).toHaveText("X abräumen für ★.");
+  await expect(page.locator("#letzte")).toHaveText("Letzte Runde · 3 Schnipper");
+  await expect(page.locator("#auftrag")).toHaveText("X abräumen · 250 Punkte");
   await expect(page.locator("#strokes")).toHaveText("1");
   expect(await pose(page)).toEqual(position);
   await page.reload();
@@ -44,11 +44,11 @@ test("An English one-flick pickup names the earned and missed stars", async ({ p
     await touchShot(page)
   )(252, tee.y - 40);
   await expect(page.getByRole("dialog", { name: "Picked up!" })).toBeVisible();
-  await expect(page.locator(".ergebnisstand")).toHaveText("1 flick.");
-  await expect(page.locator("#stern-par")).toHaveAccessibleName("Par · earned");
-  await expect(page.locator("#stern-auftrag")).toHaveAccessibleName("Bonus target · not earned");
+  await expect(page.locator(".ergebnisstand")).toContainText("1 flick.");
+  await expect(page.locator("#stern-silber")).toHaveAccessibleName("700 points · not earned");
+  await expect(page.locator("#stern-gold")).toHaveAccessibleName("900 points · not earned");
   await expect(page.locator("#wechsel")).toHaveText(/^Next course · /);
   await page.getByRole("button", { name: "Play again", exact: true }).tap();
   await page.locator("#spielmenue summary").tap();
-  await expect(page.locator("#letzte")).toHaveText("Last round · 1 flick");
+  await expect(page.locator("#letzte")).toHaveText("Last round · 1 flick · 500 points");
 });

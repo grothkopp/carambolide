@@ -52,7 +52,7 @@ for (const canvas of [false, true]) {
       await flick(202, h + 54);
       await flick(267, h + 24);
       await expect(page.locator("#rundenzahl")).toHaveText("3");
-      await expect(page.locator("#stern-auftrag")).toHaveAccessibleName(/verdient/);
+      await expect(page.locator("#auftrag")).toHaveText("X geräumt.");
       await page.locator("#club-ergebnis").tap();
       await expect(atlas.locator("h3")).toHaveText("Seilfähre");
       expect(errors).toEqual([]);

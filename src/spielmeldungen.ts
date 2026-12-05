@@ -1,6 +1,6 @@
 export const spielmeldungen: Record<string, string> = {
-  "X abräumen für ★.": "Hit the X for a ★.",
-  "X geräumt.": "Bonus target cleared.",
+  "X abräumen · 250 Punkte": "Hit the X · 250 points",
+  "X geräumt.": "X cleared.",
   "Trosse los · Bug schwenkt": "Line released · bow swinging",
   "Keil gelöst · Kies rutscht": "Wedge out · gravel on its way",
   "Rampe frei · mit Schwung zum P": "Ramp down · build up speed for the P",
@@ -37,8 +37,6 @@ export const spielmeldungen: Record<string, string> = {
   "Noch eine Runde": "Play again",
   verdient: "earned",
   offen: "not earned",
-  Auftragsstern: "Bonus target",
-  Richtzahl: "Par",
   "Ton aus": "Sound off",
   "Ton an": "Sound on",
   "Lücke zwischen den Lieferwagen abpassen": "Time your flick through a gap in the vans",

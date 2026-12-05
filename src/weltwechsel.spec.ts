@@ -5,7 +5,7 @@ import { collectErrors } from "./spieltest";
 async function finish(page: Page, id: string) {
   await page.goto("/examples/restwert/?bahn=" + id);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.selection");
-  await page.evaluate("window.game.scene.getScenes(true)[0].selection.result(4, false, false); void 0");
+  await page.evaluate("window.game.scene.getScenes(true)[0].selection.result(4, 500, false); void 0");
   await expect(page.locator("#ergebnis")).toBeVisible();
 }
 

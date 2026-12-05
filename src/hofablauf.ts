@@ -56,7 +56,7 @@ export function placeMechanisms(p: YardParts, course: Course, objects: Fixture[]
     p.jump.place(p.car, course, objects, height),
   ];
   setText(p.note, hints.find(Boolean) ?? "");
-  setText(p.job, "X abräumen für ★.");
+  setText(p.job, "X abräumen · 250 Punkte");
   abrissLaunch();
   showKaputt(0);
 }

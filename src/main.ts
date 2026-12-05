@@ -227,7 +227,7 @@ class Yard extends Phaser.Scene {
     this.finished = true;
     this.audio.fx(this.selection.isFinal ? "finale" : "pickup");
     this.fx.smash(this.car.x, this.car.y);
-    this.selection.pickup(this.zone, this.car, Math.max(1, this.strokes), this.target.cleared, this.note);
+    this.selection.pickup(this.zone, this.car, Math.max(1, this.strokes), this.fx.combo.total, this.note);
   }
 
   restart = () => {

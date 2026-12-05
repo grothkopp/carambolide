@@ -33,7 +33,9 @@ test("Bestmarke zählt nur abgeschlossene Runden und übersteht den Neustart und
     await flick(0, 32);
     await expect(page.getByRole("status")).toContainText(`${3 + extra} Schnipper`);
     await expect(best).toHaveText(`Bestmarke ${expectedBest}`);
-    await expect(page.locator("#stern-par")).toHaveAccessibleName(extra === 5 ? /offen/ : /verdient/);
+    // Flicks over par cost combo points.
+    if (extra === 5) await expect(page.locator("#punkteweg")).toContainText("über Richtzahl");
+    else await expect(page.locator("#punkteweg")).not.toContainText("über Richtzahl");
     await expect(best).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("dialog", { name: /Abgeholt|Neue Bestmarke/ })).toBeInViewport({ ratio: 1 });
     if (extra === 0) await page.screenshot({ path: info.outputPath("bestmarke.png") });

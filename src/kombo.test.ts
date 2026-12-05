@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Kombo } from "./kombo";
+import { courseScore, Kombo, OVER_PAR, PICKUP, starsFor } from "./kombo";
 
 test("verschiedene Tricks heben den Multiplikator, gutgeschrieben wird beim Stehen", () => {
   const combo = new Kombo();
@@ -48,4 +48,22 @@ test("die Trickzeile nennt jede Art einmal mit ihrer Anzahl", () => {
   expect(two.line("en")).toBe("Double Bank");
   for (let i = 0; i < 4; i++) two.trick("bande");
   expect(two.line("de")).toBe("Carambolide ×6");
+});
+
+test("Parken bringt 500, Schnipper über der Richtzahl kosten nur Kombopunkte", () => {
+  expect(courseScore(0, 9, 4)).toBe(PICKUP);
+  expect(courseScore(1200, 4, 4)).toBe(1700);
+  expect(courseScore(1200, 6, 4)).toBe(1400);
+  expect(courseScore(200, 8, 4)).toBe(PICKUP);
+});
+
+test("Sterne sind reine Punkteschwellen, der erste ist die Abholung", () => {
+  const thresholds = [1200, 2000] as const;
+  expect([0, 500, 1199, 1200, 2000].map((p) => starsFor(p, thresholds))).toEqual([0, 1, 1, 2, 3]);
+});
+
+test("ein Schnipper, der nur eine frische Bande trifft, kostet mehr, als er bringt", () => {
+  const combo = new Kombo();
+  combo.trick("bande");
+  expect(combo.land()).toBeLessThan(OVER_PAR);
 });

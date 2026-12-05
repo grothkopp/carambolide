@@ -5,9 +5,25 @@ import { collectErrors, pose, selectWorld, touchShot, unlockFor } from "./spielt
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 const trips = [
-  { world: "Dschungel", id: "palmenlager", name: "Palmenlager", start: 22, via: [158, 42], park: [262, -27] },
-  { world: "Eis", id: "raeumhof", name: "Räumhof", start: -23, via: [155, -45], park: [257, 25] },
-  { world: "Stadt", id: "hinterhof", name: "Hinterhof", start: 26, via: [157, -34], park: [267, 10] },
+  {
+    world: "Dschungel",
+    id: "palmenlager",
+    name: "Palmenlager",
+    start: 22,
+    via: [158, 42],
+    park: [262, -27],
+    total: 3,
+  },
+  { world: "Eis", id: "raeumhof", name: "Räumhof", start: -23, via: [155, -45], park: [257, 25], total: 2 },
+  {
+    world: "Stadt",
+    id: "hinterhof",
+    name: "Hinterhof",
+    start: 26,
+    via: [157, -34],
+    park: [267, 10],
+    total: 2,
+  },
 ];
 
 for (const trip of trips) {
@@ -28,13 +44,13 @@ for (const trip of trips) {
     const flick = await touchShot(page);
     for (const [x, y] of [trip.via, trip.park]) await flick(x, h + y);
     await expect(page.locator("#rundenzahl")).toHaveText("2");
-    await expect(page.locator("#stern-auftrag")).toHaveAccessibleName(/verdient/);
+    await expect(page.locator("#auftrag")).toHaveText("X geräumt.");
     await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).tap();
     await expect(atlas).toBeVisible();
     await expect(atlas.locator("h3")).toHaveText(trip.name);
-    await expect(atlas.locator(".atlas-wertung")).toContainText("Bestmarke 2");
+    await expect(atlas.locator(".atlas-wertung")).toContainText(/Bestwert [\d.]+/);
     await atlas.getByRole("button", { name: "Zurück zur Bahntafel" }).tap();
-    await expect(page.locator(".gesamt")).toContainText(`4 / ${Object.keys(courses).length * 3}`);
+    await expect(page.locator(".gesamt")).toContainText(`${trip.total} / ${Object.keys(courses).length * 3}`);
     expect(errors).toEqual([]);
   });
 }

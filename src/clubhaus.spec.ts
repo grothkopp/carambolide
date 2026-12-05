@@ -3,7 +3,7 @@ import { expect, test } from "./deutscher-spieltest";
 import { carScreen, pointerFor, pose, pullForRange, unlockFor } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
-test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, context }) => {
+test("Von zwei Runden zählt die bessere, auch im neuen Tab", async ({ page, context }) => {
   await unlockFor(page, "prallhof");
   await page.goto("/examples/restwert/");
   const board = page.getByRole("dialog", { name: "Carambolide" });
@@ -28,22 +28,22 @@ test("Zwei Runden sammeln drei Sterne, auch im neuen Tab", async ({ page, contex
   const start = await pose(page);
   await flick(1, -0.46, 308);
   await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).click();
-  await expect(info.locator('[data-earned="true"]')).toHaveCount(2);
-  await expect(info).toContainText("Bestmarke 1");
+  await expect(info.locator('[data-earned="true"]')).toHaveCount(1);
+  await expect(info).toContainText(/Bestwert [\d.]+/);
   await prall.click();
   await play.click();
   await flick(101, 39);
   const mid = await pose(page);
   await flick(266 - mid.x, start.y - 5 - mid.y);
   await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).click();
-  await expect(info.locator('[data-earned="true"]')).toHaveCount(3);
+  await expect(info.locator('[data-earned="true"]')).toHaveCount(2);
   await page.close();
   const fresh = await context.newPage();
   await fresh.goto("/examples/restwert/");
-  await fresh.getByRole("button", { name: "Prallhof, 3 von 3 Sternen" }).click();
+  await fresh.getByRole("button", { name: "Prallhof, 2 von 3 Sternen" }).click();
   const saved = fresh.locator("#bahninfo");
-  await expect(saved.locator('[data-earned="true"]')).toHaveCount(3);
-  await expect(saved).toContainText("Bestmarke 1");
+  await expect(saved.locator('[data-earned="true"]')).toHaveCount(2);
+  await expect(saved).toContainText(/Bestwert [\d.]+/);
   await fresh.getByRole("button", { name: "Übungshof, 1 von 3 Sternen" }).click();
   await expect(saved.locator('[data-earned="true"]')).toHaveCount(1);
 });

@@ -11,8 +11,6 @@ const words: Record<string, string> = {
   ...kartentexte,
   ...spielmeldungen,
   "Bahn in Planung": "Coming soon",
-  "Keine Bestmarke": "No personal best yet",
-  "Mit einem Schnipper parken": "Park in one flick",
 };
 let language: Language = "en";
 try {
@@ -30,6 +28,8 @@ export function fmt(german: string, english: string, values: Record<string, stri
     Object.hasOwn(values, k) ? String(values[k]) : token,
   );
 }
+
+export const formatNumber = (n: number) => n.toLocaleString(language);
 
 export function setText(el: Element, source: Source) {
   if (!bindings.has(el)) el.setAttribute("data-localized", "");

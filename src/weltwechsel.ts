@@ -51,7 +51,7 @@ export class Weltwechsel {
     this.dialog.querySelector<HTMLSourceElement>("source")!.srcset = border.hoch;
     this.dialog.querySelector("img")!.src = border.quer;
     const earned = world.bahnen.reduce(
-      (sum, b) => sum + earnedStars(scores.score(b.id as CourseId), courses[b.id as CourseId].par),
+      (sum, b) => sum + earnedStars(scores.score(b.id as CourseId), b.id as CourseId),
       0,
     );
     setText(this.dialog.querySelector("h2")!, () =>

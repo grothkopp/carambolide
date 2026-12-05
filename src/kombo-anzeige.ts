@@ -1,9 +1,8 @@
 import { Kombo, type Trick } from "./kombo";
-import { fmt } from "./sprache";
+import { fmt, formatNumber as number } from "./sprache";
 
 const root = document.querySelector<HTMLElement>("#kombo")!;
 const language = () => (document.documentElement.lang === "de" ? "de" : "en");
-const number = (n: number) => n.toLocaleString(language());
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 // The combo as a large overlay at the top centre, and the course's points beneath the instruments.
