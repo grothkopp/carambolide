@@ -11,7 +11,7 @@ async function open(page: Page, id: string) {
   await page.waitForTimeout(1500);
 }
 
-// From the tee of Tipper Works this flick banks off the rail and wrecks two things on the way.
+// From the tee of Dust Bowl this flick wrecks the barricade and banks through the first switchback.
 for (const viewport of [
   { width: 320, height: 568 },
   { width: 1280, height: 800 },
@@ -19,13 +19,13 @@ for (const viewport of [
   test(`Ein Schnipper durch Bande und Schrott wird zur Kombo (${viewport.width} px)`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const errors = collectErrors(page);
-    await open(page, "kippwerk");
+    await open(page, "staubtrichter");
     const combo = page.locator("#kombo"),
       total = page.locator("#bahnpunkte");
     await expect(total).toHaveText("0");
     await (
       await touchShot(page)
-    )(382, 510);
+    )(421, 578);
     await expect(combo.locator(".tricks")).toContainText(/Bank|Carom/);
     await expect(combo.locator(".tricks")).toContainText("Crunch");
     const landed = await page.evaluate<number>(`${yard}.fx.combo.total`);

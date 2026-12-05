@@ -64,3 +64,18 @@ test("Short putts retain their range and a fully charged drive clears 540 units 
   expect(range(0.75)).toBeCloseTo(202.5);
   expect(range(1)).toBeCloseTo(547.6);
 });
+
+// Quest 33's two build forms differ from the tee: switchbacks to the yard, and a sprint into it.
+test("Staubtrichter fährt Zickzack, Kippwerk ist ein Sprint", () => {
+  const kehren = (id: string) => {
+    const p = anlauf(id, 240).punkte;
+    return p.slice(1, -1).filter((q, i) => {
+      const [a, c] = [p[i], p[i + 2]];
+      return (q.x - a.x) * (c.x - q.x) + (q.y - a.y) * (c.y - q.y) < 0;
+    }).length;
+  };
+  expect(kehren("staubtrichter")).toBeGreaterThanOrEqual(4);
+  expect(anlauf("kippwerk", 240).punkte).toHaveLength(2);
+  expect(courses.kippwerk.par).toBeLessThan(courses.staubtrichter.par);
+  expect(courses.kippwerk.sterne).not.toEqual(courses.staubtrichter.sterne);
+});

@@ -109,7 +109,10 @@ for (const [id, finish] of Object.entries(finishes)) {
     await page.screenshot({ path: info.outputPath("abschlag.png") });
     const banks = await countBanks(page);
     const approach = await spieleAnfahrt(page, true);
-    expect(await banks()).toBeGreaterThanOrEqual(id === "kippwerk" ? 5 : 2);
+    // The sprint has no corner, the switchbacks bank twice in each of their two long flicks.
+    expect(await banks()).toBeGreaterThanOrEqual(
+      ({ kippwerk: 0, staubtrichter: 4 } as Record<string, number>)[id] ?? 2,
+    );
     const flick = await touchShot(page);
     const baseline = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height*0.6");
     for (const [x, y] of finish) {

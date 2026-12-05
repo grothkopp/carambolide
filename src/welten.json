@@ -30,14 +30,14 @@
         "id": "staubtrichter",
         "x": 53,
         "y": 72,
-        "linie": "In weitem Bogen um den Trichter fahren. Die letzte Kurve öffnet sich zum Hof mit der Staubmulde."
+        "linie": "Vier Kehren im Zickzack. Wer jede Gerade mittig nimmt, prallt von Bande zu Bande in die nächste."
       },
       {
         "name": "Kippwerk",
         "id": "kippwerk",
         "x": 72,
         "y": 12,
-        "linie": "Fünf Ecken bis zum Schüttwagen. Den Keil am X lösen, damit Kies die Senke zum Parkplatz füllt."
+        "linie": "Ein Sprint durch die Schrottsperre in den Steinbruch. Den Keil am X lösen, damit Kies die Senke zum Parkplatz füllt."
       }
     ]
   },

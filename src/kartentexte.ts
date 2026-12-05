@@ -16,12 +16,12 @@ export const kartentexte: Record<string, string> = {
     "The finish is behind you at the tee. Double back around the hairpin, pass the bus and jump the ramp to reach the P.",
   "Das X am südlichen Umweg abräumen.": "Clear the X on the southern detour.",
   Staubtrichter: "Dust Bowl",
-  "In weitem Bogen um den Trichter fahren. Die letzte Kurve öffnet sich zum Hof mit der Staubmulde.":
-    "Take a wide line around the bowl. The last bend opens onto the dusty pit in the yard.",
+  "Vier Kehren im Zickzack. Wer jede Gerade mittig nimmt, prallt von Bande zu Bande in die nächste.":
+    "Four switchbacks. Take each straight down the middle and the car caroms from rail to rail into the next.",
   "Das X am südlichen Trichterrand abräumen.": "Clear the X on the south rim of the bowl.",
   Kippwerk: "Tipper Works",
-  "Fünf Ecken bis zum Schüttwagen. Den Keil am X lösen, damit Kies die Senke zum Parkplatz füllt.":
-    "Take five corners to the tipper. Knock the wedge out at the X to fill the hollow with gravel and reach the parking bay.",
+  "Ein Sprint durch die Schrottsperre in den Steinbruch. Den Keil am X lösen, damit Kies die Senke zum Parkplatz füllt.":
+    "Sprint through the scrap barricade into the quarry. Knock the wedge out at the X to fill the hollow with gravel and reach the parking bay.",
   "Den Keil mit dem gelben X am Schüttwagen lösen.":
     "Knock out the wedge marked with a yellow X on the tipper.",
 
