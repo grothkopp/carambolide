@@ -23,6 +23,7 @@ export class Missgeschick {
   // Returns the speed that keeps the shot open while the car goes under: no new pull, no pickup.
   strike(reason: string, water: boolean, traffic: boolean) {
     const { car, fx, audio, view, beat, note } = this.yard;
+    fx.combo.bail();
     fx.hazard(car.x, car.y, water, traffic);
     audio.fx(water ? "splash" : traffic ? "horn" : "pit");
     view.kick(0, 1, 0.5);

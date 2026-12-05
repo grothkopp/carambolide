@@ -13,9 +13,8 @@ async function open(page: Page, id: string) {
 }
 // Counts every frame in which the world holds or the car goes under.
 const watch = `{
-  window.seen = { held: 0, falling: 0, deepest: 0, words: [] };
-  const s = ${yard}, pop = s.fx.pop.bind(s.fx);
-  s.fx.pop = (x, y, word, ...rest) => { window.seen.words.push(word); pop(x, y, word, ...rest); };
+  window.seen = { held: 0, falling: 0, deepest: 0 };
+  const s = ${yard};
   s.events.on("postupdate", () => {
     window.seen.held += s.beat.held > 0;
     window.seen.falling += s.beat.falling;
@@ -23,7 +22,7 @@ const watch = `{
   });
   void 0;
 }`;
-type Seen = { held: number; falling: number; deepest: number; words: string[] };
+type Seen = { held: number; falling: number; deepest: number };
 const seen = (page: Page) => page.evaluate<Seen>("window.seen");
 
 test("Ein Rammstoß gegen den Bus hält die Welt an und zeigt Wirkung", async ({ page }) => {
@@ -34,7 +33,7 @@ test("Ein Rammstoß gegen den Bus hält die Welt an und zeigt Wirkung", async ({
   await flick(300, baseline - 8);
   const now = await seen(page);
   expect((await pose(page)).x).toBeLessThan(130);
-  expect(now.words).toContain("RUMMS!");
+  await expect(page.locator("#kombo .tricks")).toContainText("Rumms");
   expect(now.held).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

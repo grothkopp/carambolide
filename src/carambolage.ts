@@ -77,10 +77,3 @@ export function caromCall() {
 }
 
 export const caromRoundBest = () => state.round;
-
-export function caromWord(chain: number, double: string) {
-  if (chain < 2) return "";
-  if (chain === 2) return double;
-  if (chain === 3) return "CARAMBOLAGE!";
-  return chain < 6 ? `${chain}× CARAMBOLAGE!` : `${chain}× CARAMBOLIDE!`;
-}

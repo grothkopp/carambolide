@@ -1,13 +1,12 @@
 import type Phaser from "phaser";
 import type { Anlauf } from "./anfahrten";
 import { drawCarHeadlights } from "./stadthof-bild";
-import { caromCall, caromCourse, caromLaunch, caromWord } from "./carambolage";
+import { caromCall, caromCourse, caromLaunch } from "./carambolage";
 import { abrissLaunch } from "./abriss";
 import { showKaputt } from "./abriss-anzeige";
 import { CUE_FULL, drawCue, drawGrabRing, RING_FULL } from "./zughinweis";
 import { Schwebstaub } from "./schwebstaub";
-import { fmt } from "./sprache";
-import { DETAIL } from "./bildraum";
+import { KomboAnzeige } from "./kombo-anzeige";
 
 type Biom = Anlauf["biom"];
 type Pose = { x: number; y: number; rotation: number; altitude?: number; sink?: number };
@@ -21,7 +20,6 @@ type Spark = {
   size: number;
   color: number;
 };
-type Burst = { text: Phaser.GameObjects.Text; age: number; life: number; y0: number; size: number };
 
 const INK = 0x292331;
 const PALETTE: Record<Biom, [dust: number, mote: number]> = {
@@ -34,8 +32,9 @@ const PALETTE: Record<Biom, [dust: number, mote: number]> = {
 export class Karambol {
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly sparks: Spark[] = [];
-  private readonly bursts: Burst[] = [];
   private readonly staub = new Schwebstaub();
+  // The words for each hit, gathered into one combo per flick.
+  readonly combo = new KomboAnzeige();
   private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private biom: Biom = "wueste";
   private cueActive = true;
@@ -46,34 +45,14 @@ export class Karambol {
     this.g = scene.add.graphics().setDepth(3.6).setName("karambol-fx");
     for (let i = 0; i < 28; i++)
       this.sparks.push({ x: 0, y: 0, vx: 0, vy: 0, age: 1, life: 1, size: 2, color: 0xffcf61 });
-    for (let i = 0; i < 3; i++) {
-      const text = scene.add
-        .text(0, 0, "", {
-          fontFamily: "system-ui, sans-serif",
-          fontStyle: "italic 900",
-          fontSize: "11px",
-          color: "#ffdf78",
-          stroke: "#292331",
-          strokeThickness: 3,
-          // The camera and the pop enlarge the 11 px lettering up to this much.
-          resolution: 2 * DETAIL,
-        })
-        .setOrigin(0.5)
-        .setDepth(3.9)
-        .setVisible(false);
-      this.bursts.push({ text, age: 1, life: 1, y0: 0, size: 1 });
-    }
     scene.events.on("bahnstart", caromCourse);
   }
 
   reset(biom: Biom, car: Pose) {
     this.biom = biom;
     this.cueActive = !this.cueUsed;
+    this.combo.course();
     for (const s of this.sparks) s.age = s.life;
-    for (const b of this.bursts) {
-      b.age = b.life;
-      b.text.setVisible(false);
-    }
     this.staub.seed(biom, car);
   }
 
@@ -97,30 +76,6 @@ export class Karambol {
     }
   }
 
-  private pop(x: number, y: number, word: string, color = "#ffdf78", size = 1) {
-    if (this.reduced.matches) return;
-    let slot = this.bursts[0];
-    for (const b of this.bursts) {
-      if (b.age >= b.life) {
-        slot = b;
-        break;
-      }
-      if (b.age > slot.age) slot = b;
-    }
-    slot.age = 0;
-    slot.size = size;
-    slot.life = 430 * size;
-    slot.y0 = y - 10;
-    slot.text
-      .setText(word)
-      .setColor(color)
-      .setPosition(x, slot.y0)
-      .setAngle(((Math.round(x) % 3) - 1) * 7)
-      .setScale(0.55)
-      .setAlpha(1)
-      .setVisible(true);
-  }
-
   private spray(x: number, y: number, nx: number, ny: number, strength: number) {
     const count = strength > 0.65 ? 9 : 5;
     for (let i = 0; i < count; i++) {
@@ -134,29 +89,16 @@ export class Karambol {
     }
   }
 
-  ram(at: { x: number; y: number }, hit: { nx: number; ny: number }, strength: number, word: boolean) {
-    const { x, y } = at,
-      { nx, ny } = hit;
-    this.spray(x, y, nx, ny, strength);
-    this.ring([x, y], 6, 30 + 40 * strength, 320, PALETTE[this.biom][0]);
-    if (word && strength > 0.3)
-      this.pop(x + nx * 8, y + ny * 8 - 12, fmt("RUMMS!", "WHAM!"), "#ff9f6e", 1 + 0.4 * strength);
+  ram(at: { x: number; y: number }, hit: { nx: number; ny: number }, strength: number) {
+    this.spray(at.x, at.y, hit.nx, hit.ny, strength);
+    this.ring([at.x, at.y], 6, 30 + 40 * strength, 320, PALETTE[this.biom][0]);
   }
 
   bankHit(x: number, y: number, nx: number, ny: number, strength: number) {
     this.spray(x, y, nx, ny, strength);
-    const chain = caromCall(),
-      word = caromWord(chain, fmt("DOPPELBANDE!", "DOUBLE BANK!"));
-    if (word) {
+    const chain = caromCall();
+    if (chain > 1)
       this.ring([x, y], Math.min(12, 4 + chain * 2), 34 + chain * 9, 330, chain > 2 ? 0xff7a59 : 0xffcf61);
-      this.pop(
-        x + nx * 12,
-        y + ny * 12,
-        word,
-        chain > 2 ? "#ff9f6e" : "#ffdf78",
-        Math.min(1.7, 1 + chain * 0.14),
-      );
-    } else if (strength > 0.48) this.pop(x + nx * 8, y + ny * 8, strength > 0.78 ? "BÄM!" : "KLANG!");
   }
 
   launch(car: Pose, power: number) {
@@ -189,26 +131,17 @@ export class Karambol {
     }
   }
 
-  smash(x: number, y: number, label = "CRUNCH!", size = 1) {
+  smash(x: number, y: number, size = 1) {
     this.ring([x, y], size > 1 ? 14 : 7, 44 * size, 260, PALETTE[this.biom][0]);
-    this.pop(x, y, label, size > 1 || label.includes("★") ? "#ffcf61" : "#fff1cf", size);
   }
 
   hazard(x: number, y: number, water: boolean, traffic: boolean) {
     const color = water ? 0x9ce3f0 : traffic ? 0xff8c42 : PALETTE[this.biom][0];
     this.ring([x, y], 10, 40, 310, color);
-    // Above the car, which goes under below the word.
-    this.pop(
-      x,
-      traffic ? y : y - 14,
-      water ? "SPLASH!" : traffic ? "HONK!" : "KRACH!",
-      water ? "#b9f4ff" : "#ff9b70",
-    );
   }
 
   chain(x: number, y: number) {
     this.ring([x, y], 10, 56, 360, 0xffcf61);
-    this.pop(x, y, "KRAWUMM!", "#ffcf61");
   }
 
   tick(delta: number, car: Pose, aiming: boolean, strokes: number, grabRing = false) {
@@ -219,7 +152,6 @@ export class Karambol {
     if (this.biom === "stadt" && !car.sink) drawCarHeadlights(g, car);
     if (!this.reduced.matches) this.staub.draw(g, dt, car, PALETTE[this.biom][1]);
     this.drawSparks(g, delta, dt);
-    this.updateBursts(delta);
     if (aiming) return;
     // Under reduced motion the hint stands still instead of vanishing: it is the course's only word on the pull.
     const still = this.reduced.matches;
@@ -239,20 +171,6 @@ export class Karambol {
       const r = s.size * (1 - 0.6 * t);
       g.fillStyle(INK, (1 - t) * 0.7).fillCircle(s.x, s.y, r + 0.7);
       g.fillStyle(s.color, 1 - t).fillCircle(s.x, s.y, r);
-    }
-  }
-
-  private updateBursts(delta: number) {
-    for (const b of this.bursts) {
-      if (b.age >= b.life) continue;
-      b.age += delta;
-      const t = Math.min(1, b.age / b.life);
-      const pop = t < 0.22 ? 0.55 + (t / 0.22) * 0.65 : 1.2 - ((t - 0.22) / 0.78) * 0.25;
-      b.text
-        .setScale(pop * b.size)
-        .setY(b.y0 - t * 14)
-        .setAlpha(t > 0.65 ? (1 - t) / 0.35 : 1);
-      if (t >= 1) b.text.setVisible(false);
     }
   }
 }

@@ -652,3 +652,73 @@ summary span {
     animation: none;
   }
 }
+
+/* The combo of the running flick, skate-game style, and the course's points beneath the instruments. */
+#kombo {
+  position: absolute;
+  top: calc(var(--oben) + 62px);
+  left: 50%;
+  width: min(92vw, 560px);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--papier);
+  font-family: Bangers, Impact, "Arial Narrow", sans-serif;
+  letter-spacing: 0.03em;
+  text-align: center;
+  pointer-events: none;
+  translate: -50% 0;
+}
+#kombo p {
+  margin: 0;
+}
+.bahnpunkte {
+  padding: 2px 11px;
+  border: 2px solid var(--tinte);
+  border-radius: 999px;
+  background: var(--petrol);
+  box-shadow: 0 2px 0 var(--tinte);
+  font-size: 16px;
+}
+#bahnpunkte {
+  color: var(--gold);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+#kombo .tricks,
+#kombo .wert {
+  text-shadow:
+    2px 2px 0 var(--tinte),
+    -1px -1px 0 var(--tinte),
+    1px -1px 0 var(--tinte),
+    -1px 1px 0 var(--tinte);
+}
+#kombo .tricks {
+  font-size: clamp(16px, min(5.5vw, 5vh), 30px);
+  line-height: 1.05;
+}
+#kombo .wert {
+  color: var(--gold);
+  font-size: clamp(26px, min(10vw, 9vh), 56px);
+  line-height: 1;
+}
+#kombo[data-stand=""] :is(.tricks, .wert) {
+  display: none;
+}
+#kombo[data-stand="gestuerzt"] .wert {
+  color: #ff7a59;
+}
+#kombo:is([data-stand="gelandet"], [data-stand="gestuerzt"]) :is(.tricks, .wert) {
+  animation: komboweg 0.5s ease-in 1.8s forwards;
+}
+@keyframes komboweg {
+  to {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #kombo:is([data-stand]) :is(.tricks, .wert) {
+    animation: none;
+  }
+}

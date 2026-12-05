@@ -222,10 +222,11 @@ class Yard extends Phaser.Scene {
   }
 
   private settle() {
+    this.fx.combo.land();
     if (!this.zone.contains(this.car)) return;
     this.finished = true;
     this.audio.fx(this.selection.isFinal ? "finale" : "pickup");
-    this.fx.smash(this.car.x, this.car.y, "★");
+    this.fx.smash(this.car.x, this.car.y);
     this.selection.pickup(this.zone, this.car, Math.max(1, this.strokes), this.target.cleared, this.note);
   }
 
@@ -254,9 +255,8 @@ class Yard extends Phaser.Scene {
       fromY = this.car.y,
       wasAir = this.car.altitude > 0;
     const ditch = this.jump.advance(this.car, next, this.tracks);
-    if (!wasAir && this.car.altitude > 4) this.audio.fx("jump");
     this.wear.cross(fromX, fromY, this.speed);
-    handleStep(this, next, this.speed);
+    handleStep(this, next, this.speed, wasAir);
     this.speed = next.speed;
     const water = wasserkontakt(this.car, this.ground, this.ferry, this.wood);
     const city = this.city.hazard(this.car, this.car.altitude);

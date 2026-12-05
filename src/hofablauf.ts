@@ -68,6 +68,7 @@ function wrecked(p: YardParts) {
   if (hit.stufe === 2 && !p.note.textContent && kaputtHint(false))
     setText(p.note, "6 Dinge in einem Schnipper zerlegt · der geht aufs Haus");
   if (hit.kaputt) {
+    p.fx.combo.trick("kaputt");
     kaputtHint(true);
     p.refund();
     p.audio.fx("kaputt");
@@ -80,12 +81,14 @@ function wrecked(p: YardParts) {
 
 export function bam(p: YardParts, weich = false) {
   const hit = wrecked(p);
+  p.fx.combo.trick("schrott");
   p.audio.hit(weich ? "kies" : "blech", weich ? 0.5 : 0.78);
-  p.fx.smash(p.car.x, p.car.y, hit.wort, hit.kaputt ? 1.7 : 1);
+  p.fx.smash(p.car.x, p.car.y, hit.kaputt ? 1.7 : 1);
 }
 
 export function triggerTarget(p: YardParts) {
   wrecked(p);
+  p.fx.combo.trick("x");
   p.audio.hit("blech", 0.78);
   p.audio.fx("target");
   setText(p.job, "X geräumt.");
@@ -95,11 +98,12 @@ export function triggerTarget(p: YardParts) {
     (p.pit.release() ? "Keil gelöst · Kies rutscht" : "") ||
     (p.city.release() ? "Bühnenriegel gelöst · Rampe senkt sich" : "");
   if (hint) {
+    p.fx.combo.trick("mechanik");
     setText(p.note, hint);
     p.audio.fx("chain");
     p.fx.chain(p.target.heap.x, p.target.heap.y);
     p.view.kick(0, 1, 0.8);
-  } else p.fx.smash(p.target.heap.x, p.target.heap.y, "X ★!");
+  } else p.fx.smash(p.target.heap.x, p.target.heap.y);
 }
 
 export function tickMechanisms(p: YardParts, delta: number) {
@@ -126,28 +130,38 @@ function ram(p: YardParts, next: ReturnType<typeof travel>, speed: number, word:
   const strength = (Math.abs(next.dx * nx + next.dy * ny) * speed) / MAX_SPEED;
   p.audio.hit("blech", 0.38 + 0.4 * strength);
   if (strength < 0.1) return;
-  p.fx.ram({ x: p.car.x - nx * 11, y: p.car.y - ny * 11 }, hit, strength, word);
+  p.fx.ram({ x: p.car.x - nx * 11, y: p.car.y - ny * 11 }, hit, strength);
+  if (word && strength > 0.3) p.fx.combo.trick("ramm");
   p.view.kick(-nx, -ny, 0.4 + strength);
   if (strength > 0.35) p.beat.hold(35 + 40 * strength);
 }
 
-export function handleStep(p: YardParts, next: ReturnType<typeof travel>, speed: number) {
-  if (next.event === "bank") {
-    p.wear.impact(next.normalSpeed);
-    p.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
-    const strength = next.normalSpeed / MAX_SPEED;
-    if (next.contact) {
-      if (next.speed > 0) p.audio.fx("carom", caromHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny));
-      p.fx.bankHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny, strength);
-      p.view.kick(-next.contact.nx, -next.contact.ny, strength);
-      if (strength > 0.5) p.beat.hold(15 + 45 * strength);
-    }
-    for (const heap of p.heaps) heap.beginPass();
-    p.tracks.rebound(p.car, next.heading);
+function bank(p: YardParts, next: ReturnType<typeof travel>) {
+  p.wear.impact(next.normalSpeed);
+  p.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
+  const strength = next.normalSpeed / MAX_SPEED;
+  if (next.contact) {
+    const chain = next.speed > 0 ? caromHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny) : 0;
+    if (next.speed > 0) p.audio.fx("carom", chain);
+    if (chain) p.fx.combo.trick("bande");
+    p.fx.bankHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny, strength);
+    p.view.kick(-next.contact.nx, -next.contact.ny, strength);
+    if (strength > 0.5) p.beat.hold(15 + 45 * strength);
   }
+  for (const heap of p.heaps) heap.beginPass();
+  p.tracks.rebound(p.car, next.heading);
+}
+
+export function handleStep(p: YardParts, next: ReturnType<typeof travel>, speed: number, wasAir: boolean) {
+  if (!wasAir && p.car.altitude > 4) {
+    p.audio.fx("jump");
+    p.fx.combo.trick("sprung");
+  }
+  if (next.event === "bank") bank(p, next);
   if (next.event === "raised") setText(p.note, "Rampe oben · erst die Busflanke anstoßen");
   const bus = p.jump.latch.hit(next.contact);
   if (bus) {
+    p.fx.combo.trick("mechanik");
     setText(p.note, "Bus rutscht · Rampe fällt");
     p.audio.fx("chain");
     p.fx.chain(p.car.x, p.car.y);

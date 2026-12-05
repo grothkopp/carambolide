@@ -9,7 +9,6 @@ import {
   caromLaunch,
   caromRound,
   caromRoundBest,
-  caromWord,
 } from "./carambolage";
 
 test("a flick counts its banks and a new flick starts over", () => {
@@ -56,13 +55,4 @@ test("a corner and a new stretch of the same rail still count", () => {
   expect(caromHit(0, 0, 0, 1)).toBe(1);
   expect(caromHit(6, 4, -1, 0)).toBe(2);
   expect(caromHit(60, 0, 0, 1)).toBe(3);
-});
-
-test("the callout grows with the chain", () => {
-  expect(caromWord(1, "DOPPELBANDE!")).toBe("");
-  expect(caromWord(2, "DOPPELBANDE!")).toBe("DOPPELBANDE!");
-  expect(caromWord(2, "DOUBLE BANK!")).toBe("DOUBLE BANK!");
-  expect(caromWord(3, "DOUBLE BANK!")).toBe("CARAMBOLAGE!");
-  expect(caromWord(4, "")).toBe("4× CARAMBOLAGE!");
-  expect(caromWord(6, "")).toBe("6× CARAMBOLIDE!");
 });

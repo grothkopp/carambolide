@@ -1,4 +1,5 @@
-const WORT = "KAPUTT";
+// Six wrecks in one flick spell KAPUTT, one letter each.
+const LETTERS = 6;
 let zahl = 0;
 
 export function abrissLaunch() {
@@ -6,7 +7,6 @@ export function abrissLaunch() {
 }
 
 export function abrissHit() {
-  const stufe = (zahl++ % WORT.length) + 1;
-  const kaputt = stufe === WORT.length;
-  return { stufe, kaputt, wort: kaputt ? WORT + "!" : WORT.slice(0, stufe) };
+  const stufe = (zahl++ % LETTERS) + 1;
+  return { stufe, kaputt: stufe === LETTERS };
 }
