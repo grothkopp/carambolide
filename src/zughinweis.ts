@@ -3,6 +3,10 @@ import type Phaser from "phaser";
 type Pose = { x: number; y: number; rotation: number };
 const INK = 0x292331;
 
+// Clock values that hold each hint at its fullest: the ring at its widest, the cue at full pull.
+export const RING_FULL = Math.PI / 2 / 0.004;
+export const CUE_FULL = 0.8 * 1700;
+
 export function drawGrabRing(g: Phaser.GameObjects.Graphics, car: Pose, clock: number) {
   const pulse = 0.5 + 0.5 * Math.sin(clock * 0.004),
     radius = 15.5 + pulse * 2.5;

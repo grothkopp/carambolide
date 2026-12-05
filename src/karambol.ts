@@ -4,7 +4,7 @@ import { drawCarHeadlights } from "./stadthof-bild";
 import { caromCall, caromCourse, caromLaunch, caromWord } from "./carambolage";
 import { abrissLaunch } from "./abriss";
 import { showKaputt } from "./abriss-anzeige";
-import { drawCue, drawGrabRing } from "./zughinweis";
+import { CUE_FULL, drawCue, drawGrabRing, RING_FULL } from "./zughinweis";
 import { Schwebstaub } from "./schwebstaub";
 import { fmt } from "./sprache";
 import { DETAIL } from "./bildraum";
@@ -220,9 +220,11 @@ export class Karambol {
     if (!this.reduced.matches) this.staub.draw(g, dt, car, PALETTE[this.biom][1]);
     this.drawSparks(g, delta, dt);
     this.updateBursts(delta);
-    if (this.reduced.matches || aiming) return;
-    if (grabRing) drawGrabRing(g, car, this.clock);
-    if (this.cueActive && strokes === 0) drawCue(g, car, this.clock);
+    if (aiming) return;
+    // Under reduced motion the hint stands still instead of vanishing: it is the course's only word on the pull.
+    const still = this.reduced.matches;
+    if (grabRing) drawGrabRing(g, car, still ? RING_FULL : this.clock);
+    if (this.cueActive && strokes === 0) drawCue(g, car, still ? CUE_FULL : this.clock);
   }
 
   private drawSparks(g: Phaser.GameObjects.Graphics, delta: number, dt: number) {

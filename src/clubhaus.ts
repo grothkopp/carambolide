@@ -97,6 +97,7 @@ export class ClubBoard {
         ? tr("Mit einem Schnipper parken")
         : fmt("Mit höchstens {par} Schnippern parken", "Park in {par} flicks or fewer", { par: course.par });
     this.panel.querySelector(".auftragstext")!.textContent = tr(course.job);
+    this.panel.querySelector<HTMLElement>(".zughilfe")!.hidden = id !== "hof";
     this.panel.querySelector(".rekord")!.textContent =
       !unlocked && req
         ? // Short enough for one line beside the preview at 320 px: a second line pushed the panel over stop 1.

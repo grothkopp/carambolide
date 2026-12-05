@@ -5,7 +5,10 @@ import { carPointer, collectErrors, pose, pullForRange } from "./spieltest";
 const yard = "window.game.scene.getScenes(true)[0]";
 async function bumperPicture(page: Page, info: TestInfo, name: string) {
   // Put each body in the same clear spot, looking east, with the bank and wheel tracks outside the crop.
-  await page.evaluate(`${yard}.car.setPosition(82,104).setRotation(0); void 0`);
+  // The tee hint stays out of the picture: it stands still under reduced motion and differs after a restart.
+  await page.evaluate(
+    `${yard}.car.setPosition(82,104).setRotation(0); ${yard}.children.getByName("karambol-fx").setVisible(false); void 0`,
+  );
   await page.evaluate(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
   const data = (await page.evaluate(`(() => {
     const s = ${yard}, c=s.cameras.main, view = document.createElement('canvas');
@@ -14,6 +17,7 @@ async function bumperPicture(page: Page, info: TestInfo, name: string) {
       Math.round((s.car.y-19-c.scrollY)*c.zoom),view.width,view.height,0,0,view.width,view.height);
     return view.toDataURL();
   })()`)) as string;
+  await page.evaluate(`${yard}.children.getByName("karambol-fx").setVisible(true); void 0`);
   await writeFile(info.outputPath(name + ".png"), Buffer.from(data.split(",")[1], "base64"));
   return data;
 }
