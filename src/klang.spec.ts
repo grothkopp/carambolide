@@ -3,6 +3,13 @@ import { expect, test } from "./deutscher-spieltest";
 import { carPointer, collectErrors, pose, pullForRange } from "./spieltest";
 
 test.use({ viewport: { width: 568, height: 320 }, hasTouch: true });
+// Each kind of hit has several recordings (TREFFER in hofklang.ts); the tests count the kind.
+const TREFFER: Record<string, string[]> = {
+  kies: ["kies"],
+  bande: ["bande", "klonk", "rumms"],
+  blech: ["blech", "schrott1", "schrott2", "schrott3"],
+  crash: ["crash", "stoss", "glas"],
+};
 
 test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten übersteht Neuladen", async ({
   page,
@@ -12,20 +19,20 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
   await imZielhof(page);
   const ready = "window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')";
   await page.waitForFunction(ready);
-  const started = await page.evaluateHandle(() => {
+  const started = await page.evaluateHandle((kinds) => {
     const keys: string[] = [];
     const play = Object.getOwnPropertyDescriptor(AudioBufferSourceNode.prototype, "start")!.value as (
       this: AudioBufferSourceNode,
       ...args: (number | undefined)[]
     ) => void;
     AudioBufferSourceNode.prototype.start = function (...args) {
-      for (const key of ["kies", "bande", "blech"]) {
-        if (this.buffer && this.buffer === window.game.cache.audio.get(key)) keys.push(key);
-      }
+      for (const [kind, files] of Object.entries(kinds))
+        for (const key of files)
+          if (this.buffer && this.buffer === window.game.cache.audio.get(key)) keys.push(kind);
       play.apply(this, args);
     };
     return keys;
-  });
+  }, TREFFER);
   const box = (await page.locator("canvas").boundingBox())!;
   const scale = box.width / 320;
   const point = await carPointer(page, true);
@@ -63,10 +70,24 @@ test("Kies, Bande und Schrott spielen bei ihren Treffern; Stummschalten überste
   expect(errors).toEqual([]);
 });
 
-test("Motor dreht bei kräftigem Schnipper höher, wird beim Ausrollen leiser und stoppt", async ({ page }) => {
+// The engine runs all the time: it idles at rest, revs up with the flick by its strength, and stops only while the
+// sound is off (Stefan, 6 December 2026).
+test("Motor blubbert im Leerlauf, dreht beim Schnipper je nach Stärke auf und schweigt nur ohne Ton", async ({
+  page,
+}) => {
   await page.goto("/examples/restwert/?bahn=hof");
   await imZielhof(page);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
+  const revs = await page.evaluateHandle(() => {
+    const list: { volume: number; rate: number }[] = [];
+    const sound = window.game.sound as unknown as { play: (key: string, config?: object) => boolean };
+    const play = sound.play.bind(sound);
+    sound.play = (key, config) => {
+      if (key === "aufdrehen") list.push(config as { volume: number; rate: number });
+      return play(key, config);
+    };
+    return list;
+  });
   const box = (await page.locator("canvas").boundingBox())!;
   const scale = box.width / 320;
   const point = await carPointer(page, true);
@@ -78,32 +99,33 @@ test("Motor dreht bei kräftigem Schnipper höher, wird beim Ausrollen leiser un
   const motor = "window.game.sound.get('motor')";
   const read = (): Promise<{ rate: number; volume: number }> =>
     page.evaluate(`(() => {const e=${motor}; return {rate:e.source.playbackRate.value,volume:e.volume};})()`);
-  const stopped = `!${motor}.isPlaying && window.game.scene.getScenes(true)[0].speed === 0`;
+  const idle = `${motor}.isPlaying && window.game.sound.context.state === "running" &&
+    window.game.scene.getScenes(true)[0].speed === 0 && ${motor}.source.playbackRate.value === 1`;
   await launch(-24);
-  // Sample after the audio thread has applied the first gain change on mobile unlock.
-  await page.waitForFunction(`${motor}.isPlaying && window.game.sound.context.state === "running" &&
-    ${motor}.volume > 0 && ${motor}.volume < 0.25 && ${motor}.source.playbackRate.value > 1`);
-  const soft = await read();
-  await page.waitForFunction(stopped);
+  await page.waitForFunction(idle);
+  const leerlauf = await read();
+  expect(leerlauf.volume).toBeGreaterThan(0.05);
+  expect(leerlauf.volume).toBeLessThan(0.2);
   const looped = page.evaluate(`new Promise(resolve => ${motor}.once("looped", () => resolve(true)))`);
   await launch(65);
-  await page.waitForFunction(motor + ".source?.playbackRate.value > 1.8");
+  await page.waitForFunction(motor + ".source?.playbackRate.value > 1.5");
   const strong = await read();
   expect(await page.evaluate(motor + ".loop")).toBe(true);
-  expect(strong.rate).toBeGreaterThan(soft.rate + 0.45);
-  expect(strong.volume).toBeGreaterThan(soft.volume + 0.05);
-  await page.waitForFunction(`${motor}.isPlaying && ${motor}.source.playbackRate.value < 1.6`);
-  expect((await read()).volume).toBeLessThan(strong.volume);
-  await page.waitForFunction(stopped);
+  expect(strong.volume).toBeGreaterThan(leerlauf.volume + 0.2);
+  await page.waitForFunction(idle);
+  expect(await read()).toEqual(leerlauf);
   expect(await looped).toBe(true);
+  const [soft, hard] = await revs.jsonValue();
+  expect(hard.volume).toBeGreaterThan(soft.volume + 0.2);
+  expect(hard.rate).toBeGreaterThan(soft.rate);
   const menu = page.getByRole("button", { name: "Spielmenü" });
   await menu.tap();
   await page.locator("#restart").tap();
   await launch(75);
-  await page.waitForFunction(motor + ".isPlaying");
   await menu.tap();
   await page.getByRole("button", { name: "Spielton" }).tap();
   expect(await page.evaluate("window.game.scene.getScenes(true)[0].speed > 0")).toBe(true);
   expect(await page.evaluate(motor + ".isPlaying")).toBe(false);
-  await page.waitForFunction(stopped);
+  await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
+  expect(await page.evaluate(motor + ".isPlaying")).toBe(false);
 });

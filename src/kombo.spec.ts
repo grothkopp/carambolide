@@ -5,6 +5,16 @@ import { collectErrors, touchShot } from "./spieltest";
 const yard = "window.game.scene.getScenes(true)[0]";
 test.use({ hasTouch: true });
 
+// Records the synthesized accents the yard plays, with their step: the combo rings up with its number of tricks.
+const hinhoeren = (page: Page) =>
+  page.evaluate(`(() => {
+    const a = ${yard}.audio, fx = a.fx.bind(a);
+    window.klaenge = [];
+    a.fx = (kind, step) => { window.klaenge.push([kind, step]); fx(kind, step); };
+  })()`);
+const kasse = (page: Page) =>
+  page.evaluate<number[]>(`window.klaenge.filter(([kind]) => kind === "kombo").map(([, step]) => step)`);
+
 async function open(page: Page, id: string) {
   await page.goto("/examples/restwert/?bahn=" + id);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
@@ -25,6 +35,7 @@ for (const { weit, ...viewport } of [
     const combo = page.locator("#kombo"),
       total = page.locator("#bahnpunkte");
     await expect(total).toHaveText("0");
+    await hinhoeren(page);
     // Strong enough for the banked turn, short of the loop on the next diagonal.
     const ziel = await page.evaluate<{ x: number; y: number }>(`(() => {
       const [a, b] = ${yard}.bahn.punkte, l = Math.hypot(b.x - a.x, b.y - a.y);
@@ -39,6 +50,9 @@ for (const { weit, ...viewport } of [
     expect(landed).toBeGreaterThanOrEqual(300);
     await expect(combo.locator(".wert")).toHaveText("+" + landed.toLocaleString("en"));
     await expect(total).toHaveText(landed.toLocaleString("en"));
+    const tricks = await kasse(page);
+    expect(tricks).toHaveLength(1);
+    expect(tricks[0]).toBeGreaterThanOrEqual(2);
     // Readable and clear of the instruments.
     const value = await combo.locator(".wert").boundingBox();
     const header = await page.locator(".instrumente").boundingBox();
@@ -60,10 +74,13 @@ test.describe("bei einer Panne", () => {
     await imZielhof(page);
     const baseline = await page.evaluate<number>(`${yard}.ground.height * 0.6`);
     await page.evaluate(`${yard}.fx.combo.trick("sprung"); void 0`);
+    await hinhoeren(page);
     await (
       await touchShot(page)
     )(262, baseline);
     await expect(page.locator("#kombo .wert")).toHaveText("Bail!");
     await expect(page.locator("#bahnpunkte")).toHaveText("0");
+    await page.waitForFunction(`${yard}.speed === 0`);
+    expect(await kasse(page)).toEqual([]);
   });
 });

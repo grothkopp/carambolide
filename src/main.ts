@@ -158,8 +158,7 @@ class Yard extends Phaser.Scene {
     this.speed = launchSpeed(power);
     if (this.speed > 0) {
       this.view.launch();
-      this.audio.drive(this.speed / MAX_SPEED);
-      this.audio.hit("kies", 0.24 + (0.43 * this.speed) / MAX_SPEED);
+      this.audio.abfahrt(power, this.speed / MAX_SPEED);
       this.mishap.mark(this.drag.heading);
       this.counter.textContent = String(++this.strokes);
       setText(this.note, "");
@@ -203,7 +202,7 @@ class Yard extends Phaser.Scene {
   private drive(delta: number) {
     if (this.beat.falling) {
       if (this.beat.sink(delta, this.car)) this.speed = this.mishap.back();
-      this.audio.drive(0);
+      this.audio.still();
       return;
     }
     if (this.speed <= 0) return this.rest();
@@ -215,6 +214,8 @@ class Yard extends Phaser.Scene {
 
   // Traffic honks a car that stopped in its way back to the last lie outside the lane.
   private rest() {
+    // At rest the engine idles, and a pull revs it a little.
+    this.audio.drive(this.pointer === null ? 0 : 0.3 * this.view.power);
     const reason = this.finished ? "" : this.city.restHazard(this.car);
     if (!reason) return;
     this.abort();

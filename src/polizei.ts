@@ -136,7 +136,7 @@ export class Polizei {
       p.speed = 0;
       p.wear.dent(0.45);
       p.view.kick(-this.k!.q.x, -this.k!.q.y, 0.8);
-      p.audio.hit("blech", 0.9);
+      p.audio.hit("crash", 0.9);
     }
     if (this.gerammt) this.schieben(p, laengs, Math.min(quer, mitte - LAENGE - WAGEN));
     if (this.zeit < ende) return;

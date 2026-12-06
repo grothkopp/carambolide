@@ -36,7 +36,7 @@ export class Missgeschick {
   cancel() {
     this.yard.beat.clear();
     this.yard.car.setSink(0);
-    this.yard.audio.drive(0);
+    this.yard.audio.still();
     return 0;
   }
 

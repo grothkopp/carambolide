@@ -143,7 +143,7 @@ function ram(p: YardParts, next: ReturnType<typeof travel>, speed: number, word:
   const hit = next.contact ?? { nx: -next.dx, ny: -next.dy },
     { nx, ny } = hit;
   const strength = (Math.abs(next.dx * nx + next.dy * ny) * speed) / MAX_SPEED;
-  p.audio.hit("blech", 0.38 + 0.4 * strength);
+  p.audio.hit(strength > 0.55 ? "crash" : "blech", 0.38 + 0.4 * strength);
   if (strength < 0.1) return;
   p.fx.ram({ x: p.car.x - nx * 11, y: p.car.y - ny * 11 }, hit, strength);
   if (word && strength > 0.3) p.fx.combo.trick("ramm");
@@ -153,8 +153,8 @@ function ram(p: YardParts, next: ReturnType<typeof travel>, speed: number, word:
 
 function bank(p: YardParts, next: ReturnType<typeof travel>) {
   p.wear.impact(next.normalSpeed);
-  p.audio.hit("bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
   const strength = next.normalSpeed / MAX_SPEED;
+  p.audio.hit(strength > 0.6 ? "crash" : "bande", 0.28 + (0.55 * next.speed) / MAX_SPEED);
   if (next.contact) {
     const chain = next.speed > 0 ? caromHit(p.car.x, p.car.y, next.contact.nx, next.contact.ny) : 0;
     if (next.speed > 0) p.audio.fx("carom", chain);
@@ -203,6 +203,7 @@ function fehlgang(p: YardParts, k: Kunst, f: Fall) {
   if (f !== "sturz" || k.art === "steilkurve") return;
   p.fx.combo.bail();
   p.wear.dent(0.45);
+  p.audio.hit("crash", 0.75);
   p.view.kick(0, 1, 0.5);
   setText(p.note, FEHLGANG[k.art]);
 }

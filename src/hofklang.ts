@@ -1,28 +1,64 @@
 import { setText } from "./sprache";
 import { autoradio } from "./autoradio";
+import { playFx } from "./effektklang";
 import type Phaser from "phaser";
 import kies from "./assets/audio/kies.wav";
 import bande from "./assets/audio/bande.wav";
+import klonk from "./assets/audio/klonk.wav";
+import rumms from "./assets/audio/rumms.wav";
 import blech from "./assets/audio/blech.wav";
+import schrott1 from "./assets/audio/schrott1.wav";
+import schrott2 from "./assets/audio/schrott2.wav";
+import schrott3 from "./assets/audio/schrott3.wav";
+import crash from "./assets/audio/crash.wav";
+import stoss from "./assets/audio/stoss.wav";
+import glas from "./assets/audio/glas.wav";
 import motor from "./assets/audio/motor.wav";
+import aufdrehen from "./assets/audio/aufdrehen.wav";
 
-const sounds = { kies, bande, blech, motor };
+const sounds = {
+  kies,
+  bande,
+  klonk,
+  rumms,
+  blech,
+  schrott1,
+  schrott2,
+  schrott3,
+  crash,
+  stoss,
+  glas,
+  motor,
+  aufdrehen,
+};
 const preference = "restwert:stumm";
+
+// Each kind of hit draws one of its recordings, never the same one twice running, a little detuned, so a row of
+// hits does not sound like one sample repeated (Stefan, 6 December 2026). `crash` is for the heavy ones.
+export const TREFFER = {
+  kies: ["kies"],
+  bande: ["bande", "klonk", "rumms"],
+  blech: ["blech", "schrott1", "schrott2", "schrott3"],
+  crash: ["crash", "stoss", "glas"],
+} as const;
+type Treffer = keyof typeof TREFFER;
+
+// The engine: an idle burble at rest from the first sound on, rising with the pull and the roll.
+const LEERLAUF = 0.13,
+  DREHZAHL = 1.2,
+  LAUTER = 0.38;
 
 export function loadSounds(scene: Phaser.Scene) {
   for (const [key, url] of Object.entries(sounds)) scene.load.audio(key, url);
 }
 
-const FANFARE = {
-  finale: { form: "triangle", noten: [523, 659, 784, 1046], takt: 0.11, laut: 0.1 },
-  kaputt: { form: "square", noten: [392, 523, 659, 784, 1046, 1318], takt: 0.06, laut: 0.05 },
-} as const;
-
 export class YardAudio {
   private muted = false;
   private readonly scene: Phaser.Scene;
   private readonly engine;
+  private readonly zuletzt: Record<Treffer, number> = { kies: 0, bande: 0, blech: 0, crash: 0 };
   private readonly button = document.querySelector<HTMLButtonElement>("#ton")!;
+  private readonly kombo = document.querySelector("#kombo");
   // The music runs on its own switch, so muting the game sound leaves it playing.
   readonly radio = autoradio();
 
@@ -36,8 +72,10 @@ export class YardAudio {
     }
     this.render();
     this.button.addEventListener("click", this.toggle);
+    this.kombo?.addEventListener("kasse", this.kasse);
     scene.events.once("shutdown", () => {
       this.button.removeEventListener("click", this.toggle);
+      this.kombo?.removeEventListener("kasse", this.kasse);
       this.engine?.destroy();
     });
   }
@@ -50,7 +88,7 @@ export class YardAudio {
 
   private toggle = () => {
     this.muted = !this.muted;
-    if (this.muted) this.drive(0);
+    if (this.muted) this.still();
     this.render();
     try {
       localStorage.setItem(preference, this.muted ? "1" : "0");
@@ -59,82 +97,72 @@ export class YardAudio {
     }
   };
 
-  hit(key: "kies" | "bande" | "blech", volume: number) {
-    if (!this.muted && this.scene.cache.audio.exists(key)) this.scene.sound.play(key, { volume });
+  // A combo that counts rings up like a till (`effektklang.ts`).
+  private kasse = (e: Event) => this.fx("kombo", (e as CustomEvent<number>).detail);
+
+  // The flick: the engine revs up on top of its loop, higher and louder the harder the pull, and the tyres spit
+  // gravel.
+  abfahrt(power: number, speed: number) {
+    this.play("aufdrehen", 0.2 + 0.6 * power, 0.85 + 0.3 * power);
+    this.drive(speed);
+    this.hit("kies", 0.24 + 0.43 * speed);
+  }
+
+  hit(key: Treffer, volume: number) {
+    const liste = TREFFER[key];
+    let i = Math.floor(Math.random() * liste.length);
+    if (liste.length > 1 && i === this.zuletzt[key]) i = (i + 1) % liste.length;
+    this.zuletzt[key] = i;
+    this.play(liste[i], volume, 0.92 + Math.random() * 0.16);
+  }
+
+  private play(key: string, volume: number, rate: number) {
+    if (!this.muted && this.scene.cache.audio.exists(key)) this.scene.sound.play(key, { volume, rate });
   }
 
   fx(
-    kind: "target" | "jump" | "splash" | "pit" | "chain" | "pickup" | "horn" | "finale" | "carom" | "kaputt",
+    kind:
+      | "target"
+      | "jump"
+      | "splash"
+      | "pit"
+      | "chain"
+      | "pickup"
+      | "horn"
+      | "finale"
+      | "carom"
+      | "kaputt"
+      | "kombo",
     step = 0,
   ) {
     if (this.muted || (kind === "carom" && step < 2)) return;
     const ctx = (this.scene.sound as { context?: AudioContext }).context;
     if (!ctx || ctx.state !== "running") return;
     try {
-      this.playFx(ctx, kind, step);
+      playFx(ctx, kind, step);
     } catch {
       // Ignore blocked Web Audio playback.
     }
   }
 
-  private playFx(ctx: AudioContext, kind: string, step: number) {
-    const now = ctx.currentTime;
-    const tone = (type: OscillatorType, freq: [number, number], time: [number, number], vol = 0.08) => {
-      const osc = ctx.createOscillator(),
-        gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq[0], now + time[0]);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq[1]), now + time[0] + time[1]);
-      gain.gain.setValueAtTime(0.001, now + time[0]);
-      gain.gain.linearRampToValueAtTime(vol, now + time[0] + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + time[0] + time[1]);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now + time[0]);
-      osc.stop(now + time[0] + time[1] + 0.02);
-    };
-    if (kind === "target") {
-      tone("triangle", [587, 620], [0, 0.11], 0.1);
-      tone("triangle", [880, 910], [0.09, 0.18], 0.11);
-    } else if (kind === "carom") {
-      // Each further bank climbs a whole tone, capped an octave and a half up.
-      const f = 523 * 2 ** (Math.min(step - 2, 9) / 6);
-      tone("triangle", [f, f * 1.01], [0, 0.16], 0.09);
-      tone("sine", [f * 1.5, f * 1.5], [0.03, 0.2], 0.05);
-    } else if (kind === "jump") tone("triangle", [190, 440], [0, 0.18], 0.07);
-    else if (kind === "splash") tone("sine", [390, 110], [0, 0.22], 0.09);
-    else if (kind === "pit") tone("sawtooth", [145, 58], [0, 0.19], 0.07);
-    else if (kind === "chain") {
-      tone("sawtooth", [125, 68], [0, 0.28], 0.09);
-      tone("triangle", [260, 160], [0.06, 0.2], 0.08);
-    } else if (kind in FANFARE) {
-      const { form, noten, takt, laut } = FANFARE[kind as keyof typeof FANFARE];
-      for (const [i, f] of noten.entries())
-        tone(form, [f, f * 1.01], [i * takt, takt * (i < noten.length - 1 ? 1.3 : 3.8)], laut);
-    } else if (kind === "pickup") {
-      for (const d of [0, 0.16]) {
-        tone("sawtooth", [370, 366], [d, 0.11], 0.05);
-        tone("sawtooth", [466, 462], [d, 0.11], 0.045);
-      }
-    } else {
-      tone("sawtooth", [415, 405], [0, 0.14], 0.055);
-      tone("sawtooth", [523, 515], [0, 0.14], 0.045);
-    }
-  }
-
+  // `power` 0 is the idle; the engine keeps running until `still`.
   drive(power: number) {
-    if (!this.engine) return;
-    if (power <= 0 || this.muted) {
-      if (this.engine.isPlaying) this.engine.stop();
-      return;
-    }
-    const rate = 0.9 + 1.65 * power,
-      volume = 0.08 + 0.44 * power;
+    if (!this.engine || this.muted) return;
+    const rate = 1 + DREHZAHL * power,
+      volume = LEERLAUF + LAUTER * power;
     if (this.engine.isPlaying) {
-      // Phaser reschedules its next loop at each rate change. Group tiny changes while coasting.
-      if (Math.abs(this.engine.rate - rate) >= 0.05) this.engine.setRate(rate);
-      this.engine.setVolume(volume);
+      // Phaser reschedules its next loop at each rate change. Group tiny changes while coasting, but settle the
+      // idle exactly.
+      const zuRuhe = power === 0 && this.engine.rate !== rate;
+      if (zuRuhe || Math.abs(this.engine.rate - rate) >= 0.05) this.engine.setRate(rate);
+      if (this.engine.volume !== volume) this.engine.setVolume(volume);
     } else {
       this.engine.play({ rate, volume, loop: true });
     }
+  }
+
+  // The engine dies while the car goes under and while the sound is off.
+  still() {
+    if (this.engine?.isPlaying) this.engine.stop();
   }
 }

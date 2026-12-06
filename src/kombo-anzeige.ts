@@ -19,6 +19,8 @@ export class KomboAnzeige extends Kombo {
   override land() {
     if (!this.base) return 0;
     this.show("gelandet", "");
+    // The yard's sound rings it up, one note per trick.
+    root.dispatchEvent(new CustomEvent("kasse", { detail: this.multiplier }));
     const points = super.land();
     this.value.textContent = "+" + number(points);
     this.sum.textContent = number(this.total);
