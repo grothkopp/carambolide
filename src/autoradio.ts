@@ -10,14 +10,15 @@ type Stand = { an: boolean; titel?: string; zeit: number };
 
 const KEY = "restwert:radio";
 const dateien = import.meta.glob<string>("./assets/radio/*.mp3", { eager: true, import: "default" });
-// A song's title is its file name: "Schrottplatz-Blues.mp3" plays as "Schrottplatz Blues". The songs play in the
-// order of `radio.json` (Stefan, 6 December 2026); one it does not name comes after them, by title.
+// A song's title is its file name without ".mp3". The songs play in the order of `radio.json`, roughly the worlds'
+// order, so a song about a world tends to come on there (Stefan, 6 December 2026); one it does not name comes after
+// them, by title.
 const platz = (titel: string) => {
   const nr = folge.indexOf(titel);
   return nr < 0 ? folge.length : nr;
 };
 const ausDateien: Song[] = Object.keys(dateien)
-  .map((pfad) => ({ titel: pfad.replace(/^.*\/|\.mp3$/g, "").replaceAll("-", " "), url: dateien[pfad] }))
+  .map((pfad) => ({ titel: pfad.replace(/^.*\/|\.mp3$/g, ""), url: dateien[pfad] }))
   .sort((a, b) => platz(a.titel) - platz(b.titel) || a.titel.localeCompare(b.titel));
 // Browsers start sound only after a gesture: until the music plays, every press or key tries again.
 const GESTEN = ["pointerdown", "pointerup", "click", "keydown", "touchend"] as const;
