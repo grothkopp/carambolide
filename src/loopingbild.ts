@@ -5,7 +5,9 @@ import { flaeche, hoch, HOCH, linie, STAHL, TINTE } from "./skatestift";
 // A point of the loop's track: `a` along the element, `c` to its right, `h` up, and `licht` above 0 where the
 // driving face looks towards the viewer (below 0 the viewer sees the track's underside).
 type Stelle = { a: number; c: number; h: number; licht: number };
-type Stueck = { ecken: Punkt[]; tiefe: number; farbe: string; schiene: boolean };
+// `oben`: a piece of track whose underside faces the viewer, drawn on the layer above the car, so a car on the
+// track behind it is hidden (Stefan, 6 December 2026).
+type Stueck = { ecken: Punkt[]; tiefe: number; farbe: string; schiene: boolean; oben?: boolean };
 
 function stellen(u: Punkt): Stelle[] {
   const r = LOOP.radius,
@@ -62,8 +64,14 @@ function pfosten(boden: (a: number, c: number) => Punkt): Stueck[] {
 
 // A vertical loop standing on the road: a concrete apron funnels the whole road onto its track, the track climbs a
 // full circle and comes down beside where it went up, onto a second apron that spreads back to the road. Track
-// pieces and posts are drawn far to near, so the near half of the circle hides what lies behind it.
-export function loopingBild(g: CanvasRenderingContext2D, e: Element, breite: number) {
+// pieces and posts are drawn far to near, so the near half of the circle hides what lies behind it; the pieces
+// that cover the car go on `oben`, the layer above it.
+export function loopingBild(
+  g: CanvasRenderingContext2D,
+  e: Element,
+  breite: number,
+  oben: CanvasRenderingContext2D = g,
+) {
   const q = { x: -e.u.y, y: e.u.x },
     w = LOOP.spur / 2,
     rand = breite / 2 - 4,
@@ -94,14 +102,16 @@ export function loopingBild(g: CanvasRenderingContext2D, e: Element, breite: num
       tiefe: mitte.y + ((s.h + vor.h) / 2) * HOCH,
       farbe: farbe((s.licht + vor.licht) / 2),
       schiene: true,
+      oben: s.licht + vor.licht < 0,
     };
   });
   stuecke.push(...pfosten(boden));
   stuecke.sort((a, b) => a.tiefe - b.tiefe);
   for (const s of stuecke) {
-    flaeche(g, s.ecken, s.farbe);
+    const ziel = s.oben ? oben : g;
+    flaeche(ziel, s.ecken, s.farbe);
     if (!s.schiene) continue;
-    linie(g, [s.ecken[0], s.ecken[3]], 1.3, TINTE);
-    linie(g, [s.ecken[1], s.ecken[2]], 1.3, TINTE);
+    linie(ziel, [s.ecken[0], s.ecken[3]], 1.3, TINTE);
+    linie(ziel, [s.ecken[1], s.ecken[2]], 1.3, TINTE);
   }
 }

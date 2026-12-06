@@ -39,7 +39,7 @@ export const spielmeldungen: Record<string, string> = {
   offen: "not earned",
   "Ton aus": "Sound off",
   "Loslassen bricht ab": "Let go to cancel",
-  "Polizei! Zu langsam über die Kreuzung · Abflug": "Police! Too slow past the crossing · bail",
+  "Von der Polizei gerammt · noch mal": "Rammed by the police · try again",
   "Musik an": "Music on",
   "Musik aus": "Music off",
   "Ton an": "Sound on",

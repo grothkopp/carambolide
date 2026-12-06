@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { collectErrors, pose, touchShot } from "./spieltest";
 
-// Wanted (quest 41): a police car waits in a side street across the straight. A fast car is past before it crosses;
-// a slow one is rammed into the side street opposite, a bail, and plays on from there. Once set off, it stays put.
+// Wanted (quest 41): a police car waits in a side street across the straight. A fast car is past before it crosses
+// and leaves it parked across the road; a slow one, or one that stops at the crossing, is rammed and goes back to
+// where its flick began, and the police backs into its side street to wait again.
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 const yard = "window.game.scene.getScenes(true)[0]";
 type Kreuzung = {
@@ -46,32 +47,34 @@ test("Schnell vorbei ist man durch, bevor die Polizei über die Straße schießt
   expect(errors).toEqual([]);
 });
 
-test("Zu langsam rammt sie den Wagen in die Seitenstraße gegenüber, und es geht von dort weiter", async ({
+test("Zu langsam rammt sie den Wagen, er muss vom Startpunkt neu, und sie fährt zurück in ihre Seitenstraße", async ({
   page,
 }) => {
   const errors = collectErrors(page);
   const k = await open(page, 90);
   const start = await pose(page);
+  const wartet = await polizei(page);
   await (
     await touchShot(page)
   )(start.x + k.u.x * 110, start.y + k.u.y * 110);
-  await expect(page.locator("#shot-note")).toHaveText("Police! Too slow past the crossing · bail");
-  await expect.poll(async () => (await polizei(page)).zustand).toBe("steht");
-  const ende = lage(k, await pose(page));
-  expect(ende.quer).toBeLessThan(-k.halb);
+  await expect(page.locator("#shot-note")).toHaveText("Rammed by the police · try again");
+  await expect.poll(async () => (await polizei(page)).zustand).toBe("wartet");
+  expect(await polizei(page)).toEqual(wartet);
+  const zurueck = await pose(page);
+  expect(Math.hypot(zurueck.x - start.x, zurueck.y - start.y)).toBeLessThan(2);
   await expect(page.locator("#strokes")).toHaveText("1");
-  // Once set off it stays on the far side: driving past again leaves it where it is.
-  const steht = await polizei(page);
-  await page.evaluate(`(() => {
-    const s = ${yard}, k = s.bahn.polizei;
-    s.car.setPosition(k.p.x - k.u.x * 90, k.p.y - k.u.y * 90).setRotation(Math.atan2(k.u.y, k.u.x));
-    s.view.shotStopped();
-  })()`);
-  const wieder = await pose(page);
+  expect(errors).toEqual([]);
+});
+
+test("Wer an der Kreuzung stehen bleibt, wird auch gerammt", async ({ page }) => {
+  const k = await open(page, 100);
+  const start = await pose(page);
+  // This flick stops 33 units before the crossing, short of the trigger for a moving car.
   await (
     await touchShot(page)
-  )(wieder.x + k.u.x * 110, wieder.y + k.u.y * 110);
-  expect(await polizei(page)).toEqual(steht);
-  expect(lage(k, await pose(page)).laengs).toBeGreaterThan(0);
-  expect(errors).toEqual([]);
+  )(start.x + k.u.x * 67, start.y + k.u.y * 67);
+  await expect(page.locator("#shot-note")).toHaveText("Rammed by the police · try again");
+  await expect.poll(async () => (await polizei(page)).zustand).toBe("wartet");
+  const zurueck = await pose(page);
+  expect(Math.hypot(zurueck.x - start.x, zurueck.y - start.y)).toBeLessThan(2);
 });

@@ -18,6 +18,7 @@ export class Hofkamera {
   height = 0;
   power = 0;
   lookAhead = 0;
+  folge?: Point;
   private screenW = 0;
   private screenH = 0;
   private since = 0;
@@ -88,9 +89,7 @@ export class Hofkamera {
     return (this.returning = true);
   }
 
-  skip() {
-    return this.progress() < 1 && this.home();
-  }
+  skip = () => this.progress() < 1 && this.home();
 
   beginAim() {
     // Only a view the player holds counts as framed, never the camera's own way back after a shot.
@@ -225,7 +224,7 @@ export class Hofkamera {
     const t = this.progress();
     const subject =
       t >= 1
-        ? { x: this.zone.cameraX(this.car.x), y: this.car.y }
+        ? (this.folge ?? { x: this.zone.cameraX(this.car.x), y: this.car.y })
         : cam.routePoint(this.route, this.distances, t);
     const cx = subject.x,
       cy = subject.y + APRON;

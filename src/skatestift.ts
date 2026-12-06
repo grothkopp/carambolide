@@ -28,3 +28,9 @@ export function linie(g: CanvasRenderingContext2D, punkte: Punkt[], breite: numb
   g.strokeStyle = farbe;
   g.stroke();
 }
+
+// Height lifts the ramp a little to the left as well as up the screen, so its twist shows on a leg that runs up the
+// screen too, where height and length would point the same way (Stefan, 6 December 2026, on Tipper Works).
+export const SCHRAEG = 0.35;
+// The ramp's high edge: the side, 1 right of the way in or −1 left, whose face looks towards the viewer.
+export const hoheSeite = (q: Punkt) => (q.x * SCHRAEG + q.y > 0 ? 1 : -1);

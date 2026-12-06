@@ -49,10 +49,17 @@ function ausschnitt(waende: Wand[]): Rechteck {
   return { x, y, w, h };
 }
 
-// What stands on the road: a shortcut's passage and the skatepark elements.
-function aufbauten(g: CanvasRenderingContext2D, bahn: Anlauf) {
+// What stands on the road: a shortcut's passage and the skatepark elements. A loop's pieces that cover the car go on
+// a layer of their own above it, around the loop.
+function aufbauten(scene: Phaser.Scene, g: CanvasRenderingContext2D, bahn: Anlauf) {
   durchfahrtbild(g, bahn.abkuerzung, bahn.biom);
-  skateparkBild(g, bahn);
+  const loop = bahn.skatepark.find((e) => e.art === "looping"),
+    oben =
+      loop &&
+      landschaft(scene, { x: loop.ein.x - 110, y: loop.ein.y - 140, w: 220, h: 250 }, "anlauf-oben", 3.06);
+  skateparkBild(g, bahn, oben?.context);
+  oben?.refresh();
+  return oben;
 }
 
 export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, bahn: Anlauf, waende: Wand[]) {
@@ -98,7 +105,7 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   // A shortcut's plank pieces are drawn live by `Bruchzaun`, so a hit can take them away.
   const fest = waende.filter((w) => !w.bruch && !w.unsichtbar);
   wandbild(mauer.context, fest, { ...info, biom: bahn.biom });
-  aufbauten(mauer.context, bahn);
+  const oben = aufbauten(scene, mauer.context, bahn);
   mauer.refresh();
   // Between the ground and the live models, so a shed in the yard still stands in front of it.
   const kulisse = landschaft(scene, { x: -80, y: -112, w: 480, h: height + 162 }, "hof-kulisse", 2.4);
@@ -106,7 +113,7 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   kulisse.refresh();
   function abbauen() {
     scene.events.off("shutdown", abbauen);
-    for (const obj of [boden, mauer, kulisse]) obj.destroy();
+    for (const obj of [boden, mauer, kulisse, oben]) obj?.destroy();
     fluss?.destroy();
     trasse?.destroy();
     zufahrt.destroy();

@@ -19,8 +19,11 @@ export function umlackieren(g: CanvasRenderingContext2D, w: number, h: number, r
 }
 
 export function wagenTextur(scene: Phaser.Scene) {
-  if (lackRGB[0] < 0) return "anlaufwagen";
-  const key = "anlaufwagen-" + lackId();
+  return lackRGB[0] < 0 ? "anlaufwagen" : lackierteTextur(scene, "anlaufwagen-" + lackId(), lackRGB);
+}
+
+// The approach car's sheet repainted in `rgb`, under `key`, with its frames.
+export function lackierteTextur(scene: Phaser.Scene, key: string, rgb: readonly number[]) {
   if (scene.textures.exists(key)) return key;
   const quelle = scene.textures.get("anlaufwagen").getSourceImage() as HTMLImageElement,
     canvas = document.createElement("canvas");
@@ -28,7 +31,7 @@ export function wagenTextur(scene: Phaser.Scene) {
   canvas.height = quelle.height;
   const g = canvas.getContext("2d", { willReadFrequently: true })!;
   g.drawImage(quelle, 0, 0);
-  umlackieren(g, canvas.width, canvas.height, lackRGB);
+  umlackieren(g, canvas.width, canvas.height, rgb);
   const textur = scene.textures.addImage(key, canvas as unknown as HTMLImageElement)!,
     spalten = Math.floor(canvas.width / WAGENFELD);
   for (let i = 0; i < spalten * Math.floor(canvas.height / WAGENFELD); i++)

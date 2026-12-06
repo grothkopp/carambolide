@@ -23,12 +23,14 @@ import { ausgang, type Fall, type Kunst } from "./skatepark";
 import { dauer, kunstfahrt } from "./kunstfahrt";
 import { wagenbild } from "./anlaufwagen";
 import type { Polizei } from "./polizei";
+import type { Missgeschick } from "./missgeschick";
 import type { Anlauf } from "./anfahrten";
 
 export type YardParts = {
   bahn: Anlauf;
   speed: number;
   police: Polizei;
+  mishap: Missgeschick;
   car: ReliefSprite;
   objects: Fixture[];
   wear: Blechspuren;
@@ -220,7 +222,7 @@ function kunststueck(p: YardParts, next: ReturnType<typeof travel>) {
   p.beat.hold(dauer(k.art, f));
   if (!p.beat.pausing) return;
   p.car.setSink(1);
-  kunstfahrt(p.car.scene, wagenbild(p.car.scene), k, [von, aus, f]);
+  kunstfahrt(p.car.scene, p.view, wagenbild(p.car.scene), k, [von, aus, f]);
 }
 
 function abkuerzen(p: YardParts, next: ReturnType<typeof travel>) {

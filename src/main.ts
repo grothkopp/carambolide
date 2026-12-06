@@ -57,7 +57,7 @@ class Yard extends Phaser.Scene {
   fx!: Karambol;
   readonly beat = new Auszeit();
   readonly police = new Polizei();
-  private readonly mishap = new Missgeschick(this);
+  readonly mishap = new Missgeschick(this);
   speed = 0;
   private strokes = 0;
   private zone!: PickupZone;
