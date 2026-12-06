@@ -230,12 +230,16 @@ export function eisWelt(
   info: { bahn: Anlauf; height: number; torY: number; lauf?: Wasserlauf },
   z: Zufall,
 ) {
+  // The ridges drawn, for the rendered picture to stand them in the same places (`werkstatt/nachtrender`).
+  const grate: { x: number; y: number; w: number; h: number }[] = [];
   for (let x = r.x + 36; x < r.x + r.w - 36; x += 64) {
     const y = -48 - z() * 54;
     if (info.lauf && imPolygon({ x, y }, info.lauf.ufer)) continue;
     const w = 26 + z() * 26,
       h = 14 + z() * 14;
-    if (gratFrei(x, y, w, h, info)) eisGrat(g, x, y, w, h);
+    if (!gratFrei(x, y, w, h, info)) continue;
+    eisGrat(g, x, y, w, h);
+    grate.push({ x, y, w, h });
   }
   for (const [bx, by] of [
     [32, -8],
@@ -249,4 +253,5 @@ export function eisWelt(
     g.arc(bx, by, 26, 0, Math.PI * 2);
     g.fill();
   }
+  return grate;
 }

@@ -1,14 +1,11 @@
 import { anlaufwagen, aufAnfahrt } from "./anlaufwagen";
 import { ersatz } from "./ersatzbild";
 import { woodImage } from "./holzbild";
-import type { Holztransport } from "./holztransport";
 import { ferryImage } from "./faehrbild";
-import type { Pendelsteg } from "./pendelsteg";
-import { bowImage, type Eisbrecher } from "./eisbrecher";
-import type { Sandgrube } from "./sandgrube";
+import { bowImage } from "./eisbrecher";
+import { mechanismen, type Yard } from "./hofmodelle";
 import { Tierleben } from "./tierleben";
 import { rampImage, tipperImage } from "./rampenbild";
-import type { Buskeil } from "./buskeil";
 import type { Blechspuren } from "./blechspuren";
 import type Phaser from "phaser";
 import { APRON, DETAIL, RAND, WIDTH, canvasHeight, fieldHeight, groundAngle } from "./bildraum";
@@ -97,15 +94,6 @@ function makeLayer(scene: Phaser.Scene, key: string, depth: number) {
   return { texture, image, resize };
 }
 
-type Yard = {
-  course: () => Course;
-  latch: Buskeil;
-  pit: Sandgrube;
-  ferry: Pendelsteg;
-  wood: Holztransport;
-  ship: Eisbrecher;
-};
-
 function worldView(
   scene: Phaser.Scene,
   renderer: ComicRenderer,
@@ -118,12 +106,14 @@ function worldView(
   let fixed: Model[] = [],
     oldHeight = 0,
     previous = "";
+  // Everything that moves: the car's models and the yard's mechanisms.
+  const akteure = () => mechanismen(yard, collect());
   // A stand-in draws the models itself; the tyre tracks this layer would paint then show as their own image.
   function ersetzt() {
     const zeichnen = ersatz.zeichnen;
     world.image.setVisible(!zeichnen);
     tracks.image.setAlpha(zeichnen ? 1 : 0);
-    zeichnen?.(collect());
+    zeichnen?.(akteure());
     return !!zeichnen;
   }
   function draw() {
@@ -138,12 +128,7 @@ function worldView(
       oldHeight = h;
       previous = "";
     }
-    const actors = collect();
-    if (yard.ferry.model.size) actors.push(yard.ferry.model);
-    if (yard.ship.bow) actors.push(yard.ship.bow, yard.ship.line);
-    if (bus && deck) actors.push(bus, deck);
-    for (const model of yard.pit.models) if (model.size > 0) actors.push(model);
-    actors.push(...yard.wood.models);
+    const actors = akteure();
     const stamp =
       tracks.revision +
       "|" +

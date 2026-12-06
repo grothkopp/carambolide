@@ -29,6 +29,8 @@ const data = await page.evaluate(`(async () => {
   const [{ kursrand }, { bandenplan }, sw, { zufall, strassenStil }, { korridorFuer }, courses, { reihe, sperre }, hof, { wuerfel }] = await Promise.all([
     import(R + "kursrand.ts"), import(R + "bandenplan.ts"), import(R + "stadtwelt.ts"), import(R + "anfahrtsbild-gelaende.ts"), import(R + "stadtkorridor.ts"), import(R + "bahnen.json?import"), import(R + "abrissplan.ts"),
     import(R + "hofplan.ts"), import(R + "wuestenfels.ts")]);
+  const [{ wasserlauf }, { flussbild }, { requisitenbild }, { eisWelt }] = await Promise.all([
+    import(R + "wasserlauf.ts"), import(R + "flussbild.ts"), import(R + "anfahrtsbild-requisiten.ts"), import(R + "naturwelt.ts")]);
   const id = "${bahn}", height = s.ground.height ?? 180, bahn = s.bahn, course = courses.default[id];
   const torY = height * 0.6 + course.park[1];
   const waende = kursrand(bahn, height, torY);
@@ -42,7 +44,15 @@ const data = await page.evaluate(`(async () => {
   const haus = bahn.abkuerzung?.haus ?? [], hx = haus.map((p) => p.x), hy = haus.map((p) => p.y);
   const imHaus = (b) => haus.length > 0 && b.x + b.w / 2 > Math.min(...hx) && b.x - b.w / 2 < Math.max(...hx) &&
     b.y + b.d / 2 > Math.min(...hy) && b.y - b.d / 2 - b.h < Math.max(...hy);
-  const bauten = sw.stadtBauten(r, info, zufall(id)).filter((b) => !imHaus(b));
+  const stadt = bahn.biom === "stadt";
+  const bauten = stadt ? sw.stadtBauten(r, info, zufall(id)).filter((b) => !imHaus(b)) : [];
+  // Outside the city the game paints the approach's land itself: its water, the models it places (\`requisitenbild\`)
+  // and, on the ice, the pressure ridges. They draw from one random stream in this order, as \`anfahrtsbild.ts\` does.
+  const lauf = wasserlauf(id, height, bahn), z = zufall(id), leinwand = document.createElement("canvas").getContext("2d");
+  flussbild(leinwand, lauf, bahn.biom, r, z);
+  const atlas = [0, 1, 2].filter((i) => s.textures.exists("anlaufrequisiten-" + i)).map((i) => s.textures.get("anlaufrequisiten-" + i).getSourceImage());
+  const requisiten = stadt ? [] : requisitenbild(leinwand, atlas, r, { ...info, lauf }, z);
+  const grate = bahn.biom === "eis" ? eisWelt(leinwand, r, { ...info, lauf }, z) : [];
   // Parked cars along the kerb, drawn in the same places as \`parker\` in stadtlicht.ts paints them.
   const parker = bauten.flatMap((b) => {
     const z = wuerfel(b.seed + 23), wagen = [];
@@ -56,7 +66,8 @@ const data = await page.evaluate(`(async () => {
     id, height, torY, rect: r,
     bahn: { punkte: bahn.punkte, links: bahn.links, rechts: bahn.rechts, breite: bahn.breite, tor: bahn.tor, abkuerzung: bahn.abkuerzung, abzweige: bahn.abzweige },
     waende, stuecke: bandenplan(waende.filter((w) => !w.bruch && !w.unsichtbar), info),
-    bauten, parker, lampen: sw.laternenOrte(info),
+    bauten, parker, lampen: stadt ? sw.laternenOrte(info) : [],
+    biom: bahn.biom, lauf, requisiten, grate,
     // What stands in the yard: the game's own models, which the picture takes over.
     kulisse: hof.scenery(height, hof.fixtures(height, course), course),
     // The road through the yard to the parking bay, as \`anlaufBoden\` leads it on a course with a backdrop and

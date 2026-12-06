@@ -161,9 +161,10 @@ test("Mit grafik=comic und auf Bahnen ohne gerendertes Bild bleibt das Bild des 
   expect(await bilder(page)).toMatchObject({ kacheln: 0, vorn: 0, comic: true, wagen: null });
 });
 
-const STADT = ["hinterhof", "lieferfenster", "wagenschuppen", "flachwagen", "hochbahn"];
+const STADT = ["hinterhof", "lieferfenster", "wagenschuppen", "flachwagen", "hochbahn"],
+  EIS = ["raeumhof", "schlepperkaje", "schollenpost", "pressruecken", "eisbrecher"];
 
-// Every city course opens on its own picture, there with the first frame (Stefan, 6 December 2026: the comic street
+// Every city and ice course opens on its own picture, there with the first frame (Stefan, 6 December 2026: the comic street
 // showed for a moment first), and the game paints none of its own.
 for (const [format, viewport] of [
   ["hoch", { width: 375, height: 667 }],
@@ -171,7 +172,7 @@ for (const [format, viewport] of [
 ] as const)
   test.describe(`im Format ${format}`, () => {
     test.use({ viewport });
-    for (const bahn of STADT)
+    for (const bahn of [...STADT, ...EIS])
       test(`liegt auf ${bahn} das Bild ab dem ersten Bild unter der Bahn`, async ({ page }) => {
         const errors = collectErrors(page),
           { karte } = JSON.parse(
@@ -187,6 +188,31 @@ for (const [format, viewport] of [
         expect(errors).toEqual([]);
       });
   });
+
+// The ice world stands in an overcast day (Stefan, 6 December 2026): its sprites come from the day sheets, the car
+// throws no light on the ground, and what moves in its yards shows as a sprite too.
+test("Die Eiswelt liegt im Tageslicht, mit Scholle und Eisbrecher-Bug als Bildern", async ({ page }) => {
+  const tag = () =>
+    page.evaluate<{ blaetter: string[]; kegel: boolean; teile: string[] }>(`(() => {
+      const liste = ${yard}.children.list, figuren = liste.filter((o) => o.name === "nachtfigur" && o.visible);
+      return {
+        blaetter: [...new Set(figuren.map((o) => o.texture.key))].sort(),
+        kegel: liste.some((o) => o.texture?.key === "nachtkegel" && o.visible),
+        teile: figuren.map((o) => String(o.frame.name).split(":")[0]),
+      };
+    })()`);
+  const errors = collectErrors(page);
+  await page.goto("/examples/restwert/?bahn=schollenpost");
+  await page.waitForFunction(bereit);
+  await expect
+    .poll(async () => (await tag()).blaetter)
+    .toEqual(["nachteis-tag", "nachtteile-tag", "nachtwagen-dunkel", "nachtwagen-hell"]);
+  expect(await tag()).toMatchObject({ kegel: false, teile: expect.arrayContaining(["iceFloe"]) });
+  await page.goto("/examples/restwert/?bahn=eisbrecher");
+  await page.waitForFunction(bereit);
+  await expect.poll(async () => (await tag()).teile).toEqual(expect.arrayContaining(["breakerBow"]));
+  expect(errors).toEqual([]);
+});
 
 // An upright phone has a field 240 units high, and the whole approach lies 60 units further down: it has its own
 // picture, or the street would sit beside the road the car drives on (Stefan, 6 December 2026).

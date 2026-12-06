@@ -229,4 +229,12 @@ export function requisitenbild(
     }
   }
   zeichneAlle(g, objekte, atlas);
+  // Where they stand, for the rendered picture (`werkstatt/nachtrender`) to stand the same models there.
+  return objekte.map((o) => ({
+    mesh: modelle[o.frame >> 1],
+    x: o.x,
+    y: o.y,
+    groesse: o.groesse,
+    seite: o.frame % 2,
+  }));
 }

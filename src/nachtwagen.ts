@@ -14,21 +14,26 @@ const dateien = import.meta.glob<string>("./assets/studie/wagen-*-*.webp", {
 // level is fetched when the car reaches it, and until it is there the car keeps the level it has.
 export const WAGENFELD = 256,
   WAGENBILDER = ["nachtwagen-dunkel", "nachtwagen-hell"];
-const ARTEN = ["dunkel", "hell", "lack"] as const,
+// The night has a dark and a lamp-lit sheet, the ice world's overcast day one (`figuren.py ... tag`); both share the
+// paint mask.
+export type Licht = "nacht" | "tag";
+const ARTEN: Record<Licht, readonly string[]> = { nacht: ["dunkel", "hell", "lack"], tag: ["tag", "lack"] },
   STUFEN = 7,
   SPALTEN = 8;
 type Blatt = ImageBitmap[];
 
-// Fetches a level's three sheets and decodes them off the frame.
-const lade = (stufe: number) =>
-  Promise.all(
-    ARTEN.map(async (art) =>
+// Fetches a level's sheets and decodes them off the frame: dark, lit and paint mask, by day the one sheet twice.
+const lade = async (stufe: number, licht: Licht) => {
+  const b = await Promise.all(
+    ARTEN[licht].map(async (art) =>
       createImageBitmap(await (await fetch(dateien[`./assets/studie/wagen-${stufe}-${art}.webp`])).blob()),
     ),
   );
+  return licht === "tag" ? [b[0], b[0], b[1]] : b;
+};
 // The undamaged car's sheets, asked for while the game still loads, so the car stands there with the first picture.
-let vorab: Promise<Blatt> | undefined;
-export const wagenVorab = () => void (vorab ??= lade(0));
+let vorab: { licht: Licht; blatt: Promise<Blatt> } | undefined;
+export const wagenVorab = (licht: Licht) => void (vorab ??= { licht, blatt: lade(0, licht) });
 
 // A picture kept in main memory: one on the graphics card would take a whole sheet there for each first draw.
 const flaeche = () => {
@@ -41,14 +46,16 @@ export class Nachtwagen {
   // What the two pictures show: `stufe|lack|heading`, for tests as well.
   stand = "";
   private readonly blaetter = new Map<number, Blatt>();
-  private readonly unterwegs = new Set<number>();
+  private readonly unterwegs = new Set<string>();
   private readonly bilder = [flaeche(), flaeche()];
   private readonly ton = flaeche();
   private stufe = -1;
   private richtung = -1;
   private lack = "";
+  private licht: Licht;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, licht: Licht) {
+    this.licht = licht;
     for (const [i, key] of WAGENBILDER.entries())
       if (!scene.textures.exists(key))
         scene.textures.addImage(key, this.bilder[i].canvas as unknown as HTMLImageElement);
@@ -58,16 +65,31 @@ export class Nachtwagen {
   }
 
   private hole(stufe: number) {
-    if (this.blaetter.has(stufe) || this.unterwegs.has(stufe)) return;
-    this.unterwegs.add(stufe);
-    const blatt = (stufe === 0 && vorab) || lade(stufe);
+    const licht = this.licht,
+      weg = `${licht}:${stufe}`;
+    if (this.blaetter.has(stufe) || this.unterwegs.has(weg)) return;
+    this.unterwegs.add(weg);
+    const blatt = (stufe === 0 && vorab?.licht === licht && vorab.blatt) || lade(stufe, licht);
     // Its pictures are let go of with the scene: a later scene fetches its own.
     vorab = undefined;
     void blatt
-      .then((b) => this.blaetter.set(stufe, b))
+      .then((b) => {
+        // Sheets of a light the course no longer has are let go of at once.
+        if (licht === this.licht) this.blaetter.set(stufe, b);
+        else for (const bild of b) bild.close();
+      })
       // A sheet that does not arrive leaves the car at the level it has.
       .catch(() => undefined)
-      .finally(() => this.unterwegs.delete(stufe));
+      .finally(() => this.unterwegs.delete(weg));
+  }
+
+  // A course in the other light: its sheets replace the ones there are.
+  setzeLicht(licht: Licht) {
+    if (licht === this.licht) return;
+    this.licht = licht;
+    this.raeumen(-1);
+    this.stufe = -1;
+    this.hole(0);
   }
 
   // Lets go of every sheet but this level's.

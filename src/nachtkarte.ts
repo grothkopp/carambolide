@@ -11,6 +11,8 @@ const dateien = import.meta.glob<string>("./assets/studie/*-nacht-*-*.webp", {
   notizen = import.meta.glob<Notiz>("./assets/studie/*-nacht-*.json", { eager: true, import: "default" });
 
 export type Notiz = {
+  // The light it is rendered in: the city's night, or the ice world's overcast day.
+  licht?: "nacht" | "tag";
   karte: { x: number; y: number; schritt: [number, number]; spalten: number; zeilen: number };
   vorn: { sx: number; sy: number; w: number; h: number; x: number; y: number; fuss: number }[];
   lichter: number[][];
@@ -26,6 +28,7 @@ export const gerendert = () => new URLSearchParams(location.search).get("grafik"
 export const kartenId = (kurs: string, height: number) => kurs + (height > 200 ? "-hoch" : "-quer");
 const pfad = (id: string) => "./assets/studie/" + id.replace("-", "-nacht-");
 export const notiz = (id: string): Notiz | undefined => notizen[pfad(id) + ".json"];
+export const licht = (id: string) => notiz(id)?.licht ?? "nacht";
 
 // The texture keys and files of a picture: its tiles, then its cut-out pieces.
 function bilder(id: string) {

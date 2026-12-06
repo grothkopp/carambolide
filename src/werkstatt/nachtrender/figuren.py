@@ -17,6 +17,8 @@ one, a wheel and a handlebar in the air. One sheet, the lamp at half strength: t
 delivery vans in their four paints, heading south, the boxcar and the flatcar, heading along the track, and the
 building pit's bridge, lowered and raised. One frame each, their ground point the middle of what they stand on;
 laid out in `stadt.json` like `teile.json`.
+`eis`: what moves in the ice world's yards, from the game's models: the floe that ferries the car, and the icebreaker's
+bow at 16 headings through the arc it swings (`bogen` in `eis.json`: where the arc starts and how wide it is).
 """
 import bpy, json, math, os, sys
 import numpy as np
@@ -29,6 +31,9 @@ import spielmesh
 args = sys.argv[sys.argv.index("--") + 1:]
 ASSETS, AUS = args[0], args[1]
 NUR = args[2] if len(args) > 2 else ""
+# `tag` renders the sheets once more for the ice world's overcast day, as `<name>-tag`, without lamps; the car's
+# paint masks stay the night's, which show the same bodywork.
+TAG = len(args) > 3 and args[3] == "tag"
 M, STAUCH = 1 / 7.3, 0.78
 PHI = math.acos(STAUCH)
 DICHTE = 16 / 3  # px per world unit: a 48-unit car frame is 256 px
@@ -55,6 +60,9 @@ def szene(breit, hoch, dichte=DICHTE):
     hg = welt.node_tree.nodes["Background"]
     hg.inputs[0].default_value = (0.03, 0.09, 0.14, 1)
     hg.inputs[1].default_value = 1.5
+    if TAG:  # the overcast sky of `szene.py` for the ice world
+        hg.inputs[0].default_value = (0.7, 0.77, 0.86, 1)
+        hg.inputs[1].default_value = 0.55
     s.world = welt
     # The lamp overhead, a little towards the viewer's left, and a faint cold light from the other side.
     lichter = []
@@ -132,6 +140,18 @@ def auslaufen(pfad, felder):
 
 
 def rendern(s, lampe, pfad, felder):
+    if TAG:
+        # One picture by day: the lamp becomes the veiled sun of `szene.py`, the cold side light goes.
+        lampe.data.color, lampe.data.energy, lampe.data.angle = (1.0, 0.96, 0.9), 2.2, math.radians(18)
+        lampe.rotation_euler = Vector((0.45, 0.35, -1.0)).to_track_quat("-Z", "Y").to_euler()
+        for o in s.objects:
+            if o.type == "LIGHT" and o is not lampe:
+                o.hide_render = True
+        s.view_settings.exposure = -0.6
+        s.render.filepath = f"{pfad}-tag.png"
+        bpy.ops.render.render(write_still=True)
+        auslaufen(s.render.filepath, felder)
+        return
     for name, an in (("dunkel", False), ("hell", True)):
         lampe.hide_render = not an
         s.render.filepath = f"{pfad}-{name}.png"
@@ -165,6 +185,8 @@ def wagen(stufe):
             b.data.materials.append(leuchten[name])
             b.parent = o
     rendern(s, lampe, f"{AUS}/wagen-{stufe}", [(k % 8 * feld, k // 8 * feld, feld) for k in range(64)])
+    if TAG:
+        return
     # The bodywork alone, white on nothing: every other material turns black and the light goes out.
     for m in bpy.data.materials:
         n, l = m.node_tree.nodes, m.node_tree.links
@@ -436,6 +458,40 @@ def stadt():
     print("stadt", breit, hoch)
 
 
+def eis():
+    bogen = (-1.57, 1.77)  # the bow's heading on Icebreaker and its swing (`pose` in eisbrecher.ts)
+    liste = [("iceFloe", 1, 64, 8, 0.5, None), ("breakerBow", 16, 78, 8, 0.5, bogen)]
+    breit, x, y, zeile, plan = 2048, 0, 0, 0, {}
+    for name, zahl, einheiten, mass, fuss, arc in liste:
+        feld = round(einheiten * DICHTE)
+        spalten = min(zahl, breit // feld)
+        if x + spalten * feld > breit:
+            x, y, zeile = 0, y + zeile, 0
+        plan[name] = {"x": x, "y": y, "feld": feld, "zahl": zahl, "spalten": spalten, "mass": mass, "fuss": fuss, **({"bogen": arc} if arc else {})}
+        x, zeile = x + spalten * feld, max(zeile, math.ceil(zahl / spalten) * feld)
+    hoch = y + zeile
+    s, lampe, _ = szene(breit, hoch)
+    stoffe = spielmesh.stoffe()
+    for name, zahl, _, mass, fuss, arc in liste:
+        me = spielmesh.netz(MODELLE, name)
+        for m in stoffe:
+            me.materials.append(m)
+        p = plan[name]
+        for k in range(zahl):
+            o = bpy.data.objects.new(name, me)
+            o.location = ort(p["x"] + (k % p["spalten"] + 0.5) * p["feld"], p["y"] + (k // p["spalten"] + fuss) * p["feld"], breit, hoch)
+            o.rotation_euler = (0, 0, arc[0] + arc[1] * k / (zahl - 1) if arc else 0)
+            o.scale = (mass * M,) * 3
+            s.collection.objects.link(o)
+    felder = [(p["x"] + k % p["spalten"] * p["feld"], p["y"] + k // p["spalten"] * p["feld"], p["feld"]) for p in plan.values() for k in range(p["zahl"])]
+    rendern(s, lampe, f"{AUS}/eis", felder)
+    json.dump({"breit": breit, "hoch": hoch, "dichte": DICHTE, "teile": plan}, open(f"{AUS}/eis.json", "w"), indent=1)
+    print("eis", breit, hoch)
+
+
+if NUR == "eis":
+    eis()
+    raise SystemExit
 if NUR == "roller":
     roller()
     raise SystemExit

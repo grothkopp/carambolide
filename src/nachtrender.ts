@@ -1,8 +1,8 @@
 import Phaser from "phaser";
 import { fieldHeight } from "./bildraum";
 import { ersatz } from "./ersatzbild";
-import { DICHTE, geladen, gerendert, kartenId, kartenIn, ladeKarte, notiz } from "./nachtkarte";
-import { FIGURENBLAETTER, ladeFiguren, Nachtfiguren, tiefe } from "./nachtfiguren";
+import { DICHTE, geladen, gerendert, kartenId, kartenIn, ladeKarte, licht, notiz } from "./nachtkarte";
+import { figurenblaetter, ladeFiguren, Nachtfiguren, tiefe } from "./nachtfiguren";
 import { wagenVorab } from "./nachtwagen";
 import { nachtton } from "./nachtton";
 import { kegel } from "./stadthof-bild";
@@ -25,20 +25,23 @@ const ERSETZT = [
     "stadt-fernkorridor",
     "kleinteile",
   ],
-  NACHT = "#06080c",
-  // The sprites' sheets, which a picture needs before it shows.
-  FIGUREN = [...FIGURENBLAETTER, "nachtreihe-stadt"];
+  // Past the picture's edge: the night, or by day the snow.
+  RAND = { nacht: "#06080c", tag: "#c7d0da" };
+
+// The sprites' sheets a picture needs before it shows, in its light; the city's scooters only by night.
+const figuren = (id: string) =>
+  licht(id) === "tag" ? figurenblaetter("tag") : [...figurenblaetter("nacht"), "nachtreihe-stadt"];
 
 function ladeAlles(load: Phaser.Loader.LoaderPlugin, id: string) {
   const karte = ladeKarte(load, id);
-  if (FIGUREN.every((key) => load.textureManager.exists(key))) return karte;
-  ladeFiguren(load);
-  load.image("nachtreihe-stadt", reiheStadt);
+  if (figuren(id).every((key) => load.textureManager.exists(key))) return karte;
+  ladeFiguren(load, licht(id));
+  if (licht(id) === "nacht") load.image("nachtreihe-stadt", reiheStadt);
   return true;
 }
 
 const bereit = (textures: Phaser.Textures.TextureManager, id: string) =>
-  geladen(textures, id) && FIGUREN.every((key) => textures.exists(key));
+  geladen(textures, id) && figuren(id).every((key) => textures.exists(key));
 
 type Bild = Phaser.GameObjects.Image;
 
@@ -81,12 +84,12 @@ class Nachtrender {
   private versteckt: Bild[] = [];
   private kegel?: Bild;
   private glut?: Bild;
-  private figurenFertig = false;
+  private tag = false;
 
   constructor(scene: Phaser.Scene, kurs: () => string) {
     this.scene = scene;
     this.kurs = kurs;
-    this.figuren = new Nachtfiguren(scene);
+    this.figuren = new Nachtfiguren(scene, licht(kartenId(kurs(), fieldHeight(scene))));
     this.ton = nachtton(scene);
   }
 
@@ -152,14 +155,16 @@ class Nachtrender {
       this.ton.aus();
       return this.nachladen(id);
     }
-    if (!this.figurenFertig) this.figuren.fertig();
-    this.figurenFertig = true;
+    this.tag = licht(id) === "tag";
+    this.figuren.fertig();
+    this.figuren.setzeLicht(licht(id));
     this.legen(id);
-    this.ton.an();
+    // The painted sprites take the night's tint only at night.
+    if (this.tag) this.ton.aus();
+    else this.ton.an();
     kegel.an = false;
     ersatz.zeichnen = this.figuren.zeichnen;
-    // Past the picture's edge there is only the night.
-    scene.cameras.main.setBackgroundColor(NACHT);
+    scene.cameras.main.setBackgroundColor(RAND[licht(id)]);
     this.versteckt = scene.children.list.filter((o) => ERSETZT.includes(o.name)) as Bild[];
     for (const altes of this.versteckt) altes.setVisible(false);
     lichter(scene);
@@ -171,23 +176,28 @@ class Nachtrender {
     this.glut ??= scene.add.image(0, 0, "nachtruecklicht").setDepth(2.9).setBlendMode(Phaser.BlendModes.ADD);
   };
 
-  // The other courses' pictures of this format, behind the game, so a course chosen next has its own at once.
+  // The other pictures of this format and light, which is to say of this world, behind the game, so a course chosen
+  // next has its own at once. All worlds' pictures together would be tens of MB on a phone.
   vorrat = () => {
     const { load } = this.scene,
-      format = fieldHeight(this.scene) > 200 ? "hoch" : "quer";
-    if (load.isLoading()) return;
-    if (kartenIn(format).filter((id) => ladeKarte(load, id)).length) load.start();
+      hier = kartenId(this.kurs(), fieldHeight(this.scene)),
+      welt = kartenIn(fieldHeight(this.scene) > 200 ? "hoch" : "quer").filter(
+        (id) => licht(id) === licht(hier),
+      );
+    if (load.isLoading() || !notiz(hier)) return;
+    if (welt.filter((id) => ladeKarte(load, id)).length) load.start();
   };
 
   // After the sprites are placed: the car's light turns with it on the ground, which the view foreshortens up the
   // screen.
-  licht = () => {
+  scheinwerfer = () => {
     const { wagen } = this.figuren,
-      an = this.karte.length > 0 && wagen.da;
+      // By day the car's light does not show on the ground.
+      an = this.karte.length > 0 && wagen.da && !this.tag;
     this.kegel?.setVisible(an);
     this.glut?.setVisible(an);
     if (!this.karte.length) return;
-    this.ton.neue();
+    if (!this.tag) this.ton.neue();
     if (!an) return;
     const dx = Math.cos(wagen.winkel),
       dy = -0.78 * Math.sin(wagen.winkel);
@@ -204,7 +214,7 @@ export function ladeNachtrender(load: Phaser.Loader.LoaderPlugin, kurs: string) 
   if (!gerendert()) return;
   if (notiz(kartenId(kurs, fieldHeight(load.scene)))) {
     ladeAlles(load, kartenId(kurs, fieldHeight(load.scene)));
-    wagenVorab();
+    wagenVorab(licht(kartenId(kurs, fieldHeight(load.scene))));
   }
   ersatz.bild = (id, height) => bereit(load.textureManager, kartenId(id, height));
 }
@@ -215,10 +225,10 @@ export function nachtrender(scene: Phaser.Scene, kurs: () => string) {
   render.zeigen();
   scene.time.delayedCall(1500, render.vorrat);
   scene.events.on("bahnstart", render.zeigen);
-  scene.events.on("prerender", render.licht);
+  scene.events.on("prerender", render.scheinwerfer);
   scene.events.once("shutdown", () => {
     ersatz.zeichnen = ersatz.bild = undefined;
     scene.events.off("bahnstart", render.zeigen);
-    scene.events.off("prerender", render.licht);
+    scene.events.off("prerender", render.scheinwerfer);
   });
 }

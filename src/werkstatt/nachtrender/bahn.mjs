@@ -30,6 +30,10 @@ for (const format of nur ? [nur] : ["quer", "hoch"]) {
   lauf("bun", [join(hier, "export.mjs"), origin, bahn, daten, ...(format === "hoch" ? ["hoch"] : [])]);
   lauf(blender, ["-b", "--factory-startup", "-P", join(hier, "szene.py"), "--", daten, karte, "4", "96"]);
   const [w, h] = lauf("magick", ["identify", "-format", "%w %h", karte]).split(" ").map(Number);
+  const notiz = JSON.parse(readFileSync(karte.replace(".png", "-vorn.json"), "utf8")),
+    // A day picture's snow is fine grain all over: at 90 it weighed 4 to 5 MB a format, at 80 half that, alike to
+    // the eye. The night's dark pictures stay at 90.
+    guete = notiz.licht === "tag" ? "80" : "90";
   const spalten = Math.ceil(w / SCHRITT),
     zeilen = Math.ceil(h / SCHRITT),
     schritt = [Math.ceil(w / spalten), Math.ceil(h / zeilen)];
@@ -44,7 +48,7 @@ for (const format of nur ? [nur] : ["quer", "hoch"]) {
       "+repage",
       kachel,
     ]);
-    lauf("cwebp", ["-quiet", "-q", "90", "-m", "6", kachel, "-o", `${ziel}-${i}.webp`]);
+    lauf("cwebp", ["-quiet", "-q", guete, "-m", "6", kachel, "-o", `${ziel}-${i}.webp`]);
   }
   lauf("cwebp", [
     "-quiet",
@@ -58,7 +62,6 @@ for (const format of nur ? [nur] : ["quer", "hoch"]) {
     "-o",
     `${ziel}-vorn.webp`,
   ]);
-  const notiz = JSON.parse(readFileSync(karte.replace(".png", "-vorn.json"), "utf8"));
   notiz.karte = { ...notiz.karte, schritt, spalten, zeilen };
   writeFileSync(`${ziel}.json`, JSON.stringify(notiz));
   lauf(join(hier, "..", "..", "..", "..", "node_modules", ".bin", "prettier"), ["--write", `${ziel}.json`]);

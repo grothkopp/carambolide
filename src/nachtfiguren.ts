@@ -8,6 +8,10 @@ import hell from "./assets/studie/teile-hell.webp";
 import stadtplan from "./assets/studie/stadt.json";
 import stadtDunkel from "./assets/studie/stadt-dunkel.webp";
 import stadtHell from "./assets/studie/stadt-hell.webp";
+import teileTag from "./assets/studie/teile-tag.webp";
+import eisplan from "./assets/studie/eis.json";
+import eisTag from "./assets/studie/eis-tag.webp";
+import type { Licht as Tageslicht } from "./nachtwagen";
 
 // The rendered study's moving things (`werkstatt/nachtrender/figuren.py`): each of the game's models the comic
 // layer would draw shows as a rendered sprite instead, the car in its damage and paint, bumper, small props and
@@ -15,20 +19,45 @@ import stadtHell from "./assets/studie/stadt-hell.webp";
 // the lit one lies over the dark one the more, the nearer a light of the rendered street stands. All of them sort
 // by where they stand on the ground, together with the pieces of the street that can cover them (`tiefe`).
 type Bild = Phaser.GameObjects.Image;
-type Teil = { x: number; y: number; feld: number; zahl: number; spalten: number; mass: number; fuss: number };
+// `bogen`: its frames span this arc of headings (start, width) instead of the full turn.
+type Teil = {
+  x: number;
+  y: number;
+  feld: number;
+  zahl: number;
+  spalten: number;
+  mass: number;
+  fuss: number;
+  bogen?: number[];
+};
 // px per world unit of every sheet (`figuren.py`).
 const DICHTE = plan.dichte;
-// A part's frames lie on one of two sheet pairs: the props (`teile`) or the city's vehicles (`stadt`).
-type Blatt = { teile: Record<string, Teil>; keys: readonly string[]; dunkel: string; hell: string };
+// A part's frames lie on one of the sets: the props (`teile`), the city's vehicles (`stadt`) or the ice yards'
+// mechanisms (`eis`). By night a set has a dark and a lit sheet, by day one (`tag`), each where it has them at all:
+// the city's vehicles never leave the night, the ice world's never the day.
+type Blatt = {
+  teile: Record<string, Teil>;
+  keys: readonly string[];
+  dunkel?: string;
+  hell?: string;
+  tag?: { key: string; url: string };
+};
 type Licht = readonly number[];
 const SAETZE: Blatt[] = [
-    { teile: plan.teile, keys: ["nachtteile-dunkel", "nachtteile-hell"], dunkel, hell },
+    {
+      teile: plan.teile,
+      keys: ["nachtteile-dunkel", "nachtteile-hell"],
+      dunkel,
+      hell,
+      tag: { key: "nachtteile-tag", url: teileTag },
+    },
     {
       teile: stadtplan.teile,
       keys: ["nachtstadt-dunkel", "nachtstadt-hell"],
       dunkel: stadtDunkel,
       hell: stadtHell,
     },
+    { teile: eisplan.teile, keys: [], tag: { key: "nachteis-tag", url: eisTag } },
   ],
   TEILE: Record<string, Teil & { blatt: Blatt }> = {},
   WAGEN: Teil = { x: 0, y: 0, feld: WAGENFELD, zahl: 64, spalten: 1, mass: 7.3, fuss: 0.5 },
@@ -41,6 +70,18 @@ for (const blatt of SAETZE)
     TEILE[name] = { ...t, blatt };
     NAMEN[name] = Array.from({ length: t.zahl }, (_, k) => `${name}:${k}`);
   }
+
+// What lies flat on the ground and carries the car: it sorts under everything that stands.
+const FLACH = new Set(["iceFloe"]);
+
+// The frame for a heading: of the full turn, or of the part's arc.
+function richtung(t: Teil, winkel: number) {
+  if (t.bogen) {
+    const k = Math.round(((winkel - t.bogen[0]) / t.bogen[1]) * (t.zahl - 1));
+    return Math.max(0, Math.min(t.zahl - 1, k));
+  }
+  return ((Math.round((winkel * t.zahl) / TAU) % t.zahl) + t.zahl) % t.zahl;
+}
 
 // Where a thing standing at ground height y sorts among the others; the fan of the headlights lies at 2.9.
 export const tiefe = (y: number) => 3 + (y + 1000) / 20000;
@@ -57,10 +98,14 @@ function schein(x: number, y: number, lichter: readonly Licht[]) {
   return Math.min(1, summe);
 }
 
-// The sheets' texture keys, which a rendered picture needs loaded before it shows.
-export const FIGURENBLAETTER = SAETZE.flatMap((b) => b.keys);
-export function ladeFiguren(load: Phaser.Loader.LoaderPlugin) {
-  for (const b of SAETZE) load.image(b.keys[0], b.dunkel).image(b.keys[1], b.hell);
+// The sheets' texture keys in a light, which a rendered picture needs loaded before it shows.
+export const figurenblaetter = (licht: Tageslicht) =>
+  SAETZE.flatMap((b) => (licht === "tag" ? (b.tag ? [b.tag.key] : []) : b.keys));
+export function ladeFiguren(load: Phaser.Loader.LoaderPlugin, licht: Tageslicht) {
+  for (const b of SAETZE)
+    if (licht === "tag" && b.tag) load.image(b.tag.key, b.tag.url);
+    else if (licht === "nacht" && b.dunkel && b.hell)
+      load.image(b.keys[0], b.dunkel).image(b.keys[1], b.hell);
 }
 
 export class Nachtfiguren {
@@ -74,17 +119,28 @@ export class Nachtfiguren {
   private wagenpaar?: Bild[];
   private readonly seil: Phaser.GameObjects.Rectangle;
   private benutzt = 0;
+  private licht: Tageslicht;
+  private readonly gerahmt = new Set<string>();
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, licht: Tageslicht) {
     this.scene = scene;
-    this.blaetter = new Nachtwagen(scene);
+    this.licht = licht;
+    this.blaetter = new Nachtwagen(scene, licht);
     this.seil = scene.add.rectangle(0, 0, 1, 1, 0x23252b).setOrigin(0, 0.5).setVisible(false);
   }
 
-  // Every model's frames on both sheets.
+  // The course's light: its sheets for the car and the props.
+  setzeLicht(licht: Tageslicht) {
+    this.licht = licht;
+    this.blaetter.setzeLicht(licht);
+  }
+
+  // Every model's frames on every sheet that has loaded, once.
   fertig() {
     for (const [name, t] of Object.entries(TEILE))
-      for (const key of t.blatt.keys) {
+      for (const key of [...t.blatt.keys, t.blatt.tag?.key ?? ""]) {
+        if (!this.scene.textures.exists(key) || this.gerahmt.has(key + name)) continue;
+        this.gerahmt.add(key + name);
         const textur = this.scene.textures.get(key);
         for (let k = 0; k < t.zahl; k++)
           textur.add(
@@ -106,11 +162,16 @@ export class Nachtfiguren {
     const y = m.y - 0.74 * (m.z ?? 0),
       skala = m.size / t.mass / DICHTE,
       // What stands on something, as the car on the tow truck's deck, lies over it.
-      rang = tiefe(m.y) + (m.z ?? 0) * 1e-5;
+      rang = FLACH.has(m.mesh) ? 2.96 : tiefe(m.y) + (m.z ?? 0) * 1e-5;
     for (let i = 0; i < 2; i++) {
       const bild = paar[i];
       if (bild.texture.key !== keys[i] || bild.frame.name !== frame) bild.setTexture(keys[i], frame);
-      bild.setOrigin(0.5, t.fuss).setPosition(m.x, y).setScale(skala).setVisible(true);
+      // A floe that ferries the car is stretched to the ferry's width.
+      bild
+        .setOrigin(0.5, t.fuss)
+        .setPosition(m.x, y)
+        .setScale(skala * (m.stretch ?? 1), skala)
+        .setVisible(true);
       if (bild.depth !== rang + i * 1e-6) bild.setDepth(rang + i * 1e-6);
     }
     paar[1].setAlpha(schein(m.x, m.y, this.lichter));
@@ -141,14 +202,22 @@ export class Nachtfiguren {
       .setVisible(true);
   }
 
+  // A set's sheets in the course's light, if it has any there.
+  private blatt(b: Blatt) {
+    if (this.licht === "tag") return b.tag && [b.tag.key, b.tag.key];
+    return b.keys.length ? b.keys : undefined;
+  }
+
   private zeige(m: Model) {
     const winkel = m.angle ?? 0;
-    if (m.mesh === "wire") return this.spanne(m);
+    // The tow truck's cable and the icebreaker's mooring line are lines.
+    if (m.mesh === "wire" || m.mesh === "mooringLine") return this.spanne(m);
     if (m.mesh === "car") return this.fahre(m, winkel);
-    const t = TEILE[m.mesh];
-    if (!t) return;
-    const k = ((Math.round((winkel * t.zahl) / TAU) % t.zahl) + t.zahl) % t.zahl;
-    this.stelle(m, t, (this.paare[this.benutzt++] ??= this.neuesPaar()), t.blatt.keys, NAMEN[m.mesh][k]);
+    const t = TEILE[m.mesh],
+      keys = t && this.blatt(t.blatt);
+    if (!keys) return;
+    const k = richtung(t, winkel);
+    this.stelle(m, t, (this.paare[this.benutzt++] ??= this.neuesPaar()), keys, NAMEN[m.mesh][k]);
   }
 
   zeichnen = (modelle: Model[]) => {

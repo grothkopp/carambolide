@@ -1,0 +1,26 @@
+{
+  "breit": 2048,
+  "hoch": 1664,
+  "dichte": 5.333333333333333,
+  "teile": {
+    "iceFloe": {
+      "x": 0,
+      "y": 0,
+      "feld": 341,
+      "zahl": 1,
+      "spalten": 1,
+      "mass": 8,
+      "fuss": 0.5
+    },
+    "breakerBow": {
+      "x": 341,
+      "y": 0,
+      "feld": 416,
+      "zahl": 16,
+      "spalten": 4,
+      "mass": 8,
+      "fuss": 0.5,
+      "bogen": [-1.57, 1.77]
+    }
+  }
+}
