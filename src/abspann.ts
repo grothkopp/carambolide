@@ -3,6 +3,7 @@ import worlds from "./welten.json";
 import { campaignStars, earnedStars, type ClubScores, type CourseId } from "./bestmarke";
 import { caromBadges } from "./carambolage";
 import { LACKE, lackId, lackOffen } from "./lackiererei";
+import { autoradio } from "./autoradio";
 
 // After the twentieth course: the tow truck hauls the wreck through every world while the credits roll, then a
 // board sums up the campaign with a line to share. Skipping, Escape or the end of the roll go to the board.
@@ -35,6 +36,7 @@ export class Abspann {
     this.rolle.hidden = false;
     this.dialog.querySelector<HTMLElement>(".abspann-ueberspringen")!.hidden = false;
     this.fuelleTafel(scores);
+    autoradio().abspann();
     this.dialog.showModal();
     this.dialog.querySelector<HTMLElement>(".abspann-ueberspringen")!.focus();
   }

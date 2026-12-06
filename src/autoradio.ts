@@ -1,5 +1,5 @@
 import { setText } from "./sprache";
-import folge from "./radio.json" with { type: "json" };
+import plan from "./radio.json" with { type: "json" };
 
 // The car radio at the bottom edge: it plays the songs in assets/radio one after another, names the one playing on
 // its display, skips both ways and switches the music on and off apart from the game sound, on the radio and in the
@@ -12,7 +12,8 @@ const KEY = "restwert:radio";
 const dateien = import.meta.glob<string>("./assets/radio/*.mp3", { eager: true, import: "default" });
 // A song's title is its file name without ".mp3". The songs play in the order of `radio.json`, roughly the worlds'
 // order, so a song about a world tends to come on there (Stefan, 6 December 2026); one it does not name comes after
-// them, by title.
+// them, by title. Its `abspann` plays from the start when the credits roll.
+const folge = plan.reihenfolge;
 const platz = (titel: string) => {
   const nr = folge.indexOf(titel);
   return nr < 0 ? folge.length : nr;
@@ -91,6 +92,17 @@ class Autoradio {
     this.audio.removeAttribute("src");
     this.box.hidden = songs.length === 0;
     this.zeigen();
+  }
+
+  // The credits' song, from its start, if the music is on.
+  abspann() {
+    const nr = this.songs.findIndex((s) => s.titel === plan.abspann);
+    if (nr < 0) return;
+    this.nr = nr;
+    this.ab = 0;
+    this.audio.removeAttribute("src");
+    this.zeigen();
+    this.merken();
   }
 
   private umschalten() {

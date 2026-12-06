@@ -19,6 +19,8 @@ test("Nach der zwanzigsten Bahn rollt der Abspann statt der Ergebniskarte", asyn
   await expect(page.locator("#ergebnis")).toBeHidden();
   await expect(credits.locator(".abspann-rolle")).toContainText("Annoying Prompt Guy");
   await expect(credits.locator(".abspann-rolle")).toContainText("Claude");
+  // The radio plays the credits' song.
+  await expect(page.locator("#autoradio .radio-titel")).toHaveText("The Tow Truck Knows My Name");
   expect(
     await credits.locator(".abspann-band img").evaluateAll((imgs) => imgs.length),
   ).toBeGreaterThanOrEqual(6);
