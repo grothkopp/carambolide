@@ -75,6 +75,8 @@ function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone, w
   const zuSehen = imHof && car.sink < 1;
   if (zuSehen) models.push(body);
   wear.models(body, models, zuSehen);
+  // A stand-in also draws what moves through a city yard, which the comic layer leaves to the yard.
+  if (ersatz.zeichnen) ersatz.fahrzeuge?.(models);
   return models;
 }
 

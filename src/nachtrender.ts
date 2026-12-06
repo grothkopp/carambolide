@@ -1,52 +1,44 @@
 import Phaser from "phaser";
 import { fieldHeight } from "./bildraum";
 import { ersatz } from "./ersatzbild";
-import { ladeFiguren, Nachtfiguren, tiefe } from "./nachtfiguren";
+import { DICHTE, geladen, gerendert, kartenId, kartenIn, ladeKarte, notiz } from "./nachtkarte";
+import { FIGURENBLAETTER, ladeFiguren, Nachtfiguren, tiefe } from "./nachtfiguren";
 import { wagenVorab } from "./nachtwagen";
 import { nachtton } from "./nachtton";
 import { kegel } from "./stadthof-bild";
 import reiheStadt from "./assets/studie/reihe-stadt.webp";
 
-const dateien = import.meta.glob<string>("./assets/studie/*-nacht-*-*.webp", {
-    eager: true,
-    import: "default",
-  }),
-  notizen = import.meta.glob<Notiz>("./assets/studie/*-nacht-*.json", { eager: true, import: "default" });
-
-// Second graphics study (branch sg/grafik-studie, Stefan, 6 December 2026): the first one relit the game's painted
-// picture with a shader and still read as that picture. This one swaps the picture for a rendered one. The
-// workshop (`werkstatt/nachtrender`) builds the course as a 3D scene in Blender from the game's own data (road,
-// bank pieces, blocks, street lamps, the yard's models, parked cars), with wet asphalt and paving as materials and
-// the lamps as lights, and Cycles renders it through the game's camera: 38.7 degrees off the vertical, 4 px per
-// unit. The picture lies under the car as the course's ground, banks, buildings and yard; whatever moves is a
-// rendered sprite (`nachtfiguren.ts`), and the comic layer rests. `?grafik=render` turns it on, for Backlot only.
-// A course lies differently on an upright phone, where the field is 240 units high instead of 180, so each
-// format has its own picture (`quer`, `hoch`): two tiles across, three down, each a unit larger than its step so no
-// seam shows between them, starting 160 units outside the game's own baked rectangle so a zoomed-out view stays
-// inside it. `hoch` is the height of a tile in px. The yard's models are cut out of the picture once more
-// (`vorn`): each piece lies over whatever stands behind it.
-type Notiz = {
-  vorn: { sx: number; sy: number; w: number; h: number; x: number; y: number; fuss: number }[];
-  lichter: number[][];
-};
-const DICHTE = 4,
-  BREIT = 2040,
-  KARTEN: Record<string, { x: number; y: number; hoch: number }> = {
-    "hinterhof-quer": { x: -372, y: -370, hoch: 1655 },
-    "hinterhof-hoch": { x: -372, y: -370, hoch: 1735 },
-  },
-  // The game's own banks, yard backdrop, headlight cones, far surroundings and prop sprites, which the picture
-  // and its sprites replace.
-  ERSETZT = [
+// The rendered picture (Stefan, 6 December 2026: it ran smoothest on his phone, and the game moves over to it course
+// by course): the workshop (`werkstatt/nachtrender`) builds a course as a 3D scene in Blender from the game's own
+// data (road, banks, blocks, street lamps, the yard's models, parked cars), with wet asphalt and paving as materials
+// and the lamps as lights, and Cycles renders it through the game's camera, 38.7 degrees off the vertical. The
+// picture (`nachtkarte.ts`) lies under the car as the course's ground, banks, buildings and yard; whatever moves is
+// a rendered sprite (`nachtfiguren.ts`), and the comic layer rests. The yard's models are cut out of the picture
+// once more (`vorn`): each piece lies over whatever stands behind it. A course without a picture keeps the game's.
+const ERSETZT = [
+    // The game's own banks, yard backdrop, far surroundings and prop sprites, which the picture and its sprites
+    // replace. The city yards' vans, trains and bridge (`stadthof`) still show as the game draws them.
     "anlauf-waende",
     "hof-kulisse",
-    "stadthof",
     "anlauf-umland",
     "anlauf-fernstrasse",
     "stadt-fernkorridor",
     "kleinteile",
   ],
-  NACHT = "#06080c";
+  NACHT = "#06080c",
+  // The sprites' sheets, which a picture needs before it shows.
+  FIGUREN = [...FIGURENBLAETTER, "nachtreihe-stadt"];
+
+function ladeAlles(load: Phaser.Loader.LoaderPlugin, id: string) {
+  const karte = ladeKarte(load, id);
+  if (FIGUREN.every((key) => load.textureManager.exists(key))) return karte;
+  ladeFiguren(load);
+  load.image("nachtreihe-stadt", reiheStadt);
+  return true;
+}
+
+const bereit = (textures: Phaser.Textures.TextureManager, id: string) =>
+  geladen(textures, id) && FIGUREN.every((key) => textures.exists(key));
 
 type Bild = Phaser.GameObjects.Image;
 
@@ -86,8 +78,10 @@ class Nachtrender {
   readonly figuren: Nachtfiguren;
   private readonly ton: ReturnType<typeof nachtton>;
   private karte: Bild[] = [];
+  private versteckt: Bild[] = [];
   private kegel?: Bild;
   private glut?: Bild;
+  private figurenFertig = false;
 
   constructor(scene: Phaser.Scene, kurs: () => string) {
     this.scene = scene;
@@ -97,55 +91,77 @@ class Nachtrender {
   }
 
   // The street's tiles, and over them the pieces that can cover a sprite.
-  private legen(id: string, karte: { x: number; y: number; hoch: number }) {
+  private legen(id: string) {
     const { scene } = this,
-      notiz = notizen[`./assets/studie/${id.replace("-", "-nacht-")}.json`];
-    for (let i = 0; i < 6; i++)
+      { karte, vorn, lichter } = notiz(id)!;
+    for (let i = 0; i < karte.spalten * karte.zeilen; i++)
       this.karte.push(
         scene.add
           .image(
-            karte.x + ((i % 2) * BREIT) / DICHTE,
-            karte.y + (Math.floor(i / 2) * karte.hoch) / DICHTE,
+            karte.x + ((i % karte.spalten) * karte.schritt[0]) / DICHTE,
+            karte.y + (Math.floor(i / karte.spalten) * karte.schritt[1]) / DICHTE,
             `nachtrender-${id}-${i}`,
           )
           .setOrigin(0)
           .setScale(1 / DICHTE)
           .setDepth(-1.4),
       );
-    const vorn = scene.textures.get(`nachtrender-${id}-vorn`);
-    for (const [i, v] of notiz.vorn.entries()) {
-      vorn.add(i, 0, v.sx, v.sy, v.w, v.h);
+    const stuecke = scene.textures.get(`nachtrender-${id}-vorn`);
+    for (const [i, v] of vorn.entries()) {
+      if (!stuecke.has(String(i))) stuecke.add(i, 0, v.sx, v.sy, v.w, v.h);
       this.karte.push(
         scene.add
-          .image(v.x, v.y, vorn, i)
+          .image(v.x, v.y, stuecke, i)
           .setOrigin(0)
           .setScale(1 / DICHTE)
           .setDepth(tiefe(v.fuss))
           .setName("nachtvorn"),
       );
     }
-    this.figuren.lichter = notiz.lichter;
+    this.figuren.lichter = lichter;
+  }
+
+  // The game's own picture again: what the last rendered one hid shows.
+  private abbauen() {
+    for (const k of this.karte) k.destroy();
+    this.karte = [];
+    for (const altes of this.versteckt) if (altes.active) altes.setVisible(true);
+    this.versteckt = [];
+    this.figuren.aus();
+    kegel.an = true;
+    ersatz.zeichnen = undefined;
+  }
+
+  // A picture that is not there yet loads, and shows if its course is still the one played.
+  private nachladen(id: string) {
+    const { load } = this.scene;
+    if (!ladeAlles(load, id)) return;
+    load.once("complete", () => {
+      if (kartenId(this.kurs(), fieldHeight(this.scene)) === id) this.zeigen();
+    });
+    load.start();
   }
 
   // The rendered street of this course, or the game's own picture where there is none.
   zeigen = () => {
     const { scene } = this,
-      id = this.kurs() + (fieldHeight(scene) > 200 ? "-hoch" : "-quer"),
-      karte = KARTE(this.kurs(), fieldHeight(scene));
-    for (const k of this.karte) k.destroy();
-    this.karte = [];
-    this.figuren.aus();
-    kegel.an = true;
-    ersatz.zeichnen = undefined;
-    if (!karte) return this.ton.aus();
-    this.legen(id, karte);
+      id = kartenId(this.kurs(), fieldHeight(scene));
+    this.abbauen();
+    if (!notiz(id)) return this.ton.aus();
+    if (!bereit(scene.textures, id)) {
+      this.ton.aus();
+      return this.nachladen(id);
+    }
+    if (!this.figurenFertig) this.figuren.fertig();
+    this.figurenFertig = true;
+    this.legen(id);
     this.ton.an();
     kegel.an = false;
     ersatz.zeichnen = this.figuren.zeichnen;
     // Past the picture's edge there is only the night.
     scene.cameras.main.setBackgroundColor(NACHT);
-    for (const altes of scene.children.list)
-      if (ERSETZT.includes(altes.name)) (altes as Bild).setVisible(false);
+    this.versteckt = scene.children.list.filter((o) => ERSETZT.includes(o.name)) as Bild[];
+    for (const altes of this.versteckt) altes.setVisible(false);
     lichter(scene);
     this.kegel ??= scene.add
       .image(0, 0, "nachtkegel")
@@ -153,6 +169,14 @@ class Nachtrender {
       .setDepth(2.9)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.glut ??= scene.add.image(0, 0, "nachtruecklicht").setDepth(2.9).setBlendMode(Phaser.BlendModes.ADD);
+  };
+
+  // The other courses' pictures of this format, behind the game, so a course chosen next has its own at once.
+  vorrat = () => {
+    const { load } = this.scene,
+      format = fieldHeight(this.scene) > 200 ? "hoch" : "quer";
+    if (load.isLoading()) return;
+    if (kartenIn(format).filter((id) => ladeKarte(load, id)).length) load.start();
   };
 
   // After the sprites are placed: the car's light turns with it on the ground, which the view foreshortens up the
@@ -174,24 +198,22 @@ class Nachtrender {
   };
 }
 
-const KARTE = (id: string, height: number) => KARTEN[id + (height > 200 ? "-hoch" : "-quer")];
-
-// With `?grafik=render`, the study's pictures load with the game's own, so the first picture is already the
-// rendered one, and the game paints no picture of its own for a course the study has one of.
-export function ladeNachtrender(load: Phaser.Loader.LoaderPlugin) {
-  if (new URLSearchParams(location.search).get("grafik") !== "render") return;
-  for (const [pfad, url] of Object.entries(dateien))
-    load.image("nachtrender-" + pfad.replace(/^.*\/|-nacht|\.webp$/g, ""), url);
-  ladeFiguren(load);
-  load.image("nachtreihe-stadt", reiheStadt);
-  wagenVorab();
-  ersatz.bild = (id, height) => !!KARTE(id, height);
+// The pictures of the course the game opens on load with the game's own, so its first frame is already the rendered
+// one, and the game paints no picture of its own for a course whose rendered one is there (`ersatz.bild`).
+export function ladeNachtrender(load: Phaser.Loader.LoaderPlugin, kurs: string) {
+  if (!gerendert()) return;
+  if (notiz(kartenId(kurs, fieldHeight(load.scene)))) {
+    ladeAlles(load, kartenId(kurs, fieldHeight(load.scene)));
+    wagenVorab();
+  }
+  ersatz.bild = (id, height) => bereit(load.textureManager, kartenId(id, height));
 }
 
 export function nachtrender(scene: Phaser.Scene, kurs: () => string) {
+  if (!gerendert()) return;
   const render = new Nachtrender(scene, kurs);
-  render.figuren.fertig();
   render.zeigen();
+  scene.time.delayedCall(1500, render.vorrat);
   scene.events.on("bahnstart", render.zeigen);
   scene.events.on("prerender", render.licht);
   scene.events.once("shutdown", () => {

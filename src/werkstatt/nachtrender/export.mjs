@@ -65,6 +65,8 @@ const data = await page.evaluate(`(async () => {
       { x: course.start[0], y: height * 0.6 + course.start[1] },
       { x: 146, y: height * 0.6 + (course.start[1] + course.park[1]) * 0.35 },
       { x: course.park[0], y: height * 0.6 + course.park[1] }] },
+    // What runs through a city yard beside the course: a street, a track, the depot's sidings or a building pit.
+    korridor,
     reihe: reihe(bahn), sperre: sperre(bahn), course,
   }));
 })()`);

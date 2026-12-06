@@ -71,7 +71,7 @@ class Yard extends Phaser.Scene {
   private drag: DragAnchor = createDrag(0, 0, 0, false);
 
   preload() {
-    loadCourts(this.load);
+    loadCourts(this.load, this.selection.courseId);
     loadSounds(this);
   }
 

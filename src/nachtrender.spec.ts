@@ -2,9 +2,10 @@ import { expect, test } from "@playwright/test";
 import { anlauf } from "./anfahrten";
 import { groundAngle } from "./bildraum";
 import { collectErrors, pose, touchShot } from "./spieltest";
+import { readFileSync } from "node:fs";
 
-// The rendered study is opt-in: `?grafik=render` lays Backlot's rendered street and yard under the game and shows
-// every model as a rendered sprite; any other course and the game without the parameter stay as they are.
+// The rendered picture is the game's picture wherever a course has one (Stefan, 6 December 2026): its street and
+// yard lie under the game, every model shows as a rendered sprite. `?grafik=comic` keeps the painted picture.
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 type Page = import("@playwright/test").Page;
 const yard = "window.game.scene.getScenes(true)[0]";
@@ -45,14 +46,12 @@ const bilder = (page: Page) =>
   })()`);
 // The sheet's frame for a heading: 64 of them, counted against the clock on the ground.
 const richtung = (winkel: number) => (64 + Math.round((groundAngle(winkel) * 64) / (2 * Math.PI))) % 64;
-const offen = async (page: Page, zusatz = "&grafik=render") => {
+const offen = async (page: Page, zusatz = "") => {
   await page.goto("/examples/restwert/?bahn=hinterhof" + zusatz);
   await page.waitForFunction(bereit);
 };
 
-test("Mit grafik=render liegt Backlot gerendert unter gerenderten Figuren, und die Comic-Ebene ruht", async ({
-  page,
-}) => {
+test("Backlot liegt gerendert unter gerenderten Figuren, und die Comic-Ebene ruht", async ({ page }) => {
   const errors = collectErrors(page);
   await offen(page);
   // The picture loads with the game: it is there with the first frame, and the game paints none of its own.
@@ -139,14 +138,13 @@ const roller = (page: Page) =>
 test("Die Roller der Stadt sind gerenderte Bilder, solange die gerenderte Straße liegt", async ({ page }) => {
   await offen(page);
   await expect.poll(() => roller(page)).toBeLessThan(1);
-  await page.goto("/examples/restwert/?bahn=lieferfenster&grafik=render");
-  await page.waitForFunction(bereit);
-  await page.waitForTimeout(500);
-  expect(await roller(page)).toBeGreaterThan(5);
+  // With the painted picture the rendered scooters do not even load.
+  await offen(page, "&grafik=comic");
+  expect(await roller(page)).toBe(-1);
 });
 
-test("Ohne den Parameter und auf anderen Bahnen bleibt das Bild des Spiels", async ({ page }) => {
-  await offen(page, "");
+test("Mit grafik=comic und auf Bahnen ohne gerendertes Bild bleibt das Bild des Spiels", async ({ page }) => {
+  await offen(page, "&grafik=comic");
   expect(await bilder(page)).toMatchObject({
     kacheln: 0,
     vorn: 0,
@@ -157,11 +155,38 @@ test("Ohne den Parameter und auf anderen Bahnen bleibt das Bild des Spiels", asy
     spuren: 0,
     wagen: null,
   });
-  await page.goto("/examples/restwert/?bahn=lieferfenster&grafik=render");
+  await page.goto("/examples/restwert/?bahn=hof");
   await page.waitForFunction(bereit);
   await page.waitForTimeout(1500);
-  expect(await bilder(page)).toMatchObject({ kacheln: 0, vorn: 0, waende: true, comic: true, wagen: null });
+  expect(await bilder(page)).toMatchObject({ kacheln: 0, vorn: 0, comic: true, wagen: null });
 });
+
+const STADT = ["hinterhof", "lieferfenster", "wagenschuppen", "flachwagen", "hochbahn"];
+
+// Every city course opens on its own picture, there with the first frame (Stefan, 6 December 2026: the comic street
+// showed for a moment first), and the game paints none of its own.
+for (const [format, viewport] of [
+  ["hoch", { width: 375, height: 667 }],
+  ["quer", { width: 667, height: 375 }],
+] as const)
+  test.describe(`im Format ${format}`, () => {
+    test.use({ viewport });
+    for (const bahn of STADT)
+      test(`liegt auf ${bahn} das Bild ab dem ersten Bild unter der Bahn`, async ({ page }) => {
+        const errors = collectErrors(page),
+          { karte } = JSON.parse(
+            readFileSync(new URL(`./assets/studie/${bahn}-nacht-${format}.json`, import.meta.url), "utf8"),
+          ) as { karte: { spalten: number; zeilen: number } };
+        await page.goto(`/examples/restwert/?bahn=${bahn}`);
+        await page.waitForFunction(bereit);
+        expect(await bilder(page)).toMatchObject({
+          kacheln: karte.spalten * karte.zeilen,
+          comic: false,
+          eigenesBild: false,
+        });
+        expect(errors).toEqual([]);
+      });
+  });
 
 // An upright phone has a field 240 units high, and the whole approach lies 60 units further down: it has its own
 // picture, or the street would sit beside the road the car drives on (Stefan, 6 December 2026).

@@ -1,0 +1,54 @@
+import type Phaser from "phaser";
+
+// The rendered pictures of the courses (`werkstatt/nachtrender`), one per course and screen format (`quer`, and
+// `hoch` for an upright phone, whose field is 240 units high instead of 180). Each is cut into tiles of at most
+// 2048 px, a few px larger than their step so no seam shows; its notes say where it lies, how it is cut, which
+// pieces of it can cover a sprite (`vorn`) and where its lights stand.
+const dateien = import.meta.glob<string>("./assets/studie/*-nacht-*-*.webp", {
+    eager: true,
+    import: "default",
+  }),
+  notizen = import.meta.glob<Notiz>("./assets/studie/*-nacht-*.json", { eager: true, import: "default" });
+
+export type Notiz = {
+  karte: { x: number; y: number; schritt: [number, number]; spalten: number; zeilen: number };
+  vorn: { sx: number; sy: number; w: number; h: number; x: number; y: number; fuss: number }[];
+  lichter: number[][];
+};
+
+// px per unit of the pictures.
+export const DICHTE = 4;
+
+// The rendered picture is the game's picture wherever a course has one (Stefan, 6 December 2026); `?grafik=comic`
+// keeps the painted one everywhere.
+export const gerendert = () => new URLSearchParams(location.search).get("grafik") !== "comic";
+
+export const kartenId = (kurs: string, height: number) => kurs + (height > 200 ? "-hoch" : "-quer");
+const pfad = (id: string) => "./assets/studie/" + id.replace("-", "-nacht-");
+export const notiz = (id: string): Notiz | undefined => notizen[pfad(id) + ".json"];
+
+// The texture keys and files of a picture: its tiles, then its cut-out pieces.
+function bilder(id: string) {
+  const { spalten, zeilen } = notiz(id)!.karte;
+  return [...Array.from({ length: spalten * zeilen }, (_, i) => String(i)), "vorn"].map((teil) => ({
+    key: `nachtrender-${id}-${teil}`,
+    url: dateien[`${pfad(id)}-${teil}.webp`],
+  }));
+}
+
+export const geladen = (textures: Phaser.Textures.TextureManager, id: string) =>
+  !!notiz(id) && bilder(id).every((b) => textures.exists(b.key));
+
+// Queues a picture's files that are not there yet; false where nothing was queued.
+export function ladeKarte(load: Phaser.Loader.LoaderPlugin, id: string) {
+  if (!notiz(id)) return false;
+  const fehlt = bilder(id).filter((b) => !load.textureManager.exists(b.key));
+  for (const b of fehlt) load.image(b.key, b.url);
+  return fehlt.length > 0;
+}
+
+// Every picture of one format.
+export const kartenIn = (format: "quer" | "hoch") =>
+  Object.keys(notizen)
+    .map((p) => p.replace(/^.*\/|\.json$/g, "").replace("-nacht-", "-"))
+    .filter((id) => id.endsWith("-" + format));

@@ -214,6 +214,10 @@ MAT = {
     "parkgelb": stoff("parkgelb", (1.0, 0.66, 0.09), 0.45, leuchtet=0.22, schmutz=0.2),
     "neon": stoff("neon", (0.02, 0.7, 1.0), 0.3, leuchtet=22.0, schmutz=0),
     "tor": stoff("tor", (0.008, 0.007, 0.009), 0.9, schmutz=0),
+    "schotter": stoff("schotter", (0.06, 0.06, 0.07), 0.9, schmutz=0.5),
+    "schwelle": stoff("schwelle", (0.05, 0.035, 0.025), 0.8, schmutz=0.4),
+    "grube": stoff("grube", (0.012, 0.01, 0.012), 0.95, schmutz=0.3),
+    "grubenrand": stoff("grubenrand", (0.08, 0.06, 0.07), 0.9, schmutz=0.4),
 }
 
 
@@ -339,6 +343,65 @@ if bahn.get("abkuerzung"):
     k = Kiste()
     k.box("asphalt", ((a["von"]["x"] + a["bis"]["x"]) / 2, (a["von"]["y"] + a["bis"]["y"]) / 2), (dx, dy), lang, a["breite"], 0.0, 0.014)
     k.fertig("gasse")
+
+# What runs through a city yard beside the course (`stadtkorridor.ts`), as the game paints it: a street with a
+# crosswalk, a track with its platform, the depot's sidings, or a building pit under the elevated railway. What
+# moves on them (vans, wagons, the pit's bridge) is a sprite of its own (`figuren.py stadt`).
+def gleis(k, x0, y0, x1, y1):
+    """Ballast, sleepers every 7 units and two rails 14 apart, from (x0, y0) to (x1, y1)."""
+    dx, dy = x1 - x0, y1 - y0
+    lang = math.hypot(dx, dy)
+    mitte = ((x0 + x1) / 2, (y0 + y1) / 2)
+    k.box("schotter", mitte, (dx, dy), lang, 33, 0.0, 0.05)
+    for t in range(0, int(lang), 7):
+        k.box("schwelle", (x0 + dx * t / lang, y0 + dy * t / lang), (dx, dy), 2.5, 24, 0.05, 0.1)
+    for quer in (-7, 7):
+        k.box("stahl", mitte, (dx, dy), lang, 1.6, 0.1, 0.2, quer=quer * M)
+
+
+def korridor(kor, oben, unten, links, rechts):
+    k, h_feld = Kiste(), kurs["height"]
+    typ, x, base = kor["typ"], kor["x"], kor["base"]
+    if typ == "verkehr":
+        k.box("asphalt", (x, (oben + unten) / 2), (0, 1), unten - oben, 36, 0.0, 0.013)
+        for quer in (-14.8, 14.8):
+            k.box("strich", (x + quer, (oben + unten) / 2), (0, 1), unten - oben, 1.3, 0.013, 0.016)
+        y = math.floor(oben / 18) * 18
+        while y < unten:
+            if not base - 32 < y < base + 26:
+                k.box("strich", (x, y + 4), (0, 1), 8, 1.6, 0.013, 0.016)
+            y += 18
+        for y in range(int(base - 22), int(base + 23), 9):
+            k.box("weiss", (x, y + 2), (1, 0), 22, 4, 0.013, 0.017)
+    elif typ == "zug":
+        gleis(k, x, oben, x, unten)
+        # The platform beside the track, with its yellow edge.
+        k.box("beton", (124, base), (1, 0), 30, 32, 0.0, 0.35)
+        k.box("gelb", (135.5, base), (0, 1), 28, 3, 0.35, 0.37)
+    elif typ == "depot":
+        for ry in (base - 42, base + 24):
+            gleis(k, links, ry, rechts, ry)
+        for gx in (96, 218):
+            k.box("gelb", (gx, base - 55), (1, 0), 4, 4, 0.0, 1.4)
+    else:  # baugrube: the pit, and the elevated railway's piers either side
+        w, h = kor["w"], kor["h"]
+        k.box("grube", (x, base), (1, 0), 2 * w, 2 * h, 0.0, 0.0135)
+        k.box("grubenrand", (x, base - h + 6), (1, 0), 2 * w - 6, 7, 0.0135, 0.014)
+        for sx in range(int(x - w), int(x + w - 4), 8):
+            for sy in (base - h - 1, base + h + 1):
+                k.box("gelb", (sx + 2, sy), (1, 0), 4, 2, 0.0, 0.03)
+        # Piers outside the yard only: inside it they would stand among the yard's models.
+        for px in (x - w - 28, x + w + 28):
+            y = math.floor(oben / 28) * 28
+            while y < unten:
+                if not -20 < y < h_feld + 20:
+                    k.box("beton", (px, y), (1, 0), 10, 6, 0.0, 6.0)
+                y += 28
+    k.fertig("korridor")
+
+
+if kurs.get("korridor"):
+    korridor(kurs["korridor"], voll["y"] - RAND, voll["y"] + voll["h"] + RAND, voll["x"] - RAND, voll["x"] + voll["w"] + RAND)
 
 # The parking bay, the stencil of `PickupZone` in abschlepper.ts: four corners and a P, painted on the yard. It
 # glows a little, so the goal reads away from the lamps as well.
@@ -684,7 +747,7 @@ def vorn_schicht():
             x0, y0, zeile = 0, y0 + zeile + 2, 0
         stuecke.append({"sx": x0, "sy": y0, "w": b - a, "h": d - c, "x": r["x"] + a / DICHTE, "y": r["y"] + c / DICHTE, "fuss": m["y"], "von": (a, c)})
         x0, zeile = x0 + b - a + 2, max(zeile, d - c)
-    hoch = y0 + zeile
+    hoch = max(1, y0 + zeile)  # a course without yard models still gets its (empty) sheet
     blatt = np.zeros((hoch, breit, 4), dtype=np.float32)
     for s_ in stuecke:
         a, c = s_.pop("von")
@@ -698,9 +761,9 @@ def vorn_schicht():
     aus.filepath_raw = OUT.replace(".png", "-vorn.png")
     aus.file_format = "PNG"
     aus.save()
-    json.dump({"vorn": stuecke, "lichter": LICHTER}, open(OUT.replace(".png", "-vorn.json"), "w"))
+    # Where the picture's top left lies in the game; `bahn.mjs` adds how it is cut into tiles.
+    json.dump({"karte": {"x": r["x"], "y": r["y"]}, "vorn": stuecke, "lichter": LICHTER}, open(OUT.replace(".png", "-vorn.json"), "w"))
     print("vorn", len(stuecke), breit, hoch)
 
 
-if VORN:
-    vorn_schicht()
+vorn_schicht()

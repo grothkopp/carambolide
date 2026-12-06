@@ -5,6 +5,9 @@ import { schaden } from "./wagenschaden";
 import plan from "./assets/studie/teile.json";
 import dunkel from "./assets/studie/teile-dunkel.webp";
 import hell from "./assets/studie/teile-hell.webp";
+import stadtplan from "./assets/studie/stadt.json";
+import stadtDunkel from "./assets/studie/stadt-dunkel.webp";
+import stadtHell from "./assets/studie/stadt-hell.webp";
 
 // The rendered study's moving things (`werkstatt/nachtrender/figuren.py`): each of the game's models the comic
 // layer would draw shows as a rendered sprite instead, the car in its damage and paint, bumper, small props and
@@ -13,16 +16,31 @@ import hell from "./assets/studie/teile-hell.webp";
 // by where they stand on the ground, together with the pieces of the street that can cover them (`tiefe`).
 type Bild = Phaser.GameObjects.Image;
 type Teil = { x: number; y: number; feld: number; zahl: number; spalten: number; mass: number; fuss: number };
+// px per world unit of every sheet (`figuren.py`).
+const DICHTE = plan.dichte;
+// A part's frames lie on one of two sheet pairs: the props (`teile`) or the city's vehicles (`stadt`).
+type Blatt = { teile: Record<string, Teil>; keys: readonly string[]; dunkel: string; hell: string };
 type Licht = readonly number[];
-const TEILE = plan.teile as Record<string, Teil>,
+const SAETZE: Blatt[] = [
+    { teile: plan.teile, keys: ["nachtteile-dunkel", "nachtteile-hell"], dunkel, hell },
+    {
+      teile: stadtplan.teile,
+      keys: ["nachtstadt-dunkel", "nachtstadt-hell"],
+      dunkel: stadtDunkel,
+      hell: stadtHell,
+    },
+  ],
+  TEILE: Record<string, Teil & { blatt: Blatt }> = {},
   WAGEN: Teil = { x: 0, y: 0, feld: WAGENFELD, zahl: 64, spalten: 1, mass: 7.3, fuss: 0.5 },
   M = 1 / 7.3,
   TAU = 2 * Math.PI,
-  BLAETTER = ["nachtteile-dunkel", "nachtteile-hell"],
   // Every model's frame names by heading, `<model>:<heading>`.
   NAMEN: Record<string, string[]> = {};
-for (const [name, t] of Object.entries(TEILE))
-  NAMEN[name] = Array.from({ length: t.zahl }, (_, k) => `${name}:${k}`);
+for (const blatt of SAETZE)
+  for (const [name, t] of Object.entries(blatt.teile)) {
+    TEILE[name] = { ...t, blatt };
+    NAMEN[name] = Array.from({ length: t.zahl }, (_, k) => `${name}:${k}`);
+  }
 
 // Where a thing standing at ground height y sorts among the others; the fan of the headlights lies at 2.9.
 export const tiefe = (y: number) => 3 + (y + 1000) / 20000;
@@ -39,8 +57,11 @@ function schein(x: number, y: number, lichter: readonly Licht[]) {
   return Math.min(1, summe);
 }
 
-export const ladeFiguren = (load: Phaser.Loader.LoaderPlugin) =>
-  load.image("nachtteile-dunkel", dunkel).image("nachtteile-hell", hell);
+// The sheets' texture keys, which a rendered picture needs loaded before it shows.
+export const FIGURENBLAETTER = SAETZE.flatMap((b) => b.keys);
+export function ladeFiguren(load: Phaser.Loader.LoaderPlugin) {
+  for (const b of SAETZE) load.image(b.keys[0], b.dunkel).image(b.keys[1], b.hell);
+}
 
 export class Nachtfiguren {
   lichter: readonly Licht[] = [];
@@ -62,9 +83,9 @@ export class Nachtfiguren {
 
   // Every model's frames on both sheets.
   fertig() {
-    for (const key of BLAETTER) {
-      const textur = this.scene.textures.get(key);
-      for (const [name, t] of Object.entries(TEILE))
+    for (const [name, t] of Object.entries(TEILE))
+      for (const key of t.blatt.keys) {
+        const textur = this.scene.textures.get(key);
         for (let k = 0; k < t.zahl; k++)
           textur.add(
             NAMEN[name][k],
@@ -74,7 +95,7 @@ export class Nachtfiguren {
             t.feld,
             t.feld,
           );
-    }
+      }
   }
 
   private neuesPaar() {
@@ -83,7 +104,7 @@ export class Nachtfiguren {
 
   private stelle(m: Model, t: Teil, paar: Bild[], keys: readonly string[], frame: string | number) {
     const y = m.y - 0.74 * (m.z ?? 0),
-      skala = m.size / t.mass / plan.dichte,
+      skala = m.size / t.mass / DICHTE,
       // What stands on something, as the car on the tow truck's deck, lies over it.
       rang = tiefe(m.y) + (m.z ?? 0) * 1e-5;
     for (let i = 0; i < 2; i++) {
@@ -127,7 +148,7 @@ export class Nachtfiguren {
     const t = TEILE[m.mesh];
     if (!t) return;
     const k = ((Math.round((winkel * t.zahl) / TAU) % t.zahl) + t.zahl) % t.zahl;
-    this.stelle(m, t, (this.paare[this.benutzt++] ??= this.neuesPaar()), BLAETTER, NAMEN[m.mesh][k]);
+    this.stelle(m, t, (this.paare[this.benutzt++] ??= this.neuesPaar()), t.blatt.keys, NAMEN[m.mesh][k]);
   }
 
   zeichnen = (modelle: Model[]) => {

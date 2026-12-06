@@ -2,11 +2,14 @@ import type Phaser from "phaser";
 import type { Course } from "./hofplan";
 import type { SandTracks } from "./fahrspuren";
 import { carReach } from "./bildraum";
+import type { Model } from "./comic-renderer";
+import { ersatz } from "./ersatzbild";
 import {
   drawBoxcars,
   drawOuterFlatcars,
   drawRaisedBridge,
   drawVans,
+  drawWarnLamps,
   paintCrosswalk,
   paintPitFloor,
   paintRailFloor,
@@ -54,6 +57,7 @@ export class Stadthof {
     this.tracks = tracks;
     this.low = scene.add.graphics().setDepth(-1.1).setName("stadthof-boden");
     this.g = scene.add.graphics().setDepth(2.62).setName("stadthof");
+    ersatz.fahrzeuge = (out) => this.fahrzeuge(out);
   }
 
   place(course: Course, height: number) {
@@ -106,6 +110,7 @@ export class Stadthof {
   }
 
   tick(delta: number) {
+    this.umstellen();
     if (this.mode === "none" || this.mode === "depot") return false;
     if (this.mode === "baugrube") {
       if (!this.lowering) return false;
@@ -121,6 +126,15 @@ export class Stadthof {
     if (this.mode === "zug") this.tracks.invalidate();
     this.drawOverlay();
     return false;
+  }
+
+  private zugLampen() {
+    this.trainState.x = this.laneX;
+    this.trainState.base = this.base;
+    this.trainState.height = this.height;
+    this.trainState.danger = this.boxcarAt(this.base);
+    this.trainState.pulse = Math.floor(this.elapsed / 220) % 2 === 0;
+    return this.trainState;
   }
 
   private syncPositions() {
@@ -188,7 +202,33 @@ export class Stadthof {
     return released ? "In der Baugrube · neuer Anlauf" : "In der Baugrube · Riegel am X lösen";
   }
 
+  // Where a stand-in draws the models (`ersatzbild.ts`), its picture holds the crosswalk, the track and the pit, and
+  // the vans, wagons and bridge are its sprites (`fahrzeuge`): the yard then paints only the warning lamps.
+  private nacht = false;
+  private umstellen() {
+    if (this.nacht === !!ersatz.zeichnen) return;
+    this.nacht = !!ersatz.zeichnen;
+    this.tracks.invalidate();
+    this.drawOverlay();
+  }
+
+  // The vans, wagons and the pit's bridge as models, for a stand-in to draw.
+  fahrzeuge(out: Model[]) {
+    const ein = (mesh: string, x: number, y: number) => out.push({ mesh, x, y, size: 1, angle: 0 });
+    const im = (y: number) => y > -520 && y < this.height + 520;
+    if (this.mode === "verkehr") {
+      const shift = Math.floor(((this.elapsed / this.period) * VAN_SPAN) / VAN_STEP);
+      this.vanYs.forEach((y, i) => im(y) && ein("van" + ((((i - shift) % 4) + 4) % 4), this.laneX, y));
+    } else if (this.mode === "zug") {
+      for (const y of this.boxYs) if (im(y)) ein("boxcar", this.laneX, y);
+      // A flatcar and the bridge stand at their north end, so a car on them sorts over them (`figuren.py stadt`).
+      for (const y of this.flatYs) if (im(y)) ein("flatcar", this.laneX, y - 24);
+    } else if (this.mode === "baugrube")
+      ein(this.bridge >= 1 ? "bridge" : "bridgeUp", this.laneX, this.base - 20);
+  }
+
   private paintFloor = (ctx: CanvasRenderingContext2D, scale: number) => {
+    if (this.nacht) return;
     ctx.save();
     ctx.scale(scale, scale);
     if (this.mode === "verkehr") paintCrosswalk(ctx, this.laneX, this.base);
@@ -206,17 +246,13 @@ export class Stadthof {
   private drawOverlay() {
     this.g.clear();
     this.low.clear();
+    if (this.nacht) return this.mode === "zug" && drawWarnLamps(this.g, this.zugLampen());
     if (this.mode === "verkehr") {
       const shift = Math.floor(((this.elapsed / this.period) * VAN_SPAN) / VAN_STEP);
       drawVans(this.g, this.laneX, this.height, this.vanYs, shift);
     } else if (this.mode === "zug") {
       drawOuterFlatcars(this.low, this.laneX, this.height, this.flatYs);
-      this.trainState.x = this.laneX;
-      this.trainState.base = this.base;
-      this.trainState.height = this.height;
-      this.trainState.danger = this.boxcarAt(this.base);
-      this.trainState.pulse = Math.floor(this.elapsed / 220) % 2 === 0;
-      drawBoxcars(this.g, this.trainState, this.boxYs);
+      drawBoxcars(this.g, this.zugLampen(), this.boxYs);
     } else if (this.mode === "baugrube" && this.bridge < 1) {
       drawRaisedBridge(this.g, this.laneX, this.base, this.pitHalfW, this.bridge);
     }

@@ -119,18 +119,26 @@ export function drawVans(g: Phaser.GameObjects.Graphics, x: number, height: numb
   }
 }
 
-export function drawBoxcars(
+// The platform's two warning lamps: red and flashing while a boxcar stands at the crossing.
+export function drawWarnLamps(
   g: Phaser.GameObjects.Graphics,
-  state: { x: number; base: number; height: number; danger: boolean; pulse: boolean },
-  ys: number[],
+  { base, danger, pulse }: { base: number; danger: boolean; pulse: boolean },
 ) {
-  const { x, base, height, danger, pulse } = state;
   const lamp = danger ? (pulse ? 0xff4b3e : 0x702220) : 0xffcf61;
   for (const ly of [base - 23, base + 23]) {
     if (!danger || pulse) g.fillStyle(lamp, 0.24).fillCircle(133, ly, 12);
     g.fillStyle(INK).fillCircle(133, ly, 4.5);
     g.fillStyle(lamp).fillCircle(133, ly, 2.8);
   }
+}
+
+export function drawBoxcars(
+  g: Phaser.GameObjects.Graphics,
+  state: { x: number; base: number; height: number; danger: boolean; pulse: boolean },
+  ys: number[],
+) {
+  const { x, height } = state;
+  drawWarnLamps(g, state);
   for (const y of ys) {
     if (y < -520 || y > height + 520) continue;
     g.fillStyle(INK, 0.48).fillRect(x - 10, y - 21, 24, 48);

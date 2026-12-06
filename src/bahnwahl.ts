@@ -31,9 +31,9 @@ import { ClubBoard } from "./clubhaus";
 import { showCaromResult } from "./carambolage-anzeige";
 import { ClubScores, courseOrder, type CourseId } from "./bestmarke";
 import { Abspann } from "./abspann";
-export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
+export function loadCourts(loader: Phaser.Loader.LoaderPlugin, kurs: string) {
   ladeAnfahrtsbild(loader);
-  ladeNachtrender(loader);
+  ladeNachtrender(loader, kurs);
   loadTitle(loader);
   loadKleinteile(loader);
   loadWoodFrames(loader);

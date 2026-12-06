@@ -6,4 +6,6 @@ import type { Model } from "./comic-renderer";
 export const ersatz: {
   zeichnen?: (modelle: Model[]) => void;
   bild?: (id: string, height: number) => boolean;
+  // What moves through a city yard (`stadthof.ts`), added to the models the stand-in draws.
+  fahrzeuge?: (out: Model[]) => void;
 } = {};

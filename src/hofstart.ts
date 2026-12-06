@@ -63,9 +63,7 @@ type YardControls = {
 
 export function bindYard(scene: Phaser.Scene, controls: YardControls) {
   Object.assign(window, { game: scene.game });
-  // The rendered study (`nachtrender.ts`) is opt-in by URL.
-  if (new URLSearchParams(location.search).get("grafik") === "render")
-    nachtrender(scene, () => controls.selection.courseId);
+  nachtrender(scene, () => controls.selection.courseId);
   document.querySelector("main")!.inert = false;
   const canvas = scene.game.canvas;
   const listeners = new AbortController();
