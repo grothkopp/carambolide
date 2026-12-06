@@ -1,6 +1,5 @@
 import type { Anlauf } from "./anfahrten";
 import type { Bahnwahl } from "./bahnwahl";
-import { nachtglanz } from "./nachtglanz";
 import { nachtrender } from "./nachtrender";
 import type { Hofkamera } from "./hofkamera";
 import { bindPan } from "./kartenblick";
@@ -64,11 +63,9 @@ type YardControls = {
 
 export function bindYard(scene: Phaser.Scene, controls: YardControls) {
   Object.assign(window, { game: scene.game });
-  // The night studies (`nachtglanz.ts`, `nachtrender.ts`) are opt-in by URL.
-  const grafik = new URLSearchParams(location.search).get("grafik");
-  if (grafik === "nacht")
-    nachtglanz(scene, () => ({ bahn: controls.bahn, course: controls.selection.course }));
-  if (grafik === "render") nachtrender(scene, () => controls.selection.courseId);
+  // The rendered study (`nachtrender.ts`) is opt-in by URL.
+  if (new URLSearchParams(location.search).get("grafik") === "render")
+    nachtrender(scene, () => controls.selection.courseId);
   document.querySelector("main")!.inert = false;
   const canvas = scene.game.canvas;
   const listeners = new AbortController();
