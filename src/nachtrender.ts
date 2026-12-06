@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { fieldHeight } from "./bildraum";
 import wagenblatt from "./assets/studie/wagen-nacht.webp";
+import { kegel } from "./stadthof-bild";
 
 const dateien = import.meta.glob<string>("./assets/studie/*-nacht-*-*.webp", {
   eager: true,
@@ -97,6 +98,7 @@ class Nachtrender {
       karte = KARTEN[id];
     for (const k of this.kacheln) k.destroy();
     this.kacheln = [];
+    kegel.an = true;
     if (!karte || !scene.textures.exists("wagen-nacht")) return;
     for (let i = 0; i < 6; i++)
       this.kacheln.push(
@@ -110,6 +112,7 @@ class Nachtrender {
           .setScale(1 / DICHTE)
           .setDepth(-1.4),
       );
+    kegel.an = false;
     // Past the picture's edge there is only the night.
     scene.cameras.main.setBackgroundColor(NACHT);
     for (const altes of scene.children.list)

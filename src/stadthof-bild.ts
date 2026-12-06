@@ -151,10 +151,14 @@ const BEAMS = [
 // The car is a model seen from a slant: 0.78 foreshortens the ground and the lamps sit above it.
 const LAMP = { front: 14.5, side: 5, lift: 4 };
 
+// The graphics studies light the ground themselves and switch the drawn cones off.
+export const kegel = { an: true };
+
 export function drawCarHeadlights(
   g: Phaser.GameObjects.Graphics,
   car: { x: number; y: number; rotation: number; altitude?: number },
 ) {
+  if (!kegel.an) return;
   const fx = Math.cos(car.rotation),
     fy = Math.sin(car.rotation),
     ground = Math.hypot(fx, fy / 0.78),
