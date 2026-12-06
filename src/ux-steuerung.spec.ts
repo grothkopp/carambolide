@@ -212,6 +212,25 @@ test("Beim Ziehen bleibt der Wagen als Zoom-Fokuspunkt fix, manueller Rauszoom b
 
 test.describe("auf dem kleinsten Handy", () => {
   test.use({ viewport: { width: 320, height: 568 } });
+  // A neighbour's name had shortened to one letter and dots, and the world's "15" stood alone on a line (blind
+  // review, 6 December 2026).
+  test("Im Atlas ist kein Weltname abgeschnitten und die Sternzahl bleibt zusammen", async ({ page }) => {
+    await page.goto("/examples/restwert/");
+    await page.getByRole("button", { name: "Welten", exact: true }).tap();
+    const atlas = page.locator("#weltatlas");
+    await atlas.locator(".welt-rechts").tap();
+    await expect(atlas.locator(".welt-links")).toContainText("Wüste");
+    for (const pfeil of [".welt-links", ".welt-rechts"]) {
+      const { breit, voll, knopf } = await atlas.locator(pfeil).evaluate((b) => {
+        const name = b.querySelector("span")!;
+        return { breit: name.clientWidth, voll: name.scrollWidth, knopf: b.getBoundingClientRect().width };
+      });
+      // Either the whole name shows, or only the arrow does.
+      expect(breit <= 1 || voll <= breit).toBe(true);
+      expect(knopf).toBeGreaterThanOrEqual(44);
+    }
+    expect(await atlas.locator(".weltort").textContent()).toMatch(/★\u00a0\d+\u00a0\/\u00a015$/);
+  });
   for (const sprache of ["de", "en"])
     test(`Eine gewählte gesperrte Bahn bleibt lesbar und die Tafel verdeckt keinen Halt (${sprache})`, async ({
       page,

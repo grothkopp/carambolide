@@ -62,16 +62,26 @@ test.describe("auf dem kleinsten Handy", () => {
 });
 
 // On a phone held sideways the start buttons stick to the panel's bottom; they covered the practice yard's third star
-// line (blind review, 6 December 2026).
-test.describe("im flachen Querformat", () => {
-  test.use({ viewport: { width: 568, height: 320 }, hasTouch: true });
-  for (const done of [0, 2])
-    test(`Die Startknöpfe verdecken keine Sternzeile (${done} Bahnen fertig)`, async ({ page }) => {
-      await open(page, done);
-      const stars = await page.locator("#bahninfo .stern").all();
-      expect(stars).toHaveLength(3);
-      const last = (await stars[2].boundingBox())!;
-      const buttons = (await page.locator(".clubstarts").boundingBox())!;
-      expect(last.y + last.height).toBeLessThanOrEqual(buttons.y);
-    });
-});
+// line. On low windows (960 × 540, 800 × 480) the panel ran past the window and cut the buttons off (blind review,
+// 6 December 2026).
+for (const [width, height] of [
+  [568, 320],
+  [800, 480],
+  [960, 540],
+])
+  test.describe(`im flachen Querformat ${width} × ${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true });
+    for (const done of [0, 2])
+      test(`Sterne und Startknöpfe stehen frei im Bild (${done} Bahnen fertig)`, async ({ page }) => {
+        await open(page, done);
+        const stars = await page.locator("#bahninfo .stern").all();
+        expect(stars).toHaveLength(3);
+        const last = (await stars[2].boundingBox())!;
+        const buttons = (await page.locator(".clubstarts").boundingBox())!;
+        expect(last.y + last.height).toBeLessThanOrEqual(buttons.y);
+        // Up to 430 px high the buttons stick to the panel's bottom; above that the panel must not run over.
+        expect(buttons.y + buttons.height).toBeLessThanOrEqual(height > 430 ? height - 4 : height);
+        if (height > 430)
+          expect(await page.locator("#bahninfo").evaluate((p) => p.scrollHeight - p.clientHeight)).toBe(0);
+      });
+  });

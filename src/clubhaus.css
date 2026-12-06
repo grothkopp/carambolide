@@ -545,7 +545,14 @@
     font-size: 0.875rem;
   }
 }
-@media (max-width: 640px) and (orientation: portrait), (max-height: 430px) and (orientation: landscape) {
+/* Up to 560 px high in landscape the panel ran past the window and cut the start buttons off (blind review,
+   6 December 2026): the paint shop folds to its swatch there too, and the course picture goes. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .panorama {
+    display: none;
+  }
+}
+@media (max-width: 640px) and (orientation: portrait), (max-height: 560px) and (orientation: landscape) {
   .wertung {
     position: relative;
   }
@@ -753,6 +760,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* On the narrowest phones a neighbour's name shortened to one letter and dots (blind review, 6 December 2026):
+   the arrow alone shows there, and the name stays for screen readers. */
+@media (max-width: 360px) {
+  .welt-pfeil {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .welt-pfeil span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
 }
 .welt-pfeil:is(:hover, :focus-visible) {
   background: #ffcf61;

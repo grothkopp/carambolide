@@ -45,11 +45,11 @@ test("An English one-flick pickup names the earned stars", async ({ page }) => {
   )(252, tee.y - 40);
   await expect(page.getByRole("dialog", { name: "Picked up!" })).toBeVisible();
   await expect(page.locator(".ergebnisstand")).toContainText("1 flick.");
-  // One flick from the yard is three under par: 500 + 3 × 500 earns both thresholds.
+  // One flick from the yard is two under par 3: 500 + 2 × 500 earns both thresholds.
   await expect(page.locator("#stern-silber")).toHaveAccessibleName("700 points · earned");
   await expect(page.locator("#stern-gold")).toHaveAccessibleName("900 points · earned");
   await expect(page.locator("#wechsel")).toHaveText(/^Next course · /);
   await page.getByRole("button", { name: "Play again", exact: true }).tap();
   await page.locator("#spielmenue summary").tap();
-  await expect(page.locator("#letzte")).toHaveText("Last round · 1 flick · 2,000 points");
+  await expect(page.locator("#letzte")).toHaveText("Last round · 1 flick · 1,500 points");
 });

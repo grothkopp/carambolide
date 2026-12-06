@@ -128,8 +128,9 @@ function paintMap(dialog: HTMLDialogElement, world: World, selected: number, sco
     (sum, b) => sum + (playable(b.id) ? earnedStars(scores.score(b.id), b.id) : 0),
     0,
   );
+  // No-break spaces: the star count wraps as one piece (at 320 px its "15" had stood alone on a line).
   dialog.querySelector(".weltort")!.textContent =
-    `${tr(world.ort)} · ★ ${worldStars} / ${world.bahnen.length * 3}`;
+    `${tr(world.ort)} · ★\u00a0${worldStars}\u00a0/\u00a0${world.bahnen.length * 3}`;
   const start = dialog.querySelector<HTMLButtonElement>(".atlas-start")!;
   const id = playable(course.id) ? course.id : undefined;
   const unlocked = Boolean(id && isUnlocked(scores, id));

@@ -23,6 +23,13 @@ for (const [id, title, welcome, next] of [
     await expect(border.locator("h2")).toHaveText(title);
     await expect(border.locator(".willkommen")).toHaveText(welcome);
     await expect(border.locator(".weltsterne")).toContainText("/ 15");
+    // The lines keep a dark backing that reads on the picture's car and truck, where they land in landscape.
+    for (const zeile of [".willkommen", ".weltsterne"]) {
+      const alpha = await border
+        .locator(zeile)
+        .evaluate((el) => Number(getComputedStyle(el).backgroundColor.match(/[\d.]+/g)![3] ?? 1));
+      expect(alpha).toBeGreaterThanOrEqual(0.85);
+    }
     await expect(border.locator("img")).toHaveJSProperty("complete", true);
     expect(await border.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(
       0,
