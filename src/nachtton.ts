@@ -2,7 +2,9 @@ import type Phaser from "phaser";
 
 // The rendered study's night over the sprites the game paints in code (roadside animals, the row of breakable
 // things, parts fallen off the car, its smoke): darkened and cooled in place while a rendered street shows, and
-// put back when none does. The Canvas renderer has no tint, so the colour has to be in the texture.
+// put back when none does. The Canvas renderer has no tint, so the colour has to be in the texture. A painted sheet
+// with a rendered stand-in (`nachtreihe-stadt`, the city's e-scooters from `werkstatt/nachtrender/figuren.py`, which
+// looked flat beside the rendered props, Stefan, 6 December 2026) takes that instead, in its layout.
 const TON = "rgba(7, 11, 26, 0.6)",
   GEMALT = /^(kleintiere|kaputtreihe-|blechteile-|qualm)/,
   echt = new Map<string, { von: HTMLCanvasElement; kopie: HTMLCanvasElement }>(),
@@ -22,12 +24,24 @@ function abdunkeln(scene: Phaser.Scene, key: string) {
   kopie.height = canvas.height;
   kopie.getContext("2d")!.drawImage(canvas, 0, 0);
   echt.set(key, { von: canvas, kopie });
-  const g = canvas.getContext("2d")!;
+  const g = canvas.getContext("2d")!,
+    statt = "nacht" + key.replace("kaputt", "");
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.globalCompositeOperation = "source-atop";
-  g.fillStyle = TON;
-  g.fillRect(0, 0, canvas.width, canvas.height);
+  if (scene.textures.exists(statt)) {
+    g.globalCompositeOperation = "copy";
+    g.drawImage(
+      scene.textures.get(statt).getSourceImage() as HTMLImageElement,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+  } else {
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = TON;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+  }
   g.restore();
 }
 

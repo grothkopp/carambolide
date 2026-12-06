@@ -1,6 +1,6 @@
 """Night study: renders the game's moving models as sprite sheets, lit for the night street.
 
-blender -b -P figuren.py -- <assets dir> <out dir> [wagen|teile]
+blender -b -P figuren.py -- <assets dir> <out dir> [wagen|teile|roller]
 
 Every sheet comes twice: `dunkel` in the cold light of the sky alone, `hell` with a sodium lamp overhead. The game
 lays the lit one over the dark one, the more the nearer a lamp stands. The camera is the street render's:
@@ -10,6 +10,9 @@ once, so the light is a sun: it falls the same on each of them. A frame holds a 
 `wagen`: the car in 64 headings, 256 px frames, once per damage level 0 to 6 (dented as the comic shader dents
 it), in white paint, with `lack` as a third sheet that shows only the bodywork: the game tints the paint with it.
 `teile`: everything else in one atlas, laid out in `teile.json`.
+`roller`: the city's row of breakables (`reihenbild-stadt.ts`), e-scooters the game has no model of, built here, in
+the layout of its sheet: four frames of 20 by 24 units, the ground point at (10, 20); a standing scooter, a fallen
+one, a wheel and a handlebar in the air. One sheet, the lamp at half strength: the row is one texture for all.
 """
 import bpy, json, math, os, sys
 import numpy as np
@@ -40,7 +43,7 @@ TEILE = [
 ]
 
 
-def szene(breit, hoch):
+def szene(breit, hoch, dichte=DICHTE):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     welt = bpy.data.worlds.new("nacht")
@@ -65,7 +68,7 @@ def szene(breit, hoch):
     bpy.context.object.is_shadow_catcher = True
     cam = bpy.data.cameras.new("kamera")
     cam.type = "ORTHO"
-    cam.ortho_scale = max(breit, hoch) / DICHTE * M
+    cam.ortho_scale = max(breit, hoch) / dichte * M
     cam.clip_end = 1000
     blick = Vector((0, math.sin(PHI), -math.cos(PHI)))
     ko = bpy.data.objects.new("kamera", cam)
@@ -98,9 +101,9 @@ def szene(breit, hoch):
     return s, lichter[0], hg
 
 
-def ort(px, py, breit, hoch):
+def ort(px, py, breit, hoch, dichte=DICHTE):
     """The ground point that shows at pixel (px, py) of a sheet, counted from its top left."""
-    return Vector(((px - breit / 2) / DICHTE * M, -(py - hoch / 2) / DICHTE * M / STAUCH, 0))
+    return Vector(((px - breit / 2) / dichte * M, -(py - hoch / 2) / dichte * M / STAUCH, 0))
 
 
 def auslaufen(pfad, felder):
@@ -225,6 +228,101 @@ def teile():
     print("teile", breit, hoch)
 
 
+def roller():
+    d, fb, fh = 12, 20, 24  # px per unit, and a frame in units as `ZELLE` in reihenstift.ts has it
+    breit, hoch = 4 * fb * d, fh * d
+    s, lampe, _ = szene(breit, hoch, d)
+    lampe.data.energy *= 0.5
+    stoff = {
+        "deck": spielmesh.stoff("deck", 0.35, lack=0.6, farbe=(0.22, 0.5, 0.01)),
+        "gummi": spielmesh.stoff("gummi", 0.8, farbe=(0.012, 0.012, 0.014)),
+        "stahl": spielmesh.stoff("stahl", 0.3, 0.85, farbe=(0.55, 0.58, 0.62)),
+        "griff": spielmesh.stoff("griff", 0.5, farbe=(1.0, 0.27, 0.05)),
+        "nabe": spielmesh.stoff("nabe", 0.4, 0.7, farbe=(0.35, 0.37, 0.4)),
+    }
+
+    def teil(eltern, art, ort_, mass, drehung=(0, 0, 0), mat="stahl"):
+        if art == "rohr":
+            bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=1, depth=1, location=ort_, rotation=drehung)
+        else:
+            bpy.ops.mesh.primitive_cube_add(size=1, location=ort_, rotation=drehung)
+        o = bpy.context.object
+        o.scale = mass
+        o.data.materials.append(stoff[mat])
+        if eltern:
+            o.parent = eltern
+        bpy.ops.object.shade_smooth()
+        return o
+
+    def rad(eltern, x):
+        r = teil(eltern, "rohr", (x, 0, 0.14), (0.14, 0.14, 0.06), (math.pi / 2, 0, 0), "gummi")
+        teil(r, "rohr", (0, 0, 0), (0.55, 0.55, 1.1), mat="nabe")
+        return r
+
+    def lenker(eltern, ort_):
+        l = teil(eltern, "rohr", ort_, (0.035, 0.035, 0.5), (math.pi / 2, 0, 0))
+        for seite in (-1, 1):
+            teil(l, "rohr", (0, 0, seite * 0.4), (1.6, 1.6, 0.24), mat="griff")
+        return l
+
+    def roller_(ganz):
+        """An e-scooter in metres, nose to +x, standing on its wheels; without its front wheel and handlebar when not
+        whole."""
+        o = bpy.data.objects.new("roller", None)
+        s.collection.objects.link(o)
+        teil(o, "kiste", (0, 0, 0.17), (0.84, 0.24, 0.08), mat="deck")
+        teil(o, "kiste", (0, 0, 0.125), (0.82, 0.2, 0.03), mat="gummi")
+        teil(o, "kiste", (-0.48, 0, 0.29), (0.22, 0.16, 0.03))  # rear mudguard
+        rad(o, -0.5)
+        neigung = math.radians(14)
+        teil(o, "rohr", (0.44 - 0.5 * math.sin(neigung), 0, 0.21 + 0.5), (0.045, 0.045, 1.0), (0, -neigung, 0))
+        teil(o, "rohr", (0.5, 0, 0.15), (0.025, 0.025, 0.2), (0, -neigung, 0))
+        if ganz:
+            rad(o, 0.5)
+            lenker(o, (0.44 - math.sin(neigung), 0, 1.21))
+        return o
+
+    luft = lambda dz: Vector((0, 0, dz * M / math.sin(PHI)))  # raised so it shows dz units higher on screen
+    # The comic's scooter is larger and stouter than life, as the game's props are: at 3 px a unit a true one's tubes
+    # vanished.
+    gross = (1.35,) * 3
+    for k in range(4):
+        boden = ort((k + 0.5) * fb * d, 20 * d, breit, hoch, d)
+        if k == 0:
+            o = roller_(True)
+            o.location = boden
+            # Turned a little off the side view, so the handlebar shows across the stem; leaning on its stand.
+            o.rotation_euler = (math.radians(-7), 0, math.radians(-28))
+        elif k == 1:
+            o = roller_(False)
+            o.location = boden + Vector((0, 0, 0.1))
+            # On its side, the stem flat on the ground beside the deck.
+            o.rotation_euler = (math.radians(-90), 0, math.radians(-38))
+        elif k == 2:
+            o = bpy.data.objects.new("rad", None)
+            s.collection.objects.link(o)
+            r = rad(o, 0)
+            r.location = (0, 0, 0)
+            # Facing the camera, so a spin in the picture plane reads as a wheel turning.
+            o.rotation_euler = (PHI - math.pi / 2, 0, 0)
+            o.location = boden + luft(5)
+        else:
+            o = bpy.data.objects.new("lenker", None)
+            s.collection.objects.link(o)
+            lenker(o, (0, 0, 0)).rotation_euler = (0, math.pi / 2, 0)
+            o.location = boden + luft(5.5)
+        o.scale = gross
+        if k >= 2:  # parts in the air throw no shadow on the ground
+            for c in [o, *o.children_recursive]:
+                c.visible_shadow = False
+    s.render.filepath = f"{AUS}/roller.png"
+    bpy.ops.render.render(write_still=True)
+    print("roller", breit, hoch)
+
+
+if NUR == "roller":
+    roller()
+    raise SystemExit
 if NUR != "wagen":
     teile()
 if NUR != "teile":

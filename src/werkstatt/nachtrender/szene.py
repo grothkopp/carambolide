@@ -198,6 +198,10 @@ MAT = {
     "wand": stoff("wand", (0.05, 0.047, 0.05), 0.7, schmutz=0.5),
     "wand2": stoff("wand2", (0.085, 0.06, 0.05), 0.7, schmutz=0.5),
     "dach": stoff("dach", (0.05, 0.048, 0.05), 0.6, schmutz=0.6),
+    # The passage house: lighter than the blocks, it read as a hole beside the road (Stefan, 6 December 2026). The
+    # sky turns any roof cold and dark; this one glows a little, as if the street's light fell on it.
+    "hauswand": stoff("hauswand", (0.34, 0.2, 0.14), 0.7, leuchtet=0.03, schmutz=0.4),
+    "hausdach": stoff("hausdach", (0.4, 0.26, 0.17), 0.6, leuchtet=0.06, schmutz=0.45),
     "glas": stoff("glas", (0.01, 0.012, 0.015), 0.08, schmutz=0),
     "fenster": stoff("fenster", (1.0, 0.5, 0.14), 0.3, leuchtet=0.3, schmutz=0),
     "fenster2": stoff("fenster2", (1.0, 0.42, 0.1), 0.3, leuchtet=0.13, schmutz=0),
@@ -406,11 +410,11 @@ banden.fertig("banden")
 
 
 # Buildings: a body, a parapet round a gravel roof, lit windows on the face towards the viewer.
-def haus(k, b, mat):
+def haus(k, b, mat, dach="dach"):
     x, y, w, d = b["x"], b["y"], b["w"], b["d"]
     hoch = b["h"] * M / HOCH
     k.box(mat, (x, y), (1, 0), w, d, 0.0, hoch)
-    k.box("dach", (x, y), (1, 0), w - 3, d - 3, hoch, hoch + 0.02)
+    k.box(dach, (x, y), (1, 0), w - 3, d - 3, hoch, hoch + 0.02)
     k.box("beton", (x, y + d / 2 - 0.4), (1, 0), w + 0.5, 1.2, hoch + 0.45, hoch + 0.52)
     for sx, sy, lw, ld in ((0, -d / 2 + 0.8, w, 1.6), (0, d / 2 - 0.8, w, 1.6), (-w / 2 + 0.8, 0, 1.6, d), (w / 2 - 0.8, 0, 1.6, d)):
         k.box(mat, (x + sx, y + sy), (1, 0), lw, ld, hoch, hoch + 0.45)
@@ -448,6 +452,15 @@ def haus(k, b, mat):
         k.box("neon", (x + z.uniform(-0.15, 0.15) * w, vorn + 0.5), (1, 0), w * 0.45, 0.5, 2.7, 3.0)
 
 
+def im_vieleck(x, y, p):
+    drin = False
+    for i in range(len(p)):
+        a, b = p[i], p[i - 1]
+        if (a["y"] > y) != (b["y"] > y) and x < (b["x"] - a["x"]) * (y - a["y"]) / (b["y"] - a["y"]) + a["x"]:
+            drin = not drin
+    return drin
+
+
 haeuser = Kiste()
 for i, b in enumerate(kurs["bauten"]):
     haus(haeuser, b, "wand" if i % 2 else "wand2")
@@ -457,11 +470,21 @@ if bahn.get("abkuerzung", {}).get("haus"):
     # The block a passage runs through, as `stadthaus` in abkuerzung.ts draws it: wall and roof stand together on
     # the footprint, so the roof keeps off the lane behind it, and only the southern gate shows. Built on the whole
     # footprint, its roof reached 40 units over the lane to the north (Stefan, 6 December 2026).
-    tief = max(ys) - min(ys)
-    steig = min(26, tief * 0.4)
-    haus(haeuser, {"x": (min(xs) + max(xs)) / 2, "y": min(ys) + steig + (tief - steig) / 2, "w": max(xs) - min(xs), "d": tief - steig, "h": steig, "stil": 1, "seed": 4127}, "wand2")
+    steig = min(26, (max(ys) - min(ys)) * 0.4)
+    korridor = bahn["links"] + bahn["rechts"][::-1]
+    links, rechts, oben, unten = min(xs), max(xs), min(ys), max(ys)
+    # Its south-west corner stood on the bend's road, so it moves east until that corner is clear, and its roof
+    # reaches north until it ends at the road (Stefan, 6 December 2026).
+    while im_vieleck(links - 2, unten, korridor) and links < max(xs):
+        links, rechts = links + 1, rechts + 1
+    while not im_vieleck(links + 1, oben - 1, korridor) and oben > min(ys) - 60:
+        oben -= 1
+    tief = unten - oben
+    haus(haeuser, {"x": (links + rechts) / 2, "y": oben + steig + (tief - steig) / 2, "w": rechts - links, "d": tief - steig, "h": steig, "stil": 1, "seed": 4127}, "hauswand", "hausdach")
     vorn = a["von"] if a["von"]["y"] > a["bis"]["y"] else a["bis"]
-    haeuser.box("tor", (vorn["x"], max(ys) + 0.4), (1, 0), a["breite"] + 4, 0.8, 0.0, steig * 0.8 * M / HOCH)
+    tor = (max(links + 3, vorn["x"] - a["breite"] / 2 - 2), min(rechts - 3, vorn["x"] + a["breite"] / 2 + 2))
+    haeuser.box("tor", ((tor[0] + tor[1]) / 2, unten + 0.4), (1, 0), tor[1] - tor[0], 0.8, 0.0, steig * 0.8 * M / HOCH)
+    print("durchfahrthaus", links, rechts, oben, unten)
 haeuser.fertig("haeuser")
 
 # Street lamps: a post with an arm and a lantern, and the light itself.
@@ -505,15 +528,6 @@ def modell(m, stoffe, vorn=False):
     if vorn:
         VORN.append((o, m))
     return o
-
-
-def im_vieleck(x, y, p):
-    drin = False
-    for i in range(len(p)):
-        a, b = p[i], p[i - 1]
-        if (a["y"] > y) != (b["y"] > y) and x < (b["x"] - a["x"]) * (y - a["y"]) / (b["y"] - a["y"]) + a["x"]:
-            drin = not drin
-    return drin
 
 
 SPIEL = spielmesh.stoffe()

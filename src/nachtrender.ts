@@ -5,6 +5,7 @@ import { ladeFiguren, Nachtfiguren, tiefe } from "./nachtfiguren";
 import { wagenVorab } from "./nachtwagen";
 import { nachtton } from "./nachtton";
 import { kegel } from "./stadthof-bild";
+import reiheStadt from "./assets/studie/reihe-stadt.webp";
 
 const dateien = import.meta.glob<string>("./assets/studie/*-nacht-*-*.webp", {
     eager: true,
@@ -182,6 +183,7 @@ export function ladeNachtrender(load: Phaser.Loader.LoaderPlugin) {
   for (const [pfad, url] of Object.entries(dateien))
     load.image("nachtrender-" + pfad.replace(/^.*\/|-nacht|\.webp$/g, ""), url);
   ladeFiguren(load);
+  load.image("nachtreihe-stadt", reiheStadt);
   wagenVorab();
   ersatz.bild = (id, height) => !!KARTE(id, height);
 }

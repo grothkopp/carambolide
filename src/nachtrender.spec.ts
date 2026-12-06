@@ -119,6 +119,32 @@ test("Der gerenderte Wagen trägt den gewählten Lack und die Schadensstufe", as
   await expect.poll(async () => (await bilder(page)).wagen?.stand).toBe(`${beulen}|post|${richtung(angle)}`);
 });
 
+// The city's e-scooters looked flat beside the rendered props (Stefan, 6 December 2026): while the rendered street
+// shows, their sheet holds the rendered scooters, and without it the painted ones.
+const roller = (page: Page) =>
+  page.evaluate<number>(`(() => {
+    const t = ${yard}.textures, bild = t.get("kaputtreihe-stadt").getSourceImage();
+    if (!t.exists("nachtreihe-stadt")) return -1;
+    const v = document.createElement("canvas");
+    v.width = bild.width;
+    v.height = bild.height;
+    const g = v.getContext("2d");
+    g.drawImage(t.get("nachtreihe-stadt").getSourceImage(), 0, 0, v.width, v.height);
+    const a = g.getImageData(0, 0, v.width, v.height).data, b = bild.getContext("2d").getImageData(0, 0, v.width, v.height).data;
+    let abstand = 0;
+    for (let i = 0; i < a.length; i++) abstand += Math.abs(a[i] - b[i]);
+    return abstand / a.length;
+  })()`);
+
+test("Die Roller der Stadt sind gerenderte Bilder, solange die gerenderte Straße liegt", async ({ page }) => {
+  await offen(page);
+  await expect.poll(() => roller(page)).toBeLessThan(1);
+  await page.goto("/examples/restwert/?bahn=lieferfenster&grafik=render");
+  await page.waitForFunction(bereit);
+  await page.waitForTimeout(500);
+  expect(await roller(page)).toBeGreaterThan(5);
+});
+
 test("Ohne den Parameter und auf anderen Bahnen bleibt das Bild des Spiels", async ({ page }) => {
   await offen(page, "");
   expect(await bilder(page)).toMatchObject({
