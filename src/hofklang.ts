@@ -43,8 +43,9 @@ export const TREFFER = {
 } as const;
 type Treffer = keyof typeof TREFFER;
 
-// The engine: an idle burble at rest from the first sound on, rising with the pull and the roll.
-const LEERLAUF = 0.13,
+// The engine: an idle burble at rest from the first sound on, rising with the pull and the roll. At 0.13 the idle
+// lay 10 to 15 dB under the radio and went unheard (Stefan, 6 December 2026).
+const LEERLAUF = 0.3,
   DREHZAHL = 1.2,
   LAUTER = 0.38;
 

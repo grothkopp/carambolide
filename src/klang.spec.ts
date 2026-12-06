@@ -104,8 +104,9 @@ test("Motor blubbert im Leerlauf, dreht beim Schnipper je nach Stärke auf und s
   await launch(-24);
   await page.waitForFunction(idle);
   const leerlauf = await read();
-  expect(leerlauf.volume).toBeGreaterThan(0.05);
-  expect(leerlauf.volume).toBeLessThan(0.2);
+  // Loud enough to be heard under the radio, still well below a rev (Stefan, 6 December 2026).
+  expect(leerlauf.volume).toBeGreaterThan(0.25);
+  expect(leerlauf.volume).toBeLessThan(0.4);
   const looped = page.evaluate(`new Promise(resolve => ${motor}.once("looped", () => resolve(true)))`);
   await launch(65);
   await page.waitForFunction(motor + ".source?.playbackRate.value > 1.5");
