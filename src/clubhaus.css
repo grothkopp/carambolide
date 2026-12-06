@@ -49,6 +49,16 @@
   font-weight: 900;
   letter-spacing: -0.04em;
 }
+/* The title's own face: the same file as Bangers, but held invisible until it has loaded instead of showing first in
+   a fallback font, which the loading screen did (Stefan, 6 December 2026). The page's stylesheet has it from the
+   start; the Bangers face comes with the script and swaps. */
+@font-face {
+  font-family: "Bangers Titel";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../../node_modules/@fontsource/bangers/files/bangers-latin-400-normal.woff2") format("woff2");
+}
 /* The game's lettering, everywhere its title stands. Sizes in em keep outline and shadow in proportion. */
 .ladestand b,
 .clubkopf h2,
@@ -63,7 +73,7 @@
 .abspann-tafel h2 {
   --kontur: #1b1030;
   color: #ffd23f;
-  font-family: Bangers, Impact, "Arial Narrow", sans-serif;
+  font-family: "Bangers Titel", Bangers, Impact, "Arial Narrow", sans-serif;
   font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1;

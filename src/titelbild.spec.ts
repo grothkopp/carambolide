@@ -37,7 +37,7 @@ test("A cached launch shows the Carambolide title and advances the loading bar b
 
 const lettering = (selector: string) => `(() => {
   const el = document.querySelector("${selector}"), style = getComputedStyle(el);
-  const face = [...document.fonts].find((f) => f.family.replace(/["']/g, "") === "Bangers");
+  const face = [...document.fonts].find((f) => f.family.replace(/["']/g, "") === "Bangers Titel");
   return {
     family: style.fontFamily.split(",")[0],
     weight: style.fontWeight,
@@ -61,7 +61,8 @@ for (const [width, height] of [
     });
     await page.setViewportSize({ width, height });
     await page.goto("/examples/restwert/", { waitUntil: "domcontentloaded" });
-    const worn = { family: "Bangers", weight: "400", loaded: "loaded", turned: true, shadows: 9 };
+    // The title's own face of the Bangers file, which waits for the font instead of showing a fallback.
+    const worn = { family: '"Bangers Titel"', weight: "400", loaded: "loaded", turned: true, shadows: 9 };
     await expect.poll(() => page.evaluate(lettering("#ladebild b"))).toEqual(worn);
     await expect(page.getByRole("dialog", { name: "Carambolide" })).toBeVisible();
     expect(await page.evaluate(lettering("#clubtitel"))).toEqual(worn);

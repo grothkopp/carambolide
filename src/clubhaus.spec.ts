@@ -96,6 +96,42 @@ test("Das Comic-Ladebild bleibt bis zum Eintreffen der Spielmodelle sichtbar", a
   await expect(loading).toBeHidden();
 });
 
+// The title never shows in a fallback font: until its font has loaded it stands there invisible (Stefan,
+// 6 December 2026).
+test("Der Titel des Ladebilds erscheint erst in seiner eigenen Schrift", async ({ page }) => {
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route(/bangers-latin-400-normal[^/]*\.woff2(?:\?.*)?$/, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/examples/restwert/", { waitUntil: "domcontentloaded" });
+  const titel = page.locator(".ladestand b");
+  try {
+    await expect(titel).toBeVisible();
+    await page.waitForTimeout(600);
+    // Through the browser itself: Playwright's own screenshots wait for the fonts.
+    const cdp = await page.context().newCDPSession(page),
+      box = (await titel.boundingBox())!,
+      bild = async () =>
+        (
+          await cdp.send("Page.captureScreenshot", {
+            clip: { x: box.x, y: box.y, width: box.width, height: box.height, scale: 1 },
+          })
+        ).data;
+    const davor = await bild();
+    await titel.evaluate((b: HTMLElement) => (b.style.visibility = "hidden"));
+    const ohne = await bild();
+    await titel.evaluate((b: HTMLElement) => (b.style.visibility = ""));
+    expect(davor === ohne, "the title is drawn while its font has not arrived").toBe(true);
+  } finally {
+    resume();
+  }
+  await expect.poll(() => page.evaluate(() => document.fonts.check('400 20px "Bangers Titel"'))).toBe(true);
+});
+
 test("Die Hochformatkarte hält beide Halte und den Abschlag auf dem Bildschirm", async ({ page }) => {
   await unlockFor(page, "prallhof");
   await page.goto("/examples/restwert/");

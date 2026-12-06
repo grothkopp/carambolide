@@ -140,6 +140,8 @@ class Autoradio {
     this.nummer.textContent = String(this.nr + 1).padStart(2, "0");
     if (this.titel.textContent !== song.titel) {
       this.titel.textContent = song.titel;
+      // A new song runs in from the right: the animation would carry on from where the last title stood.
+      for (const lauf of this.titel.getAnimations()) lauf.currentTime = 0;
       // The title runs through the display at the same pace, however long it is.
       this.anzeige.style.setProperty("--lauf", `${5 + song.titel.length * 0.4}s`);
     }

@@ -73,6 +73,19 @@ test("Rechts am Radio steht Play und Pause: Pause, solange die Musik läuft", as
   await expect(musik.locator(".radio-pause")).toBeHidden();
 });
 
+// A new song's title runs in from the right, not from where the last one stood (Stefan, 6 December 2026).
+test("Ein neuer Titel läuft von vorn durch die Anzeige", async ({ page }) => {
+  // The shipped songs: the stand-ins are half a second long and change the title on their own.
+  await open(page, false);
+  const lauf = () =>
+    radio(page)
+      .locator(".radio-titel")
+      .evaluate((t) => Number(t.getAnimations()[0]?.currentTime ?? -1));
+  await expect.poll(lauf).toBeGreaterThan(1500);
+  await radio(page).getByRole("button", { name: "Next song" }).click();
+  expect(await lauf()).toBeLessThan(500);
+});
+
 test("Musik aus und der zuletzt gespielte Song bleiben nach dem Neuladen", async ({ page }) => {
   await open(page);
   await radio(page).getByRole("button", { name: "Next song" }).click();
