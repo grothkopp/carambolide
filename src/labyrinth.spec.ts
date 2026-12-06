@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, pose, touchShot } from "./spieltest";
+import { carScreen, collectErrors, pointerFor, pose, touchShot } from "./spieltest";
 
 const yard = "window.game.scene.getScenes(true)[0]";
 
@@ -50,5 +50,28 @@ test.describe("auf dem kleinsten Handy", () => {
       parseFloat(getComputedStyle(el).getPropertyValue("--richtung")),
     );
     expect(Math.abs(richtung)).toBeLessThan(Math.PI / 2);
+  });
+});
+
+// Inside the maze a full pull opens the view until its short side shows 480 units (Stefan, 6 December 2026), and
+// the car stays where it was on the screen.
+test.describe("beim vollen Zug im Labyrinth", () => {
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
+  test("sieht man viel mehr von der Karte, und der Wagen bleibt stehen", async ({ page }) => {
+    await open(page);
+    await page.evaluate(`(() => {
+      const s = ${yard}, p = s.bahn.punkte[3];
+      s.car.setPosition(p.x, p.y);
+      s.view.shotStopped();
+    })()`);
+    await page.waitForTimeout(800);
+    const vorher = await carScreen(page),
+      finger = await pointerFor(page, true, vorher.x, vorher.y);
+    await finger("start");
+    await finger("move", vorher.x - 200, vorher.y);
+    await expect.poll(() => page.evaluate<number>(`${yard}.view.width`)).toBeGreaterThan(470);
+    const nachher = await carScreen(page);
+    expect(Math.hypot(nachher.x - vorher.x, nachher.y - vorher.y)).toBeLessThan(1.5);
+    await finger("cancel");
   });
 });

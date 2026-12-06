@@ -10,6 +10,11 @@ export type PullPin = {
   manual: boolean;
 };
 
+// A full pull opens the view until its short side shows 480 units, a good part of a full flick's reach (Stefan,
+// 6 December 2026: on Flatcar's maze a full pull showed too little of the map).
+export const offenBreite = (screenW: number, screenH: number) =>
+  Math.max(WIDTH + 60, 480 * Math.max(1, screenW / screenH));
+
 export const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 export function crop(center: number, world: number, visible: number) {
