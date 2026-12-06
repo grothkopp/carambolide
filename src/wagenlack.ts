@@ -22,10 +22,24 @@ export function wagenTextur(scene: Phaser.Scene) {
   return lackRGB[0] < 0 ? "anlaufwagen" : lackierteTextur(scene, "anlaufwagen-" + lackId(), lackRGB);
 }
 
-// The approach car's sheet repainted in `rgb`, under `key`, with its frames.
-export function lackierteTextur(scene: Phaser.Scene, key: string, rgb: readonly number[]) {
+// The barrel roll's sheet (`werkstatt/anfahrtsbild.mjs --rolle`) in the car's paint: 16 headings by 16 roll angles,
+// 96 px frames at 2 px a unit.
+export const ROLLFELD = 96;
+export function rollTextur(scene: Phaser.Scene) {
+  if (lackRGB[0] < 0) return "anlaufrolle";
+  return lackierteTextur(scene, "anlaufrolle-" + lackId(), lackRGB, "anlaufrolle", ROLLFELD);
+}
+
+// A car sheet (`von`, frames `feld` px wide) repainted in `rgb`, under `key`, with its frames.
+export function lackierteTextur(
+  scene: Phaser.Scene,
+  key: string,
+  rgb: readonly number[],
+  von = "anlaufwagen",
+  feld = WAGENFELD,
+) {
   if (scene.textures.exists(key)) return key;
-  const quelle = scene.textures.get("anlaufwagen").getSourceImage() as HTMLImageElement,
+  const quelle = scene.textures.get(von).getSourceImage() as HTMLImageElement,
     canvas = document.createElement("canvas");
   canvas.width = quelle.width;
   canvas.height = quelle.height;
@@ -33,8 +47,8 @@ export function lackierteTextur(scene: Phaser.Scene, key: string, rgb: readonly 
   g.drawImage(quelle, 0, 0);
   umlackieren(g, canvas.width, canvas.height, rgb);
   const textur = scene.textures.addImage(key, canvas as unknown as HTMLImageElement)!,
-    spalten = Math.floor(canvas.width / WAGENFELD);
-  for (let i = 0; i < spalten * Math.floor(canvas.height / WAGENFELD); i++)
-    textur.add(i, 0, (i % spalten) * WAGENFELD, Math.floor(i / spalten) * WAGENFELD, WAGENFELD, WAGENFELD);
+    spalten = Math.floor(canvas.width / feld);
+  for (let i = 0; i < spalten * Math.floor(canvas.height / feld); i++)
+    textur.add(i, 0, (i % spalten) * feld, Math.floor(i / spalten) * feld, feld, feld);
   return key;
 }

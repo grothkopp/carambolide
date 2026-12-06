@@ -24,7 +24,7 @@ const namen = [
   "blechspuren",
   "kleinteile",
 ];
-/** @typedef {{ DETAIL: number, modelle: readonly string[], surface: (w: number, h: number) => CanvasRenderingContext2D, encode: (c: HTMLCanvasElement) => string, clipped: (g: CanvasRenderingContext2D) => boolean, render: (tile: CanvasRenderingContext2D, size: number, mesh: string, angle: number, pivot: number) => void, destroy: () => void }} Werk */
+/** @typedef {{ DETAIL: number, modelle: readonly string[], surface: (w: number, h: number) => CanvasRenderingContext2D, encode: (c: HTMLCanvasElement) => string, clipped: (g: CanvasRenderingContext2D) => boolean, render: (tile: CanvasRenderingContext2D, size: number, mesh: string, angle: number, at: { pivot: number, roll?: number }) => void, destroy: () => void }} Werk */
 
 /** @param {string[]} namen */
 async function einrichten(namen) {
@@ -56,10 +56,10 @@ async function einrichten(namen) {
       }
       return false;
     },
-    render(tile, size, mesh, angle, pivot) {
+    render(tile, size, mesh, angle, { pivot, roll = 0 }) {
       const side = tile.canvas.width / DETAIL;
       tile.clearRect(0, 0, tile.canvas.width, tile.canvas.height);
-      const model = { mesh, size, angle, x: side / 2, y: pivot - APRON };
+      const model = { mesh, size, angle, roll, x: side / 2, y: pivot - APRON };
       renderer.render(tile, side - APRON - BOTTOM, [model], null, tracks);
     },
     destroy: () => renderer.destroy(),
@@ -82,7 +82,7 @@ function zeichnen() {
     if (!k) seiten.push(surface(96 * spalten, 96 * Math.min(spalten, Math.ceil(rest / spalten))));
     let size = 8.5;
     for (let retry = 0; retry < 5; retry++) {
-      render(tile, size, modelle[i >> 1], [-0.26, 0.81][i % 2], 96 * 0.66);
+      render(tile, size, modelle[i >> 1], [-0.26, 0.81][i % 2], { pivot: 96 * 0.66 });
       if (!clipped(tile)) break;
       size *= 0.8;
     }
@@ -93,7 +93,7 @@ function zeichnen() {
     const frame = surface(side, side),
       sheet = surface(side * columns, (side * 64 * meshes.length) / columns);
     for (let i = 0; i < 64 * meshes.length; i++) {
-      render(frame, 7.3, meshes[i >> 6], (i * Math.PI) / 32, side / 2);
+      render(frame, 7.3, meshes[i >> 6], (i * Math.PI) / 32, { pivot: side / 2 });
       if (clipped(frame)) throw Error(meshes[i >> 6] + " leaves its frame at heading " + (i % 64));
       const at = frame.canvas.width;
       sheet.drawImage(frame.canvas, (i % columns) * at, Math.floor(i / columns) * at);
@@ -112,13 +112,29 @@ function zeichnen() {
   return out;
 }
 
+// The barrel roll's sheet: the car at 16 headings (rows) and 16 angles about its long axis (columns), each a
+// sixteenth of a turn, in 48-unit frames; the stand-in over a ramp shows it while it rolls.
+function rollen() {
+  const { surface, encode, render, destroy } = /** @type {{ werk: Werk }} */ (/** @type {unknown} */ (window))
+    .werk;
+  const frame = surface(48, 48),
+    feld = frame.canvas.width,
+    sheet = surface(48 * 16, 48 * 16);
+  for (let i = 0; i < 256; i++) {
+    render(frame, 7.3, "car", ((i >> 4) * Math.PI) / 8, { pivot: 24, roll: ((i % 16) * Math.PI) / 8 });
+    sheet.drawImage(frame.canvas, (i % 16) * feld, (i >> 4) * feld);
+  }
+  destroy();
+  return { rolle: encode(sheet.canvas) };
+}
+
 // The phone sheets come from a 640 px page (2 px per unit), the wide-screen ones from 1280 px (4 px).
-/** @param {number} breite */
-async function bilder(breite) {
+/** @param {number} breite @param {() => Record<string, string>} werk */
+async function bilder(breite, werk = zeichnen) {
   const page = await browser.newPage({ viewport: { width: breite, height: 640 }, deviceScaleFactor: 1 });
   await page.goto((process.argv[2] ?? "http://127.0.0.1:5173") + "/examples/restwert/bahnen.json");
   await page.evaluate(einrichten, namen);
-  const pictures = await page.evaluate(zeichnen);
+  const pictures = await page.evaluate(werk);
   await page.close();
   for (const [name, data] of Object.entries(pictures)) {
     await writeFile(
@@ -127,9 +143,13 @@ async function bilder(breite) {
     );
   }
 }
+// `--rolle` renders only the barrel roll's sheet, at 2 px per unit.
 try {
-  await bilder(640);
-  await bilder(1280);
+  if (process.argv.includes("--rolle")) await bilder(640, rollen);
+  else {
+    await bilder(640);
+    await bilder(1280);
+  }
 } finally {
   await browser.close();
 }

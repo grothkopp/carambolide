@@ -14,7 +14,7 @@ import { landschaft } from "./landschaftsbild";
 import { fernKorridor, korridorFuer } from "./stadtkorridor";
 import { stadtWelt } from "./stadtwelt";
 import { wuestenWelt } from "./wuestenwelt";
-import { WAGENFELD } from "./wagenlack";
+import { ROLLFELD, WAGENFELD } from "./wagenlack";
 import requisiten from "./assets/anfahrtsbild-requisiten.webp";
 import fein0 from "./assets/anfahrtsbild-requisiten-4-0.webp";
 import fein1 from "./assets/anfahrtsbild-requisiten-4-1.webp";
@@ -23,6 +23,7 @@ import wagenFein from "./assets/anfahrtsbild-wagen-4.webp";
 import { durchfahrtbild } from "./abkuerzung";
 import { skateparkBild } from "./skateparkbild";
 import blechFein from "./assets/anfahrtsbild-blech-4.webp";
+import rolle from "./assets/anfahrtsbild-rolle.webp";
 
 type Bild = { id: string; height: number; abbauen: () => void };
 const alt = new WeakMap<Phaser.Scene, Bild>();
@@ -33,6 +34,7 @@ export function ladeAnfahrtsbild(loader: Phaser.Loader.LoaderPlugin) {
   for (const [i, seite] of seiten.entries()) loader.image("anlaufrequisiten-" + i, seite);
   const feld = { frameWidth: WAGENFELD, frameHeight: WAGENFELD };
   loader.spritesheet("anlaufwagen", wagenFein, feld);
+  loader.spritesheet("anlaufrolle", rolle, { frameWidth: ROLLFELD, frameHeight: ROLLFELD });
   const kante = 32 * WAGENDICHTE;
   loader.spritesheet("anlaufblech", blechFein, {
     frameWidth: kante,

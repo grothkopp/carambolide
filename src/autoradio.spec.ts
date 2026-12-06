@@ -86,7 +86,8 @@ test("Das Radio spielt von der ersten Berührung an und macht nach dem Neuladen 
   await expect(radio(page).locator(".radio-titel")).toHaveText("Kaputt");
   await page.mouse.click(40, 300);
   await expect.poll(async () => (await ton(page)).paused).toBe(false);
-  expect((await ton(page)).zeit).toBeGreaterThan(41.9);
+  // The seek to the saved second can land a moment after the music starts.
+  await expect.poll(async () => (await ton(page)).zeit).toBeGreaterThan(41.9);
 });
 
 test("Ohne gespeicherten Stand beginnt das Radio mit dem ersten Song der Trackliste", async ({ page }) => {

@@ -24,3 +24,8 @@ export const DETAIL = Math.max(
 );
 export const fieldHeight = (scene: Phaser.Scene) => scene.scale.height / DETAIL - APRON - BOTTOM;
 export const canvasHeight = (height: number) => DETAIL * (height + APRON + BOTTOM);
+
+// A heading on the screen as the angle the slanted view's models and sheets are turned by.
+export function groundAngle(a: number) {
+  return Math.atan2(-Math.sin(a) / 0.78, Math.cos(a));
+}

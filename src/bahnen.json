@@ -327,8 +327,8 @@
       [158, -68, 0],
       [210, -64, -0.22]
     ],
-    "par": 3,
-    "sterne": [650, 850],
+    "par": 4,
+    "sterne": [700, 950],
     "job": "Das X auf dem oberen Abstellgleis abräumen.",
     "depot": true
   },

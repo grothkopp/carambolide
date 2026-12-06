@@ -72,7 +72,9 @@ const finishes: Record<keyof typeof courses, number[][]> = {
     [118, 44],
     [262, 0],
   ],
+  // Wanted: from the middle of the straight a strong flick past the police into the yard, then the yard's two.
   wagenschuppen: [
+    [70, 13],
     [158, -42],
     [264, 24],
   ],

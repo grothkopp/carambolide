@@ -17,6 +17,8 @@ export type Model = {
   z?: number;
   stretch?: number;
   pitch?: number;
+  // Turned about its long axis, about 0.7 of its size above the ground: the car's barrel roll in the workshop.
+  roll?: number;
   hingeX?: number;
   hingeZ?: number;
 };
@@ -97,6 +99,7 @@ export class ComicRenderer {
         "rampRect",
         "stretch",
         "hinge",
+        "roll",
         "lack",
         "schaden",
       ].map((name) => [name, gl.getUniformLocation(this.program, name)!]),
@@ -140,18 +143,21 @@ export class ComicRenderer {
       const wagen = model.mesh === "car";
       gl.uniform3f(u.lack, wagen ? lackRGB[0] : -1, lackRGB[1], lackRGB[2]);
       gl.uniform1f(u.schaden, Number(wagen) * schaden.stufe);
-      gl.uniform4f(
-        u.hinge,
-        model.hingeX ?? 0,
-        model.hingeZ ?? 0,
-        Math.cos(model.pitch ?? 0),
-        Math.sin(model.pitch ?? 0),
-      );
-      gl.uniform1f(u.stretch, model.stretch ?? 1);
-      gl.uniform2f(u.heading, Math.cos(model.angle ?? 0), Math.sin(model.angle ?? 0));
+      this.pose(model);
       if (pass === 2) gl.drawElements(gl.LINES, lines, gl.UNSIGNED_SHORT, index + count * 2);
       else gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, index);
     }
+  }
+
+  // How the model stands: stretched, pitched about its hinge, rolled about its long axis, turned to its heading.
+  private pose(model: Model) {
+    const gl = this.gl!,
+      u = this.uniforms,
+      { pitch = 0, roll = 0, angle = 0 } = model;
+    gl.uniform4f(u.hinge, model.hingeX ?? 0, model.hingeZ ?? 0, Math.cos(pitch), Math.sin(pitch));
+    gl.uniform1f(u.stretch, model.stretch ?? 1);
+    gl.uniform3f(u.roll, Math.cos(roll), Math.sin(roll), model.size * 0.7);
+    gl.uniform2f(u.heading, Math.cos(angle), Math.sin(angle));
   }
 
   private drawGround(ground: Floor, width: number, insetX: number) {

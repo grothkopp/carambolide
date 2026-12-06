@@ -9,6 +9,11 @@ type Stelle = { a: number; c: number; h: number; licht: number };
 // track behind it is hidden (Stefan, 6 December 2026).
 type Stueck = { ecken: Punkt[]; tiefe: number; farbe: string; schiene: boolean; oben?: boolean };
 
+// How much of the loop's driving face at `phi` looks towards the viewer, from 1 to −1 (its underside), on a loop
+// whose way in runs `uy` down the screen. Pieces under DECKT lie on the layer above the car.
+export const loopLicht = (phi: number, uy: number) => Math.cos(phi) - Math.sin(phi) * uy;
+export const DECKT = 0.5;
+
 function stellen(u: Punkt): Stelle[] {
   const r = LOOP.radius,
     a0 = LOOP.laenge / 2,
@@ -21,7 +26,7 @@ function stellen(u: Punkt): Stelle[] {
       a: a0 + r * Math.sin(phi),
       c: -v + (2 * v * i) / 40,
       h: r * (1 - Math.cos(phi)),
-      licht: Math.cos(phi) - Math.sin(phi) * u.y,
+      licht: loopLicht(phi, u.y),
     });
   }
   for (let a = a0 + 5; a <= LOOP.laenge + 4; a += 5) liste.push({ a, c: v, h: 0, licht: 1 });
@@ -102,7 +107,8 @@ export function loopingBild(
       tiefe: mitte.y + ((s.h + vor.h) / 2) * HOCH,
       farbe: farbe((s.licht + vor.licht) / 2),
       schiene: true,
-      oben: s.licht + vor.licht < 0,
+      // Also the pieces that face the viewer only a little, so the nose of a car going in is covered too.
+      oben: (s.licht + vor.licht) / 2 < DECKT,
     };
   });
   stuecke.push(...pfosten(boden));

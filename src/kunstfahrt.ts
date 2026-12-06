@@ -1,12 +1,23 @@
 import type Phaser from "phaser";
+import { groundAngle } from "./bildraum";
 import type { Punkt } from "./anfahrten";
 import { auf, bogen, KURVE, LOOP, RAMPE, type Art, type Ausgang, type Fall, type Kunst } from "./skatepark";
 import { HOCH, hoheSeite } from "./skatestift";
+import { ROLLFELD, rollTextur } from "./wagenlack";
+import { DECKT, loopLicht } from "./loopingbild";
 
 // The car's stand-in while the world holds through a skatepark element: its way with height and heading at `s` from
 // 0 to 1, for each way the element can go. `quer` squashes the car across its heading, a roll (−1 on its roof),
-// `laengs` along it, a pitch, as up the loop; `sicht` hides it where the loop's track is between it and the viewer.
-type Bahnpunkt = Punkt & { hoehe: number; winkel: number; quer: number; laengs: number; sicht: number };
+// `laengs` along it, a pitch, as up the loop; `sicht` fades it. `drehung`, where set, is its turn about its long
+// axis, left side up for a positive one, and the stand-in shows that frame of the roll sheet rendered from the model.
+type Bahnpunkt = Punkt & {
+  hoehe: number;
+  winkel: number;
+  quer: number;
+  laengs: number;
+  sicht: number;
+  drehung?: number;
+};
 const punkt = (p: Punkt, hoehe: number, winkel: number, mehr: Partial<Bahnpunkt> = {}): Bahnpunkt => ({
   x: p.x,
   y: p.y,
@@ -33,33 +44,34 @@ function kurvenpunkt(k: Kunst, von: Punkt, s: number): Bahnpunkt {
 
 // Over the ramp: up the ramp tilted with its twist, then from the lip one slow roll in the air towards the ramp's
 // low side, a hop, or a roll that falls short and tumbles the car over on the ground until it stands on its wheels
-// again (Stefan, 6 December 2026: the roll starts where the car leaves the ramp). The ramp takes the first quarter of
-// the time, the air the rest, so the roll is slow. The roll swings the car out to that side as it turns, so the way
-// it screws shows.
+// again (Stefan, 6 December 2026: the roll starts where the car leaves the ramp, and shows the model in 3D). The ramp
+// takes the first quarter of the time, the air the rest, so the roll is slow.
 function rollpunkt(k: Kunst, von: Punkt, aus: Ausgang, s: number, f: Fall): Bahnpunkt {
   const winkel = aus.richtung,
-    q = { x: -k.uy, y: k.ux },
-    tief = -hoheSeite(q),
+    // Towards the low side: a positive turn lifts the left side, so where the right side is high (1) the turn is
+    // negative and the left side goes down, as on the ramp.
+    seite = -hoheSeite({ x: -k.uy, y: k.ux }),
     lippe = Math.min(0.5, (RAMPE.laenge + 12) / Math.hypot(aus.x - von.x, aus.y - von.y)),
     kipp = Math.atan2(RAMPE.hoch, 2 * k.quer + 18),
     oben = RAMPE.hoch / 2 + 1.5;
   if (s < 0.25) {
     const t = s / 0.25;
-    return punkt(zwischen(von, aus, lippe * t), oben * t ** 1.4, winkel, { quer: Math.cos(kipp * t ** 1.4) });
+    return punkt(zwischen(von, aus, lippe * t), oben * t ** 1.4, winkel, {
+      drehung: seite * kipp * t ** 1.4,
+    });
   }
   const t = (s - 0.25) / 0.75,
     weg = zwischen(von, aus, lippe + (1 - lippe) * t),
     sinkt = oben * (1 - t);
   if (f === "hopser")
-    return punkt(weg, sinkt + 9 * Math.sin(Math.PI * t), winkel, { quer: Math.cos(kipp * (1 - t)) });
-  const dreh = kipp + (2 * Math.PI - kipp) * (f === "kunst" ? t * t * (3 - 2 * t) : t),
-    p = auf(weg, q, tief * 6 * Math.sin(dreh));
-  if (f === "kunst") return punkt(p, sinkt + 26 * Math.sin(Math.PI * t), winkel, { quer: Math.cos(dreh) });
+    return punkt(weg, sinkt + 9 * Math.sin(Math.PI * t), winkel, { drehung: seite * kipp * (1 - t) });
+  const drehung = seite * (kipp + (2 * Math.PI - kipp) * (f === "kunst" ? t * t * (3 - 2 * t) : t));
+  if (f === "kunst") return punkt(weg, sinkt + 26 * Math.sin(Math.PI * t), winkel, { drehung });
   const hoehe =
     t < 0.55
       ? sinkt + 20 * Math.sin((Math.PI * t) / 0.55)
       : 6 * Math.abs(Math.sin((Math.PI * (t - 0.55)) / 0.25)) * (1 - t);
-  return punkt(p, hoehe, winkel, { quer: Math.cos(dreh) });
+  return punkt(weg, hoehe, winkel, { drehung });
 }
 
 // The loop as drawn: the point `phi` of the way round from its foot on the left track.
@@ -74,8 +86,10 @@ function amLoop(k: Kunst, phi: number) {
 // The stand-in `phi` of the way round the loop, pitched with the track: the loop's pieces on the layer above it hide
 // it where the track is between it and the viewer.
 const imLoop = (k: Kunst, phi: number, winkel: number) => {
-  const p = amLoop(k, phi);
-  return punkt(p, p.hoehe, winkel, { laengs: Math.cos(phi) });
+  const p = amLoop(k, phi),
+    // The car sprite stands taller than the track is wide, so on a covering piece it fades out as well.
+    sicht = Math.max(0, Math.min(1, (loopLicht(phi, k.uy) - DECKT + 0.05) / 0.15));
+  return punkt(p, p.hoehe, winkel, { laengs: Math.cos(phi), sicht });
 };
 
 // When the stand-in reaches the loop's foot, when it is as high as it gets, and how far round that is.
@@ -130,6 +144,14 @@ const DAUER: Record<Art, number> = { steilkurve: 420, rolle: 1100, looping: 1000
 export const dauer = (art: Art, f: Fall) =>
   f === "hopser" ? 420 : f === "sturz" ? 1100 : f === "zurueck" ? 900 : DAUER[art];
 
+// The roll sheet's frame for a heading and a turn about the long axis: rows by heading in sixteenths, as the car
+// sheet's ground angle, columns by turn.
+function rollbild(winkel: number, drehung: number) {
+  const zeile = Math.round((groundAngle(winkel) * 8) / Math.PI),
+    spalte = Math.round((drehung * 8) / Math.PI);
+  return (((zeile % 16) + 16) % 16) * 16 + (((spalte % 16) + 16) % 16);
+}
+
 // The car seen from below, drawn once at 4 px a unit, nose to the right: upside down in a roll the stand-in shows
 // this, so one roll reads as roof, side, underside, side, roof, not as two flips of the same picture.
 function unterboden(scene: Phaser.Scene) {
@@ -162,7 +184,8 @@ export function kunstfahrt(
   k: Kunst,
   [von, aus, f]: [Punkt, Ausgang, Fall],
 ) {
-  const wagen = scene.add.image(0, 0, bild.key).setScale(bild.scale),
+  const rolle = rollTextur(scene),
+    wagen = scene.add.image(0, 0, bild.key).setScale(bild.scale),
     boden = scene.add
       .image(0, 0, unterboden(scene))
       .setScale(1 / 4)
@@ -175,10 +198,9 @@ export function kunstfahrt(
     duration: dauer(k.art, f),
     onUpdate: (tween) => {
       const p = bahnpunkt(k, von, aus, tween.getValue() ?? 0, f);
-      wagen
-        .setFrame(bild.frame(p.winkel))
-        .setRotation(-p.winkel)
-        .setVisible(p.quer >= 0);
+      if (p.drehung === undefined) wagen.setTexture(bild.key, bild.frame(p.winkel)).setScale(bild.scale);
+      else wagen.setTexture(rolle, rollbild(p.winkel, p.drehung)).setScale(48 / ROLLFELD);
+      wagen.setRotation(-p.winkel).setVisible(p.quer >= 0);
       boden.setVisible(p.quer < 0);
       halter
         .setPosition(p.x, p.y - p.hoehe * HOCH)

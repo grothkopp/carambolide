@@ -1,6 +1,5 @@
 import type { Blechspuren } from "./blechspuren";
-import { groundAngle } from "./blechspuren";
-import { fieldHeight, WAGENDICHTE } from "./bildraum";
+import { fieldHeight, WAGENDICHTE, groundAngle } from "./bildraum";
 import { WAGENFELD, wagenTextur } from "./wagenlack";
 import { schadenTextur } from "./schadensbild";
 import { schaden } from "./wagenschaden";

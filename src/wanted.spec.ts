@@ -54,10 +54,21 @@ test("Zu langsam rammt sie den Wagen, er muss vom Startpunkt neu, und sie fährt
   const k = await open(page, 90);
   const start = await pose(page);
   const wartet = await polizei(page);
+  // Watch how far across the car gets: the police shoves it to the far end of the side street before the reset.
+  await page.evaluate(`(() => {
+    const s = ${yard}, k = s.bahn.polizei;
+    window.quer = 0;
+    const blick = () => {
+      window.quer = Math.min(window.quer, (s.car.x - k.p.x) * k.q.x + (s.car.y - k.p.y) * k.q.y);
+      requestAnimationFrame(blick);
+    };
+    blick();
+  })()`);
   await (
     await touchShot(page)
   )(start.x + k.u.x * 110, start.y + k.u.y * 110);
   await expect(page.locator("#shot-note")).toHaveText("Rammed by the police · try again");
+  expect(await page.evaluate<number>("window.quer")).toBeLessThan(-80);
   await expect.poll(async () => (await polizei(page)).zustand).toBe("wartet");
   expect(await polizei(page)).toEqual(wartet);
   const zurueck = await pose(page);
@@ -77,4 +88,19 @@ test("Wer an der Kreuzung stehen bleibt, wird auch gerammt", async ({ page }) =>
   await expect.poll(async () => (await polizei(page)).zustand).toBe("wartet");
   const zurueck = await pose(page);
   expect(Math.hypot(zurueck.x - start.x, zurueck.y - start.y)).toBeLessThan(2);
+});
+
+// The straight is long enough that a full flick from the tee comes to the crossing too slow (Stefan, 6 December
+// 2026: the police must not stand where a full flick always gets past).
+test("Mit voller Kraft vom Abschlag kommt man zu langsam an der Polizei an", async ({ page }) => {
+  await page.goto("/examples/restwert/?bahn=wagenschuppen");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+  await page.waitForTimeout(1200);
+  const tee = await pose(page);
+  await (
+    await touchShot(page)
+  )(tee.x, tee.y - 600);
+  await expect(page.locator("#shot-note")).toHaveText("Rammed by the police · try again");
+  const zurueck = await pose(page);
+  expect(Math.hypot(zurueck.x - tee.x, zurueck.y - tee.y)).toBeLessThan(2);
 });

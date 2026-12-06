@@ -9,7 +9,7 @@ import { Blechteile } from "./blechteile";
 import { Kleintiere } from "./kleintiere";
 import { schaden, schadenHit, schadenReset } from "./wagenschaden";
 import { MAX_SPEED } from "./zugpfeil";
-import { WAGENDICHTE } from "./bildraum";
+import { WAGENDICHTE, groundAngle } from "./bildraum";
 import type { Course } from "./hofplan";
 import type Phaser from "phaser";
 import type { Model } from "./comic-renderer";
@@ -18,9 +18,6 @@ import type { ReliefSprite } from "./relief";
 
 const SCALE = 7.3;
 const barMesh = ["blech-heil", "blech-krumm"];
-export function groundAngle(a: number) {
-  return Math.atan2(-Math.sin(a) / 0.78, Math.cos(a));
-}
 
 function frame(angle: number) {
   return (64 + Math.round((angle * 64) / (2 * Math.PI))) % 64;
