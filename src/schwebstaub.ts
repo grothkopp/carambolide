@@ -35,7 +35,8 @@ export class Schwebstaub {
       if (m.x < car.x - 190) m.x += 380;
       if (m.y > car.y + 130) m.y -= 260;
       if (m.y < car.y - 130) m.y += 260;
-      if (this.fast) g.fillRect(m.x, m.y, m.size * 2.2, 0.9);
+      // Blown snow: a thin streak.
+      if (this.fast) g.fillRect(m.x, m.y, m.size * 3.6, 0.5);
       else g.fillCircle(m.x, m.y, m.size);
     }
   }

@@ -11,6 +11,8 @@ import stadtHell from "./assets/studie/stadt-hell.webp";
 import teileTag from "./assets/studie/teile-tag.webp";
 import eisplan from "./assets/studie/eis.json";
 import eisTag from "./assets/studie/eis-tag.webp";
+import windplan from "./assets/studie/wind.json";
+import windTag from "./assets/studie/wind-tag.webp";
 import type { Licht as Tageslicht } from "./nachtwagen";
 
 // The rendered study's moving things (`werkstatt/nachtrender/figuren.py`): each of the game's models the comic
@@ -33,7 +35,7 @@ type Teil = {
 // px per world unit of every sheet (`figuren.py`).
 const DICHTE = plan.dichte;
 // A part's frames lie on one of the sets: the props (`teile`), the city's vehicles (`stadt`) or the ice yards'
-// mechanisms (`eis`). By night a set has a dark and a lit sheet, by day one (`tag`), each where it has them at all:
+// mechanisms (`eis`) and its windsocks' cloth (`wind`). By night a set has a dark and a lit sheet, by day one (`tag`), each where it has them at all:
 // the city's vehicles never leave the night, the ice world's never the day.
 type Blatt = {
   teile: Record<string, Teil>;
@@ -58,6 +60,7 @@ const SAETZE: Blatt[] = [
       hell: stadtHell,
     },
     { teile: eisplan.teile, keys: [], tag: { key: "nachteis-tag", url: eisTag } },
+    { teile: windplan.teile, keys: [], tag: { key: "nachtwind-tag", url: windTag } },
   ],
   TEILE: Record<string, Teil & { blatt: Blatt }> = {},
   WAGEN: Teil = { x: 0, y: 0, feld: WAGENFELD, zahl: 64, spalten: 1, mass: 7.3, fuss: 0.5 },
@@ -97,6 +100,14 @@ function schein(x: number, y: number, lichter: readonly Licht[]) {
   }
   return Math.min(1, summe);
 }
+
+// A part's day sheet, its frames and how it is drawn, for what places sprites of its own (`windsack.ts`).
+export const tagteil = (name: string) => ({
+  key: TEILE[name].blatt.tag!.key,
+  namen: NAMEN[name],
+  fuss: TEILE[name].fuss,
+  skala: 1 / TEILE[name].mass / DICHTE,
+});
 
 // The sheets' texture keys in a light, which a rendered picture needs loaded before it shows.
 export const figurenblaetter = (licht: Tageslicht) =>

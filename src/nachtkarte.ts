@@ -11,14 +11,26 @@ const dateien = import.meta.glob<string>("./assets/studie/*-nacht-*-*.webp", {
   notizen = import.meta.glob<Notiz>("./assets/studie/*-nacht-*.json", { eager: true, import: "default" });
 
 export type Notiz = {
-  // The light it is rendered in: the city's night, or the ice world's overcast day.
+  // The light it is rendered in: the city's night, or the ice world's clear winter day.
   licht?: "nacht" | "tag";
-  karte: { x: number; y: number; schritt: [number, number]; spalten: number; zeilen: number };
+  // `dichte`: its px per unit where that is not DICHTE (a painted map, `werkstatt/nachtrender/malen.py`, has 3).
+  karte: {
+    x: number;
+    y: number;
+    dichte?: number;
+    schritt: [number, number];
+    spalten: number;
+    zeilen: number;
+  };
   vorn: { sx: number; sy: number; w: number; h: number; x: number; y: number; fuss: number }[];
   lichter: number[][];
+  // By day: the windsocks' poles (x, y, model size), whose cloth the game moves (`windsack.ts`), and what a
+  // building over a river covers on screen (x0, y0, x1, y1), where drifting ice hides (`treibeis.ts`).
+  wind?: number[][];
+  dach?: number[][];
 };
 
-// px per unit of the pictures.
+// px per unit of the pictures that name no density of their own.
 export const DICHTE = 4;
 
 // The rendered picture is the game's picture wherever a course has one (Stefan, 6 December 2026); `?grafik=comic`

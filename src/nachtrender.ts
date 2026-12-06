@@ -5,8 +5,15 @@ import { DICHTE, geladen, gerendert, kartenId, kartenIn, ladeKarte, licht, notiz
 import { figurenblaetter, ladeFiguren, Nachtfiguren, tiefe } from "./nachtfiguren";
 import { wagenVorab } from "./nachtwagen";
 import { nachtton } from "./nachtton";
+import { Windsaecke } from "./windsack";
+import { Treibeis } from "./treibeis";
+import { wasserlauf } from "./wasserlauf";
+import type { Anlauf } from "./anfahrten";
 import { kegel } from "./stadthof-bild";
 import reiheStadt from "./assets/studie/reihe-stadt.webp";
+import reiheEis from "./assets/studie/reihe-eis.webp";
+import tiereEis from "./assets/studie/kleintiere-tag.webp";
+import huegelEis from "./assets/studie/huegel-tag.webp";
 
 // The rendered picture (Stefan, 6 December 2026: it ran smoothest on his phone, and the game moves over to it course
 // by course): the workshop (`werkstatt/nachtrender`) builds a course as a 3D scene in Blender from the game's own
@@ -25,18 +32,27 @@ const ERSETZT = [
     "stadt-fernkorridor",
     "kleinteile",
   ],
-  // Past the picture's edge: the night, or by day the snow.
-  RAND = { nacht: "#06080c", tag: "#c7d0da" };
+  // Past the picture's edge: the night, or by day the snow in the tone the painted maps hold at their rims.
+  RAND = { nacht: "#06080c", tag: "#8a99af" };
 
-// The sprites' sheets a picture needs before it shows, in its light; the city's scooters only by night.
-const figuren = (id: string) =>
-  licht(id) === "tag" ? figurenblaetter("tag") : [...figurenblaetter("nacht"), "nachtreihe-stadt"];
+// The sprites' sheets a picture needs before it shows, in its light, and with them the rendered stand-ins for what
+// the game paints in code (`nachtton.ts`: the city's scooters by night, the ice world's snowmen, hare and gull by
+// day) and the mounds its snow drift is heaped from (`dickicht.ts`).
+const DAZU: Record<"nacht" | "tag", [string, string][]> = {
+  nacht: [["nachtreihe-stadt", reiheStadt]],
+  tag: [
+    ["tagreihe-eis", reiheEis],
+    ["tagkleintiere", tiereEis],
+    ["eishuegel", huegelEis],
+  ],
+};
+const figuren = (id: string) => [...figurenblaetter(licht(id)), ...DAZU[licht(id)].map(([key]) => key)];
 
 function ladeAlles(load: Phaser.Loader.LoaderPlugin, id: string) {
   const karte = ladeKarte(load, id);
   if (figuren(id).every((key) => load.textureManager.exists(key))) return karte;
   ladeFiguren(load, licht(id));
-  if (licht(id) === "nacht") load.image("nachtreihe-stadt", reiheStadt);
+  for (const [key, url] of DAZU[licht(id)]) load.image(key, url);
   return true;
 }
 
@@ -80,6 +96,9 @@ class Nachtrender {
   private readonly kurs: () => string;
   readonly figuren: Nachtfiguren;
   private readonly ton: ReturnType<typeof nachtton>;
+  // What moves on a painted ice map besides the game's models: the windsocks' cloth and ice on the river.
+  private readonly wind: Windsaecke;
+  private readonly treibeis: Treibeis;
   private karte: Bild[] = [];
   private versteckt: Bild[] = [];
   private kegel?: Bild;
@@ -91,22 +110,25 @@ class Nachtrender {
     this.kurs = kurs;
     this.figuren = new Nachtfiguren(scene, licht(kartenId(kurs(), fieldHeight(scene))));
     this.ton = nachtton(scene);
+    this.wind = new Windsaecke(scene);
+    this.treibeis = new Treibeis(scene);
   }
 
   // The street's tiles, and over them the pieces that can cover a sprite.
   private legen(id: string) {
     const { scene } = this,
-      { karte, vorn, lichter } = notiz(id)!;
+      { karte, vorn, lichter, wind, dach } = notiz(id)!,
+      dichte = karte.dichte ?? DICHTE;
     for (let i = 0; i < karte.spalten * karte.zeilen; i++)
       this.karte.push(
         scene.add
           .image(
-            karte.x + ((i % karte.spalten) * karte.schritt[0]) / DICHTE,
-            karte.y + (Math.floor(i / karte.spalten) * karte.schritt[1]) / DICHTE,
+            karte.x + ((i % karte.spalten) * karte.schritt[0]) / dichte,
+            karte.y + (Math.floor(i / karte.spalten) * karte.schritt[1]) / dichte,
             `nachtrender-${id}-${i}`,
           )
           .setOrigin(0)
-          .setScale(1 / DICHTE)
+          .setScale(1 / dichte)
           .setDepth(-1.4),
       );
     const stuecke = scene.textures.get(`nachtrender-${id}-vorn`);
@@ -116,12 +138,22 @@ class Nachtrender {
         scene.add
           .image(v.x, v.y, stuecke, i)
           .setOrigin(0)
-          .setScale(1 / DICHTE)
+          .setScale(1 / dichte)
           .setDepth(tiefe(v.fuss))
           .setName("nachtvorn"),
       );
     }
     this.figuren.lichter = lichter;
+    this.wind.zeigen(wind);
+    if (!this.tag) return;
+    const feld = {
+      x: karte.x,
+      y: karte.y,
+      w: (karte.spalten * karte.schritt[0]) / dichte,
+      h: (karte.zeilen * karte.schritt[1]) / dichte,
+    };
+    const bahn = (scene as unknown as { bahn: Anlauf }).bahn;
+    this.treibeis.zeigen(wasserlauf(this.kurs(), fieldHeight(scene), bahn), feld, dach);
   }
 
   // The game's own picture again: what the last rendered one hid shows.
@@ -131,6 +163,8 @@ class Nachtrender {
     for (const altes of this.versteckt) if (altes.active) altes.setVisible(true);
     this.versteckt = [];
     this.figuren.aus();
+    this.wind.zeigen();
+    this.treibeis.zeigen();
     kegel.an = true;
     ersatz.zeichnen = undefined;
   }
@@ -150,6 +184,8 @@ class Nachtrender {
     const { scene } = this,
       id = kartenId(this.kurs(), fieldHeight(scene));
     this.abbauen();
+    // What the game paints itself in a picture's light hears which light shows, if any (`dickicht.ts`).
+    scene.events.emit("renderlicht", bereit(scene.textures, id) ? licht(id) : undefined);
     if (!notiz(id)) return this.ton.aus();
     if (!bereit(scene.textures, id)) {
       this.ton.aus();
@@ -159,9 +195,8 @@ class Nachtrender {
     this.figuren.fertig();
     this.figuren.setzeLicht(licht(id));
     this.legen(id);
-    // The painted sprites take the night's tint only at night.
-    if (this.tag) this.ton.aus();
-    else this.ton.an();
+    // The painted sprites take the night's tint only at night; by day only their rendered stand-ins come in.
+    this.ton.an(this.tag);
     kegel.an = false;
     ersatz.zeichnen = this.figuren.zeichnen;
     scene.cameras.main.setBackgroundColor(RAND[licht(id)]);
@@ -197,7 +232,7 @@ class Nachtrender {
     this.kegel?.setVisible(an);
     this.glut?.setVisible(an);
     if (!this.karte.length) return;
-    if (!this.tag) this.ton.neue();
+    this.ton.neue();
     if (!an) return;
     const dx = Math.cos(wagen.winkel),
       dy = -0.78 * Math.sin(wagen.winkel);

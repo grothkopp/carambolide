@@ -1,6 +1,6 @@
 """Night study: renders the game's moving models as sprite sheets, lit for the night street.
 
-blender -b -P figuren.py -- <assets dir> <out dir> [wagen|teile|roller|stadt]
+blender -b -P figuren.py -- <assets dir> <out dir> [wagen|teile|roller|stadt|eis|wind|schneemann] [tag]
 
 Every sheet comes twice: `dunkel` in the cold light of the sky alone, `hell` with a sodium lamp overhead. The game
 lays the lit one over the dark one, the more the nearer a lamp stands. The camera is the street render's:
@@ -13,12 +13,15 @@ it), in white paint, with `lack` as a third sheet that shows only the bodywork: 
 `roller`: the city's row of breakables (`reihenbild-stadt.ts`), e-scooters the game has no model of, built here, in
 the layout of its sheet: four frames of 20 by 24 units, the ground point at (10, 20); a standing scooter, a fallen
 one, a wheel and a handlebar in the air. One sheet, the lamp at half strength: the row is one texture for all.
+`schneemann`: the ice world's row of breakables, built here like the scooters, by day only (with `tag`).
 `stadt`: what moves through the city yards (`stadthof.ts`), which the game has no models of either, built here: the
 delivery vans in their four paints, heading south, the boxcar and the flatcar, heading along the track, and the
 building pit's bridge, lowered and raised. One frame each, their ground point the middle of what they stand on;
 laid out in `stadt.json` like `teile.json`.
 `eis`: what moves in the ice world's yards, from the game's models: the floe that ferries the car, and the icebreaker's
 bow at 16 headings through the arc it swings (`bogen` in `eis.json`: where the arc starts and how wide it is).
+`wind`: the windsocks' cloth alone, whose pole stands in the map: 24 frames of one slow sway in the wind, all blowing
+the same way (`windsack.ts`), laid out in `wind.json`.
 """
 import bpy, json, math, os, sys
 import numpy as np
@@ -31,8 +34,8 @@ import spielmesh
 args = sys.argv[sys.argv.index("--") + 1:]
 ASSETS, AUS = args[0], args[1]
 NUR = args[2] if len(args) > 2 else ""
-# `tag` renders the sheets once more for the ice world's overcast day, as `<name>-tag`, without lamps; the car's
-# paint masks stay the night's, which show the same bodywork.
+# `tag` renders the sheets once more for the ice world's clear winter day, as `<name>-tag`, without lamps, under the
+# low sun of the painted maps (`malen.py`); the car's paint masks stay the night's, which show the same bodywork.
 TAG = len(args) > 3 and args[3] == "tag"
 M, STAUCH = 1 / 7.3, 0.78
 PHI = math.acos(STAUCH)
@@ -60,9 +63,9 @@ def szene(breit, hoch, dichte=DICHTE):
     hg = welt.node_tree.nodes["Background"]
     hg.inputs[0].default_value = (0.03, 0.09, 0.14, 1)
     hg.inputs[1].default_value = 1.5
-    if TAG:  # the overcast sky of `szene.py` for the ice world
-        hg.inputs[0].default_value = (0.7, 0.77, 0.86, 1)
-        hg.inputs[1].default_value = 0.55
+    if TAG:  # the clear blue sky over the ice world, which fills the shadows
+        hg.inputs[0].default_value = (0.5, 0.66, 0.9, 1)
+        hg.inputs[1].default_value = 0.6
     s.world = welt
     # The lamp overhead, a little towards the viewer's left, and a faint cold light from the other side.
     lichter = []
@@ -121,16 +124,21 @@ def ort(px, py, breit, hoch, dichte=DICHTE):
 def auslaufen(pfad, felder):
     """Fades each frame's shadow out towards the frame's edge: the sky's soft shadow reaches further than a frame
     does and would end there as a square. `felder` are (x, y, size) from the sheet's top left; the model itself,
-    which is opaque, stays."""
+    which is opaque, stays. By day the shadow on the snow is blue, as the painted maps have it."""
     bild = bpy.data.images.load(pfad)
     breit, hoch = bild.size
     px = np.array(bild.pixels[:], dtype=np.float32).reshape(hoch, breit, 4)
-    for x, y, feld in felder:
-        r = np.clip(np.minimum(np.arange(feld), np.arange(feld)[::-1]) / (0.12 * feld), 0, 1)
-        w = np.minimum.outer(r, r)
+    for x, y, feld, *lang in felder:
+        fh = lang[0] if lang else feld  # a frame that is not square names its height too
+        kante = lambda n: np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / (0.12 * n), 0, 1)
+        w = np.minimum.outer(kante(fh), kante(feld))
         w = w * w * (3 - 2 * w)
-        a = px[hoch - y - feld:hoch - y, x:x + feld, 3]  # rows count from the bottom
+        a = px[hoch - y - fh:hoch - y, x:x + feld, 3]  # rows count from the bottom
         a[...] = np.where(a < 0.98, a * w, a)
+    if TAG:
+        schatten = (px[..., 3] < 0.9) & (px[..., :3].max(axis=2) < 0.06)
+        px[schatten, :3] = (0.03, 0.07, 0.2)
+        px[schatten, 3] *= 0.85
     bild.alpha_mode = "STRAIGHT"
     bild.pixels[:] = px.ravel()
     bild.filepath_raw = pfad
@@ -141,13 +149,14 @@ def auslaufen(pfad, felder):
 
 def rendern(s, lampe, pfad, felder):
     if TAG:
-        # One picture by day: the lamp becomes the veiled sun of `szene.py`, the cold side light goes.
-        lampe.data.color, lampe.data.energy, lampe.data.angle = (1.0, 0.96, 0.9), 2.2, math.radians(18)
-        lampe.rotation_euler = Vector((0.45, 0.35, -1.0)).to_track_quat("-Z", "Y").to_euler()
+        # One picture by day: the lamp becomes the low golden sun of `szene.py` (`STIL=b`), a little higher so a
+        # shadow stays inside its frame, and the cold side light goes.
+        lampe.data.color, lampe.data.energy, lampe.data.angle = (1.0, 0.91, 0.78), 3.0, math.radians(5)
+        lampe.rotation_euler = Vector((0.95, 0.45, -0.8)).to_track_quat("-Z", "Y").to_euler()
         for o in s.objects:
             if o.type == "LIGHT" and o is not lampe:
                 o.hide_render = True
-        s.view_settings.exposure = -0.6
+        s.view_settings.exposure = float(os.environ.get("BELICHTUNG", "0.0"))
         s.render.filepath = f"{pfad}-tag.png"
         bpy.ops.render.render(write_still=True)
         auslaufen(s.render.filepath, felder)
@@ -346,6 +355,178 @@ def roller():
     print("roller", breit, hoch)
 
 
+def schneemann():
+    """The ice world's row of breakables (`eis` in reihenbild-stadt.ts), snowmen the game has no model of, in the
+    layout of its sheet like `roller`: a snowman with a bucket for a hat, what is left of one, its head and a ball of
+    it in the air. By day only, as `schneemann-tag`."""
+    d, fb, fh = 12, 20, 24
+    breit, hoch = 4 * fb * d, fh * d
+    s, lampe, _ = szene(breit, hoch, d)
+    stoff = {
+        # Between white and the tone of the painted maps' snow, so the row stands out and still sits in their light.
+        "schnee": spielmesh.stoff("schnee", 0.7, farbe=(0.60, 0.69, 0.86)),
+        "kohle": spielmesh.stoff("kohle", 0.8, farbe=(0.012, 0.012, 0.014)),
+        "ruebe": spielmesh.stoff("ruebe", 0.5, farbe=(0.82, 0.16, 0.02)),
+        "eimer": spielmesh.stoff("eimer", 0.45, 0.3, farbe=(0.42, 0.08, 0.04)),
+        "ast": spielmesh.stoff("ast", 0.8, farbe=(0.1, 0.05, 0.03)),
+    }
+
+    def teil(eltern, art, ort_, mass, drehung=(0, 0, 0), mat="schnee"):
+        if art == "kugel":
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=ort_, rotation=drehung)
+        elif art == "kegel":
+            bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=1, radius2=0.72, depth=1, location=ort_, rotation=drehung)
+        else:
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=1, depth=1, location=ort_, rotation=drehung)
+        o = bpy.context.object
+        o.scale = mass if isinstance(mass, tuple) else (mass,) * 3
+        o.data.materials.append(stoff[mat])
+        o.parent = eltern
+        if mat != "eimer":  # the bucket keeps its edges
+            bpy.ops.object.shade_smooth()
+        return o
+
+    def kopf(eltern, z):
+        """The head, its face towards the viewer (-y): coal eyes, a carrot, the bucket a little askew."""
+        teil(eltern, "kugel", (0, 0, z), 0.34)
+        for seite in (-1, 1):
+            teil(eltern, "kugel", (seite * 0.13, -0.3, z + 0.08), 0.045, mat="kohle")
+        teil(eltern, "kegel", (0, -0.48, z - 0.02), (0.07, 0.07, 0.34), (math.pi / 2, 0, 0), "ruebe").scale[1] = 0.07
+        teil(eltern, "kegel", (0.02, 0.02, z + 0.42), (0.29, 0.29, 0.4), (math.radians(8), math.radians(-10), 0), "eimer")
+        teil(eltern, "kegel", (0.0, 0.0, z + 0.25), (0.33, 0.33, 0.05), (math.radians(8), math.radians(-10), 0), "eimer")
+
+    def leer(name):
+        o = bpy.data.objects.new(name, None)
+        s.collection.objects.link(o)
+        return o
+
+    luft = lambda dz: Vector((0, 0, dz * M / math.sin(PHI)))
+    figuren = []
+    for k in range(4):
+        o = leer(f"schneemann{k}")
+        figuren.append(o)
+        o.location = ort((k + 0.5) * fb * d, 20 * d, breit, hoch, d)
+        if k == 0:
+            teil(o, "kugel", (0, 0, 0.5), (0.62, 0.62, 0.56))
+            teil(o, "kugel", (0, 0, 1.3), 0.46)
+            for i in range(3):
+                teil(o, "kugel", (0, -0.44, 1.12 + 0.17 * i), 0.04, mat="kohle")
+            for seite in (-1, 1):
+                teil(o, "rohr", (seite * 0.72, 0, 1.56), (0.025, 0.025, 0.7), (0, seite * math.radians(62), 0), "ast")
+            kopf(o, 1.98)
+            o.rotation_euler = (0, 0, math.radians(-14))
+        elif k == 1:
+            teil(o, "kugel", (0, 0, 0.16), (0.7, 0.66, 0.24))
+            teil(o, "kugel", (-0.34, -0.2, 0.22), 0.22)
+            teil(o, "rohr", (0.3, -0.3, 0.3), (0.025, 0.025, 0.7), (math.radians(80), 0, math.radians(40)), "ast")
+        elif k == 2:
+            kopf(o, 0)
+            o.location += luft(6)
+            o.rotation_euler = (0, 0, math.radians(-14))
+        else:
+            teil(o, "kugel", (0, 0, 0), 0.44)
+            o.location += luft(6)
+        if k >= 2:  # parts in the air throw no shadow on the ground
+            for c in o.children_recursive:
+                c.visible_shadow = False
+    # Each frame is rendered alone: under the low sun a snowman's shadow reaches into the next frame.
+    blatt = np.zeros((hoch, breit, 4), dtype=np.float32)
+    for k, o in enumerate(figuren):
+        for i, andere in enumerate(figuren):
+            for c in andere.children_recursive:
+                c.hide_render = i != k
+        rendern(s, lampe, f"{AUS}/schneemann{k}", [(k * fb * d, 0, fb * d, fh * d)])
+        bild = bpy.data.images.load(f"{AUS}/schneemann{k}-tag.png")
+        blatt[:, k * fb * d:(k + 1) * fb * d] = np.array(bild.pixels[:], dtype=np.float32).reshape(hoch, breit, 4)[:, k * fb * d:(k + 1) * fb * d]
+        os.remove(f"{AUS}/schneemann{k}-tag.png")
+    aus = bpy.data.images.new("schneemann", breit, hoch, alpha=True)
+    aus.alpha_mode = "STRAIGHT"
+    aus.pixels[:] = blatt.ravel()
+    aus.filepath_raw = f"{AUS}/schneemann-tag.png"
+    aus.file_format = "PNG"
+    aus.save()
+    print("schneemann", breit, hoch)
+
+
+def schnee():
+    """What the ice world's painted sprites take from Blender by day: four snow mounds the drift across the road is
+    heaped from (`huegel-tag`, frames of 24 units at 8 px, `dickicht.ts`), and the roadside hare and gull in the frames
+    of the game's own sheet (`kleintiere-tag`: hase0, hase1, moewe0, moewe1, 16 units at 6 px, `nachtton.ts`). The
+    animals throw no shadow on the ground, which the game draws itself; the gull, which the game turns by its
+    heading, shows its back to the camera."""
+    d, f = 8, 24
+    breit, hoch = 4 * f * d, f * d
+    s, lampe, _ = szene(breit, hoch, d)
+    # The heap in the tone of the painted maps' snow (`SCHNEE` in malen.py), a little brighter so it reads as loose.
+    weiss = spielmesh.stoff("wehe", 0.75, farbe=(0.40, 0.51, 0.74))
+    for k in range(4):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5, radius=1, location=ort((k + 0.4) * f * d, 0.62 * f * d, breit, hoch, d))
+        o = bpy.context.object
+        r = 6 * M
+        o.scale = (r, r * (0.82 + 0.06 * k), r * (0.5 + 0.05 * (k % 2)))
+        o.rotation_euler = (0, 0, 1.3 * k)
+        for groesse, kraft in ((0.7 + 0.15 * k, 0.3), (0.16, 0.05)):
+            tex = bpy.data.textures.new(f"huegel{k}", "CLOUDS")
+            tex.noise_scale = groesse
+            mod = o.modifiers.new("form", "DISPLACE")
+            mod.texture, mod.strength = tex, kraft
+        o.data.materials.append(weiss)
+        bpy.ops.object.shade_smooth()
+    rendern(s, lampe, f"{AUS}/huegel", [(k * f * d, 0, f * d) for k in range(4)])
+
+    d, f = 6, 16
+    breit, hoch = 4 * f * d, f * d
+    s, lampe, _ = szene(breit, hoch, d)
+    for o in s.objects:
+        if o.type == "MESH" and o.is_shadow_catcher:
+            o.hide_render = True
+    me = spielmesh.netz(MODELLE, "hare")
+    for m in spielmesh.stoffe():
+        me.materials.append(m)
+    lang = max(v.co.x for v in me.vertices) - min(v.co.x for v in me.vertices)
+    for k in range(2):  # sitting, and stretched out in a leap
+        o = bpy.data.objects.new(f"hase{k}", me)
+        o.location = ort((k + 0.5) * f * d, 10.5 / 16 * f * d, breit, hoch, d)
+        o.scale = (8.5 * M / lang * (1.15 if k else 1),) + (8.5 * M / lang,) * 2
+        o.rotation_euler = (0, -0.3 * k, 0)
+        s.collection.objects.link(o)
+    stoff = {
+        "weiss": spielmesh.stoff("gefieder", 0.6, farbe=(0.88, 0.88, 0.9)),
+        "grau": spielmesh.stoff("schwinge", 0.6, farbe=(0.42, 0.47, 0.55)),
+        "schwarz": spielmesh.stoff("spitze", 0.6, farbe=(0.02, 0.02, 0.025)),
+        "gelb": spielmesh.stoff("schnabel", 0.5, farbe=(0.85, 0.42, 0.03)),
+    }
+
+    def leer(name, eltern=None, ort_=(0, 0, 0), drehung=(0, 0, 0)):
+        o = bpy.data.objects.new(name, None)
+        o.parent, o.location, o.rotation_euler = eltern, ort_, drehung
+        s.collection.objects.link(o)
+        return o
+
+    def kugel(eltern, ort_, mass, mat):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1, location=ort_)
+        o = bpy.context.object
+        o.scale, o.parent = mass, eltern
+        o.data.materials.append(stoff[mat])
+        bpy.ops.object.shade_smooth()
+
+    for k in range(2):  # wings spread, and raised in the beat
+        vogel = leer(f"moewe{k}", None, ort((k + 2.5) * f * d, 0.5 * f * d, breit, hoch, d), (PHI, 0, 0))
+        vogel.scale = (M,) * 3  # its parts are in world units
+        kugel(vogel, (0, 0, 0), (2.6, 0.85, 0.75), "weiss")
+        kugel(vogel, (2.5, 0, 0.25), (0.7, 0.7, 0.7), "weiss")
+        kugel(vogel, (-3.0, 0, 0), (1.1, 0.8, 0.15), "weiss")
+        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.26, depth=1.1, location=(3.5, 0, 0.2), rotation=(0, math.pi / 2, 0))
+        bpy.context.object.parent = vogel
+        bpy.context.object.data.materials.append(stoff["gelb"])
+        for seite in (-1, 1):
+            gelenk = leer("gelenk", vogel, (0.3, seite * 0.6, 0.3), (seite * (0.9 if k else 0.12), 0, seite * 0.2))
+            kugel(gelenk, (0, seite * 2.6, 0), (1.15, 2.6, 0.12), "grau")
+            kugel(gelenk, (-0.1, seite * 5.0, 0.02), (0.72, 0.9, 0.13), "schwarz")
+    rendern(s, lampe, f"{AUS}/kleintiere", [(k * f * d, 0, f * d) for k in range(4)])
+    print("schnee")
+
+
 def farbe(hexa):
     return tuple(spielmesh.linear(int(hexa[i:i + 2], 16)) for i in (1, 3, 5))
 
@@ -458,9 +639,29 @@ def stadt():
     print("stadt", breit, hoch)
 
 
-def eis():
+WIND = -0.26  # the heading the wind blows every sock to: east, a little towards the viewer
+
+
+def wehen(me, takt):
+    """The windsock's cloth at one moment of its sway, `takt` from 0 to 1: it swings about the pole, more towards
+    its tip, a wave runs down it, and the tip hangs and lifts."""
+    neu = me.copy()
+    phi = 2 * math.pi * takt
+    for v in neu.vertices:
+        x, y, z = v.co
+        t = min(1.0, max(0.0, (x - 0.22) / 2.35))
+        dreh = t * (0.24 * math.sin(phi - 2.4 * t) + 0.1 * math.sin(2 * phi - 5 * t + 1.0))
+        c, s_ = math.cos(dreh), math.sin(dreh)
+        v.co = (x * c - y * s_, x * s_ + y * c, 3.95 + (z - 3.95) * (1 - 0.18 * t) - 0.34 * t * t * (1 + 0.6 * math.sin(phi - 3 * t + 0.6)))
+    return neu
+
+
+def eis(satz):
     bogen = (-1.57, 1.77)  # the bow's heading on Icebreaker and its swing (`pose` in eisbrecher.ts)
-    liste = [("iceFloe", 1, 64, 8, 0.5, None), ("breakerBow", 16, 78, 8, 0.5, bogen)]
+    liste = {
+        "eis": [("iceFloe", 1, 64, 8, 0.5, None), ("breakerBow", 16, 78, 8, 0.5, bogen), ("hare", 8, 26, 12, 0.6, None)],
+        "wind": [("windtuch", 24, 48, 6.5, 0.75, None)],
+    }[satz]
     breit, x, y, zeile, plan = 2048, 0, 0, 0, {}
     for name, zahl, einheiten, mass, fuss, arc in liste:
         feld = round(einheiten * DICHTE)
@@ -473,27 +674,34 @@ def eis():
     s, lampe, _ = szene(breit, hoch)
     stoffe = spielmesh.stoffe()
     for name, zahl, _, mass, fuss, arc in liste:
-        me = spielmesh.netz(MODELLE, name)
+        wind = name == "windtuch"
+        me = spielmesh.netz(MODELLE, "windSock", teil=spielmesh.tuch) if wind else spielmesh.netz(MODELLE, name)
         for m in stoffe:
             me.materials.append(m)
         p = plan[name]
         for k in range(zahl):
-            o = bpy.data.objects.new(name, me)
+            o = bpy.data.objects.new(name, wehen(me, k / zahl) if wind else me)
             o.location = ort(p["x"] + (k % p["spalten"] + 0.5) * p["feld"], p["y"] + (k // p["spalten"] + fuss) * p["feld"], breit, hoch)
-            o.rotation_euler = (0, 0, arc[0] + arc[1] * k / (zahl - 1) if arc else 0)
+            o.rotation_euler = (0, 0, WIND if wind else arc[0] + arc[1] * k / (zahl - 1) if arc else 2 * math.pi * k / zahl)
             o.scale = (mass * M,) * 3
             s.collection.objects.link(o)
     felder = [(p["x"] + k % p["spalten"] * p["feld"], p["y"] + k // p["spalten"] * p["feld"], p["feld"]) for p in plan.values() for k in range(p["zahl"])]
-    rendern(s, lampe, f"{AUS}/eis", felder)
-    json.dump({"breit": breit, "hoch": hoch, "dichte": DICHTE, "teile": plan}, open(f"{AUS}/eis.json", "w"), indent=1)
-    print("eis", breit, hoch)
+    rendern(s, lampe, f"{AUS}/{satz}", felder)
+    json.dump({"breit": breit, "hoch": hoch, "dichte": DICHTE, "teile": plan}, open(f"{AUS}/{satz}.json", "w"), indent=1)
+    print(satz, breit, hoch)
 
 
-if NUR == "eis":
-    eis()
+if NUR in ("eis", "wind"):
+    eis(NUR)
     raise SystemExit
 if NUR == "roller":
     roller()
+    raise SystemExit
+if NUR == "schneemann":
+    schneemann()
+    raise SystemExit
+if NUR == "schnee":
+    schnee()
     raise SystemExit
 if NUR == "stadt":
     stadt()

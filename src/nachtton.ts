@@ -4,11 +4,16 @@ import type Phaser from "phaser";
 // things, parts fallen off the car, its smoke): darkened and cooled in place while a rendered street shows, and
 // put back when none does. The Canvas renderer has no tint, so the colour has to be in the texture. A painted sheet
 // with a rendered stand-in (`nachtreihe-stadt`, the city's e-scooters from `werkstatt/nachtrender/figuren.py`, which
-// looked flat beside the rendered props, Stefan, 6 December 2026) takes that instead, in its layout.
+// looked flat beside the rendered props, Stefan, 6 December 2026) takes that instead, in its layout. By day nothing
+// is darkened; only the day's stand-ins come in (`tagreihe-eis`, the ice world's snowmen, and `tagkleintiere`, its
+// hare and gull).
+// A stand-in that holds only some of a sheet's frames: a strip of squares, these frames in this order.
+const FELDER: Record<string, string[]> = { tagkleintiere: ["hase0", "hase1", "moewe0", "moewe1"] };
 const TON = "rgba(7, 11, 26, 0.6)",
   GEMALT = /^(kleintiere|kaputtreihe-|blechteile-|qualm)/,
   echt = new Map<string, { von: HTMLCanvasElement; kopie: HTMLCanvasElement }>(),
   offen: string[] = [];
+let tag = false;
 
 function flaeche(scene: Phaser.Scene, key: string) {
   const bild = scene.textures.exists(key) && scene.textures.get(key).getSourceImage();
@@ -19,24 +24,32 @@ function abdunkeln(scene: Phaser.Scene, key: string) {
   const canvas = flaeche(scene, key);
   // A texture made anew under the same key is another canvas, and still light.
   if (!canvas || echt.get(key)?.von === canvas) return;
+  const statt = (tag ? "tag" : "nacht") + key.replace("kaputt", "");
+  if (tag && !scene.textures.exists(statt)) return;
   const kopie = document.createElement("canvas");
   kopie.width = canvas.width;
   kopie.height = canvas.height;
   kopie.getContext("2d")!.drawImage(canvas, 0, 0);
   echt.set(key, { von: canvas, kopie });
-  const g = canvas.getContext("2d")!,
-    statt = "nacht" + key.replace("kaputt", "");
+  const g = canvas.getContext("2d")!;
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (scene.textures.exists(statt)) {
+    const bild = scene.textures.get(statt).getSourceImage() as HTMLImageElement,
+      blatt = scene.textures.get(key),
+      seite = bild.height;
     g.globalCompositeOperation = "copy";
-    g.drawImage(
-      scene.textures.get(statt).getSourceImage() as HTMLImageElement,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
+    if (!FELDER[statt]) g.drawImage(bild, 0, 0, canvas.width, canvas.height);
+    for (const [i, name] of (FELDER[statt] ?? []).entries()) {
+      if (!blatt.has(name)) continue;
+      const f = blatt.get(name);
+      g.save();
+      g.beginPath();
+      g.rect(f.cutX, f.cutY, f.cutWidth, f.cutHeight);
+      g.clip();
+      g.drawImage(bild, i * seite, 0, seite, seite, f.cutX, f.cutY, f.cutWidth, f.cutHeight);
+      g.restore();
+    }
   } else {
     g.globalCompositeOperation = "source-atop";
     g.fillStyle = TON;
@@ -51,7 +64,10 @@ export function nachtton(scene: Phaser.Scene) {
   scene.textures.on("addtexture", merke);
   scene.events.once("shutdown", () => scene.textures.off("addtexture", merke));
   return {
-    an() {
+    // `beiTag`: the picture is a day's, so nothing darkens.
+    an(beiTag = false) {
+      if (beiTag !== tag) this.aus();
+      tag = beiTag;
       for (const key of scene.textures.getTextureKeys()) if (GEMALT.test(key)) abdunkeln(scene, key);
     },
     aus() {

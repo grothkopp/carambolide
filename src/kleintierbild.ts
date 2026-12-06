@@ -1,8 +1,10 @@
 import type Phaser from "phaser";
 import { TINTE, ast, ball, type Stift } from "./reihenstift";
 
+// 6 px a unit, like the rows of breakables: a rendered stand-in (`nachtton.ts`) fills the same frames.
+export const TIERPIXEL = 6;
 const FELD = 16,
-  PIXEL = 3;
+  SPALTEN = 11;
 const HAUT: [number, string][] = [
   [2.9, TINTE],
   [1.7, "#a3a05a"],
@@ -220,12 +222,14 @@ const bilder: Bild[] = [
 export function tierTextur(scene: Phaser.Scene) {
   const key = "kleintiere";
   if (scene.textures.exists(key)) return key;
-  const seite = FELD * PIXEL,
-    flaeche = scene.textures.createCanvas(key, seite * bilder.length, seite)!;
+  const seite = FELD * TIERPIXEL,
+    flaeche = scene.textures.createCanvas(key, seite * SPALTEN, seite * Math.ceil(bilder.length / SPALTEN))!;
   for (const [i, [name, male]] of bilder.entries()) {
-    flaeche.context.setTransform(PIXEL, 0, 0, PIXEL, i * seite, 0);
+    const x = (i % SPALTEN) * seite,
+      y = Math.floor(i / SPALTEN) * seite;
+    flaeche.context.setTransform(TIERPIXEL, 0, 0, TIERPIXEL, x, y);
     male(flaeche.context);
-    flaeche.add(name, 0, i * seite, 0, seite, seite);
+    flaeche.add(name, 0, x, y, seite, seite);
   }
   flaeche.refresh();
   return key;

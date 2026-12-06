@@ -83,6 +83,11 @@ def welcher(r, g, b, wagen):
     return 0
 
 
+def tuch(r, g, b):
+    """The windsock's cloth, orange and cream; its pole and bracket are dark and grey."""
+    return r > 200
+
+
 def _zufall(zelle, a, b):
     return math.modf(abs(math.sin(zelle[0] * a[0] + zelle[1] * a[1] + zelle[2] * a[2]) * b))[0]
 
@@ -104,8 +109,9 @@ def verbeult(ecke, stufe):
     return (qx, qy, qz), dunkel, tuer and (stufe > 4.5 or (stufe > 2.5 and y > 0))
 
 
-def netz(alle, name, stufe=0):
-    """A Blender mesh of one model, its faces sorted into `stoffe()`; `stufe` dents the car as the game does."""
+def netz(alle, name, stufe=0, teil=None):
+    """A Blender mesh of one model, its faces sorted into `stoffe()`; `stufe` dents the car as the game does.
+    `teil` keeps only the faces whose colour it says yes to: a windsock's pole without its cloth, or the cloth."""
     ecken, index = alle[name]
     wagen = name == "car"
     bm = bmesh.new()
@@ -115,7 +121,7 @@ def netz(alle, name, stufe=0):
     schicht = bm.loops.layers.color.new("farbe")
     for t in range(0, len(index), 3):
         a, b, c = index[t:t + 3]
-        if len({a, b, c}) < 3:
+        if len({a, b, c}) < 3 or (teil and not teil(*ecken[a][6:9])):
             continue
         try:
             f = bm.faces.new((vs[a], vs[b], vs[c]))

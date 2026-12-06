@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import type { Anlauf } from "./anfahrten";
 import { zufall } from "./anfahrtsbild-gelaende";
-import { tierTextur } from "./kleintierbild";
+import { TIERPIXEL, tierTextur } from "./kleintierbild";
 import { ARTEN, tierplaetze, type Art } from "./kleintierplan";
 
 type Wagen = { x: number; y: number };
@@ -47,7 +47,7 @@ export class Kleintiere {
       const oben = art.weise === "kreist" || art.weise === "flattert";
       for (const p of tierplaetze(bahn, art.zahl, oben ? 30 : 14, art.bild + n)) {
         const schatten = scene.add.ellipse(p.x, p.y, 7, 3, 0x292331, oben ? 0.16 : 0.22);
-        const bild = scene.add.image(p.x, p.y, key, art.bild + "0").setScale(1 / 3);
+        const bild = scene.add.image(p.x, p.y, key, art.bild + "0").setScale(1 / TIERPIXEL);
         this.layer.add(schatten);
         (oben ? this.luft : this.layer).add(bild);
         const uhr = this.z() * 6;

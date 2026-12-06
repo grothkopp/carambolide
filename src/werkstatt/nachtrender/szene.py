@@ -7,6 +7,7 @@ orthographic camera tilts 38.7 degrees from the vertical, so a ground point land
 whatever stands on the ground rises up the screen, as the game's own 2.5D models do.
 """
 import bpy, bmesh, json, math, os, random, sys
+import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -167,65 +168,149 @@ def nasser_boden(name, hell, dunkel, pfuetze, platten=0.0):
 
 
 def schnee_stoff(name, hell, dunkel):
-    """Snow: broad drifts, wind ripples and fine grain as relief, bluer in the hollows, matte with a faint glitter."""
+    """Snow: its drifts are geometry (`schneefeld`); here the wind ripples and grain as relief, bluer in the hollows,
+    and bare blue-green ice where the field's `ufer` marks the water's edge."""
     m, n, l, b = neu(name)
     pos = ort(n, l)
-    duene = rausch(n, l, pos, 0.35, 3, 0.5)
     drift = rausch(n, l, pos, 1.6, 4, 0.55)
     korn = rausch(n, l, pos, 26.0, 3, 0.6)
-    hoehe = mal(n, l, mal(n, l, mal(n, l, duene, 1.6), mal(n, l, drift, 0.5), "ADD"), mal(n, l, korn, 0.04), "ADD")
-    l.new(mischfarbe(n, l, rampe(n, l, mal(n, l, duene, drift, "ADD"), 0.7, 1.25), dunkel, hell), b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.7
-    b.inputs["Subsurface Weight"].default_value = 0.2
-    b.inputs["Subsurface Radius"].default_value = (0.4, 0.5, 0.6)
+    kruste = rausch(n, l, pos, 6.0, 5, 0.7)
+    weiss = mischfarbe(n, l, rampe(n, l, drift, 0.3, 0.75), dunkel, hell)
+    ufer = n.new("ShaderNodeAttribute")
+    ufer.attribute_name = "ufer"
+    rand = rampe(n, l, mal(n, l, ufer.outputs["Fac"], mal(n, l, kruste, 0.35), "ADD"), 0.32, 0.5)
+    l.new(mischfarbe(n, l, rand, weiss, (0.3, 0.62, 0.7)), b.inputs["Base Color"])
+    k = knoten(n, "ShaderNodeMix", data_type="FLOAT")
+    l.new(rand, k.inputs[0])
+    k.inputs[2].default_value = 0.72
+    k.inputs[3].default_value = 0.12
+    l.new(k.outputs[0], b.inputs["Roughness"])
+    b.inputs["Subsurface Weight"].default_value = 0.25
+    b.inputs["Subsurface Radius"].default_value = (0.3, 0.45, 0.6)
+    hoehe = mal(n, l, mal(n, l, mal(n, l, drift, 0.5), mal(n, l, kruste, 0.3), "ADD"), mal(n, l, korn, 0.04), "ADD")
     bump = knoten(n, "ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.75
-    bump.inputs["Distance"].default_value = 1.2
+    bump.inputs["Strength"].default_value = 0.85
+    bump.inputs["Distance"].default_value = 1.0
     l.new(hoehe, bump.inputs["Height"])
     l.new(bump.outputs[0], b.inputs["Normal"])
     return m
 
 
-def eisbahn_stoff(name):
-    """A road of packed snow: matte and pale where the snow holds, glossy blue-grey where it is driven to ice."""
+def eis_stoff(name, farbe=(0.3, 0.62, 0.7)):
+    """Sea ice: light goes a little way into it, its faces are glossy and cracked."""
     m, n, l, b = neu(name)
     pos = ort(n, l)
-    eis = mal(n, l, rampe(n, l, rausch(n, l, pos, 0.3, 5, 0.6), 0.5, 0.75), 0.55)
-    korn = rausch(n, l, pos, 18.0, 4, 0.65)
-    # Clearly greyer than the land, so the road reads at a glance.
-    schnee = mischfarbe(n, l, rampe(n, l, korn, 0.3, 0.7), (0.4, 0.47, 0.56), (0.52, 0.58, 0.66))
-    l.new(mischfarbe(n, l, eis, schnee, (0.3, 0.4, 0.5)), b.inputs["Base Color"])
-    k = knoten(n, "ShaderNodeMix", data_type="FLOAT")
-    l.new(eis, k.inputs[0])
-    k.inputs[2].default_value = 0.65
-    k.inputs[3].default_value = 0.07
-    l.new(k.outputs[0], b.inputs["Roughness"])
-    trocken = mal(n, l, mal(n, l, eis, -1.0), 1.0, "ADD")
+    riss = knoten(n, "ShaderNodeTexVoronoi", Scale=0.9, feature="DISTANCE_TO_EDGE")
+    l.new(pos, riss.inputs["Vector"])
+    fuge = rampe(n, l, riss.outputs["Distance"], 0.0, 0.035, 1.0, 0.0)
+    truebung = rausch(n, l, pos, 2.2, 4, 0.6)
+    l.new(mischfarbe(n, l, mal(n, l, mal(n, l, truebung, 0.5), fuge, "MAXIMUM"), farbe, (0.75, 0.9, 0.93)), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.12
+    b.inputs["IOR"].default_value = 1.31
+    b.inputs["Transmission Weight"].default_value = 0.35
+    b.inputs["Subsurface Weight"].default_value = 0.4
+    b.inputs["Subsurface Radius"].default_value = (0.2, 0.6, 0.7)
     bump = knoten(n, "ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.8
-    bump.inputs["Distance"].default_value = 0.5
-    l.new(mal(n, l, mal(n, l, korn, 0.12), trocken), bump.inputs["Height"])
+    bump.inputs["Strength"].default_value = 0.5
+    l.new(mal(n, l, mal(n, l, fuge, -0.05), mal(n, l, truebung, 0.02), "ADD"), bump.inputs["Height"])
     l.new(bump.outputs[0], b.inputs["Normal"])
     return m
 
 
-def wasser_stoff(name):
-    """Open water, near black and glossy, with crumbs of ice drifting on it."""
+def schneedecke(m, schwelle=0.55):
+    """Lays snow on whatever of a material faces the sky, in patches: a roof, the top of a floe, a rail."""
+    n, l = m.node_tree.nodes, m.node_tree.links
+    b = next(k for k in n if k.type == "BSDF_PRINCIPLED")
+    geo = n.new("ShaderNodeNewGeometry")
+    teil = n.new("ShaderNodeSeparateXYZ")
+    l.new(geo.outputs["Normal"], teil.inputs[0])
+    pos = ort(n, l)
+    oben = mal(n, l, teil.outputs["Z"], mal(n, l, rausch(n, l, pos, 1.4, 4, 0.6), 0.35), "ADD")
+    liegt = rampe(n, l, oben, schwelle, schwelle + 0.22)
+    for name, wert in (("Base Color", (0.84, 0.87, 0.92)), ("Roughness", 0.75), ("Transmission Weight", 0.0), ("Metallic", 0.0)):
+        ein = b.inputs[name]
+        farbe = name == "Base Color"
+        k = knoten(n, "ShaderNodeMix", data_type="RGBA" if farbe else "FLOAT")
+        a_, b_, aus = (k.inputs[6], k.inputs[7], k.outputs[2]) if farbe else (k.inputs[2], k.inputs[3], k.outputs[0])
+        if ein.is_linked:
+            l.new(ein.links[0].from_socket, a_)
+        else:
+            a_.default_value = ein.default_value
+        b_.default_value = (*wert, 1) if farbe else wert
+        l.new(liegt, k.inputs[0])
+        l.new(aus, ein)
+    return m
+
+
+def eisbahn_stoff(name):
+    """A road of ice: dark blue-grey and glossy where it is driven, with scratches and a dusting of blown snow."""
     m, n, l, b = neu(name)
     pos = ort(n, l)
-    v = knoten(n, "ShaderNodeTexVoronoi", Scale=0.55, feature="F1")
+    staub = mal(n, l, rampe(n, l, rausch(n, l, pos, 0.22, 6, 0.7), 0.5, 0.85), 0.55)
+    kratzer = rausch(n, l, pos, 14.0, 4, 0.7)
+    eis = mischfarbe(n, l, rampe(n, l, kratzer, 0.35, 0.7), (0.13, 0.21, 0.29), (0.25, 0.34, 0.43))
+    l.new(mischfarbe(n, l, staub, eis, (0.7, 0.75, 0.81)), b.inputs["Base Color"])
+    k = knoten(n, "ShaderNodeMix", data_type="FLOAT")
+    l.new(staub, k.inputs[0])
+    l.new(mal(n, l, mal(n, l, kratzer, 0.25), 0.06, "ADD"), k.inputs[2])
+    k.inputs[3].default_value = 0.7
+    l.new(k.outputs[0], b.inputs["Roughness"])
+    b.inputs["Specular IOR Level"].default_value = 0.6
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.35
+    bump.inputs["Distance"].default_value = 0.3
+    l.new(mal(n, l, mal(n, l, kratzer, 0.05), mal(n, l, staub, 0.08), "ADD"), bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def spur_stoff(name):
+    """Tyre ruts: packed snow in tracks along a road, fading at their edges and broken along their length. Its
+    faces carry u along the road and v across the track."""
+    m, n, l, b = neu(name)
+    uv = n.new("ShaderNodeTexCoord")
+    teil = n.new("ShaderNodeSeparateXYZ")
+    l.new(uv.outputs["UV"], teil.inputs[0])
+    quer = mal(n, l, mal(n, l, teil.outputs["Y"], math.pi), 0, "SINE")
+    streck = knoten(n, "ShaderNodeMapping")
+    streck.inputs["Scale"].default_value = (0.03, 3.0, 1.0)
+    l.new(uv.outputs["UV"], streck.inputs[0])
+    laengs = rausch(n, l, streck.outputs[0], 1.0, 5, 0.6)
+    deck = mal(n, l, mal(n, l, quer, quer), rampe(n, l, laengs, 0.35, 0.65))
+    b.inputs["Base Color"].default_value = (0.74, 0.78, 0.84, 1)
+    b.inputs["Roughness"].default_value = 0.6
+    klar = n.new("ShaderNodeBsdfTransparent")
+    mix = n.new("ShaderNodeMixShader")
+    l.new(mal(n, l, deck, 0.5), mix.inputs[0])
+    l.new(klar.outputs[0], mix.inputs[1])
+    l.new(b.outputs[0], mix.inputs[2])
+    l.new(mix.outputs[0], next(k for k in n if k.type == "OUTPUT_MATERIAL").inputs[0])
+    return m
+
+
+def wasser_stoff(name):
+    """Open water, dark green-black and glossy, with a plate of ice here and there: the ice that drifts down it is
+    the game's (`treibeis.ts`)."""
+    m, n, l, b = neu(name)
+    pos = ort(n, l)
+    v = knoten(n, "ShaderNodeTexVoronoi", Scale=1.1, feature="DISTANCE_TO_EDGE")
     v.inputs["Randomness"].default_value = 1.0
     l.new(pos, v.inputs["Vector"])
-    scholle = mal(n, l, rampe(n, l, v.outputs["Distance"], 0.16, 0.22, 1.0, 0.0), rampe(n, l, rausch(n, l, pos, 0.25, 3, 0.5), 0.5, 0.62))
-    l.new(mischfarbe(n, l, scholle, (0.015, 0.045, 0.065), (0.72, 0.84, 0.9)), b.inputs["Base Color"])
+    dicht = rausch(n, l, pos, 0.12, 3, 0.5)
+    platte = mal(n, l, rampe(n, l, v.outputs["Distance"], 0.06, 0.1), rampe(n, l, dicht, 0.68, 0.8))
+    kruemel = knoten(n, "ShaderNodeTexVoronoi", Scale=3.2, feature="F1")
+    l.new(pos, kruemel.inputs["Vector"])
+    klein = mal(n, l, rampe(n, l, kruemel.outputs["Distance"], 0.1, 0.16, 1.0, 0.0), rampe(n, l, dicht, 0.26, 0.4, 1.0, 0.0))
+    eis = mal(n, l, platte, klein, "MAXIMUM")
+    l.new(mischfarbe(n, l, eis, (0.008, 0.035, 0.04), (0.74, 0.86, 0.9)), b.inputs["Base Color"])
     k = knoten(n, "ShaderNodeMix", data_type="FLOAT")
-    l.new(scholle, k.inputs[0])
+    l.new(eis, k.inputs[0])
     k.inputs[2].default_value = 0.03
-    k.inputs[3].default_value = 0.6
+    k.inputs[3].default_value = 0.55
     l.new(k.outputs[0], b.inputs["Roughness"])
     bump = knoten(n, "ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.5
-    l.new(mal(n, l, mal(n, l, scholle, 0.3), mal(n, l, rausch(n, l, pos, 3.0, 3, 0.5), 0.02), "ADD"), bump.inputs["Height"])
+    bump.inputs["Strength"].default_value = 0.6
+    l.new(mal(n, l, mal(n, l, eis, 0.25), mal(n, l, rausch(n, l, pos, 2.5, 3, 0.5), 0.015), "ADD"), bump.inputs["Height"])
     l.new(bump.outputs[0], b.inputs["Normal"])
     return m
 
@@ -283,7 +368,8 @@ MAT = {
     # icy patches, sea ice, open water, red plank walls.
     "schnee": schnee_stoff("schnee", (0.84, 0.87, 0.92), (0.62, 0.7, 0.82)),
     "fahrschnee": eisbahn_stoff("fahrschnee"),
-    "meereis": stoff("meereis", (0.42, 0.7, 0.8), 0.1, schmutz=0.25),
+    "meereis": schneedecke(eis_stoff("meereis"), 1.08),
+    "spur": spur_stoff("spur"),
     "wasser": wasser_stoff("wasser"),
     "planken": stoff("planken", (0.42, 0.1, 0.06), 0.7, schmutz=0.35),
     "schwelle": stoff("schwelle", (0.05, 0.035, 0.025), 0.8, schmutz=0.4),
@@ -361,8 +447,38 @@ grund = [
 EIS = kurs.get("biom") == "eis"
 # Ground and road: the city's paving and asphalt, the ice world's snow and packed snow.
 BODEN, FAHRBAHN = ("schnee", "fahrschnee") if EIS else ("pflaster", "asphalt")
-flaeche("pflaster", grund, 0.0, BODEN)
+# What no snow lies on: the roads. The snow field keeps clear of them and banks up along their edges.
+FAHRFLAECHEN = [bahn["links"] + bahn["rechts"][::-1]]
+if not EIS:  # the ice world's ground is a field of snow with drifts of its own (`schneefeld`)
+    flaeche("pflaster", grund, 0.0, BODEN)
 flaeche("strasse", bahn["links"] + bahn["rechts"][::-1], 0.012, FAHRBAHN)
+
+
+def spuren(mitte, z):
+    """Tyre ruts along a road's middle line: two broad tracks of packed snow, each a strip with u along the road."""
+    for versatz in (-11, 11):
+        bm = bmesh.new()
+        uv = bm.loops.layers.uv.new("spur")
+        rand, weg_ = [], 0.0
+        for i, p in enumerate(mitte):
+            v, q = mitte[max(i - 1, 0)], mitte[min(i + 1, len(mitte) - 1)]
+            dx, dy = q["x"] - v["x"], q["y"] - v["y"]
+            lang = math.hypot(dx, dy) or 1
+            if i:
+                weg_ += math.hypot(p["x"] - mitte[i - 1]["x"], p["y"] - mitte[i - 1]["y"])
+            rand.append(([bm.verts.new(P(p["x"] - dy / lang * (versatz + e), p["y"] + dx / lang * (versatz + e), z)) for e in (-5.5, 5.5)], weg_))
+        for (a, ua), (b, ub) in zip(rand, rand[1:]):
+            f = bm.faces.new((a[0], a[1], b[1], b[0]))
+            for loop, wert in zip(f.loops, ((ua, 0), (ua, 1), (ub, 1), (ub, 0))):
+                loop[uv].uv = wert
+            f.normal_update()
+            if f.normal.z < 0:
+                f.normal_flip()
+        objekt("spur", bm, "spur")
+
+
+if EIS:
+    spuren(bahn["punkte"], 0.0135)
 h = kurs["height"]
 
 
@@ -404,8 +520,9 @@ def weg(name, punkte, breite, z):
         if f.normal.z < 0:
             f.normal_flip()
     objekt(name, bm, FAHRBAHN)
-    if EIS:  # the ice world's roads have no markings
-        return
+    FAHRFLAECHEN.append([{"x": x, "y": y} for x, y in raender[0] + raender[1][::-1]])
+    if EIS:  # the ice world's roads have ruts for markings
+        return spuren(mitte, z + 0.0015)
     striche, rest = Kiste(), 10.0
     for a, b in zip(mitte, mitte[1:]):
         dx, dy = b["x"] - a["x"], b["y"] - a["y"]
@@ -420,6 +537,9 @@ def weg(name, punkte, breite, z):
 
 # The road runs on through the yard to the parking bay and out to the east, as the game's own ground has it
 # (`anlaufBoden` in anfahrtsbild-gelaende.ts); the yard around it is paved like the land outside.
+if kurs.get("einfahrt") and kurs.get("hofweg"):
+    # The road the car came by, behind the tee.
+    weg("einfahrt", kurs["einfahrt"][:2], kurs["hofweg"]["breite"], 0.011)
 if kurs.get("hofweg"):
     hw = kurs["hofweg"]
     # Under the water, which crosses the yard's road where a channel or a crack runs through the yard; the course's
@@ -430,7 +550,9 @@ if bahn.get("abkuerzung"):
     dx, dy = a["bis"]["x"] - a["von"]["x"], a["bis"]["y"] - a["von"]["y"]
     lang = math.hypot(dx, dy)
     k = Kiste()
-    k.box(FAHRBAHN, ((a["von"]["x"] + a["bis"]["x"]) / 2, (a["von"]["y"] + a["bis"]["y"]) / 2), (dx, dy), lang, a["breite"], 0.0, 0.014)
+    k.box(FAHRBAHN, ((a["von"]["x"] + a["bis"]["x"]) / 2, (a["von"]["y"] + a["bis"]["y"]) / 2), (dx, dy), lang, a["breite"], 0.0, 0.0125)
+    nx_, ny_ = -dy / lang * a["breite"] / 2, dx / lang * a["breite"] / 2
+    FAHRFLAECHEN.append([{"x": q["x"] + sx * nx_, "y": q["y"] + sx * ny_} for q, sx in ((a["von"], 1), (a["bis"], 1), (a["bis"], -1), (a["von"], -1))])
     k.fertig("gasse")
 
 # What runs through a city yard beside the course (`stadtkorridor.ts`), as the game paints it: a street with a
@@ -635,6 +757,7 @@ def im_vieleck(x, y, p):
 
 
 haeuser = Kiste()
+DACH = []
 for i, b in enumerate(kurs["bauten"]):
     haus(haeuser, b, "wand" if i % 2 else "wand2")
 if bahn.get("abkuerzung", {}).get("haus"):
@@ -666,6 +789,8 @@ if bahn.get("abkuerzung", {}).get("haus"):
     vorn = a["von"] if a["von"]["y"] > a["bis"]["y"] else a["bis"]
     tor = (max(links + 3, vorn["x"] - a["breite"] / 2 - 2), min(rechts - 3, vorn["x"] + a["breite"] / 2 + 2))
     haeuser.box("tor", ((tor[0] + tor[1]) / 2, unten + 0.4), (1, 0), tor[1] - tor[0], 0.8, 0.0, steig * 0.8 * M / HOCH)
+    # What the house covers on screen, roof included: ice drifting down a river under it hides there (`treibeis.ts`).
+    DACH.append([links, round(oben - steig - 10), rechts, unten])
     print("durchfahrthaus", links, rechts, oben, unten)
 haeuser.fertig("haeuser")
 
@@ -691,6 +816,7 @@ lampen.fertig("laternen")
 # ---------- the game's own models ----------
 netze = {}
 VORN = []  # what can stand in front of the car: cut out of the picture again as its own layer
+WIND = []  # the windsocks' poles: where each stands and how large its model is
 
 
 def modell(m, stoffe, vorn=False):
@@ -699,9 +825,13 @@ def modell(m, stoffe, vorn=False):
         print("kein Modell:", name)
         return
     if (name, id(stoffe)) not in netze:
-        me = netze[name, id(stoffe)] = spielmesh.netz(MODELLE, name)
+        # A windsock leaves its cloth to the game, which lets it sway (`windsack.ts`): the picture holds the pole.
+        mast = (lambda r, g, b: not spielmesh.tuch(r, g, b)) if name == "windSock" else None
+        me = netze[name, id(stoffe)] = spielmesh.netz(MODELLE, name, teil=mast)
         for stoff_ in stoffe:
             me.materials.append(stoff_)
+    if name == "windSock":
+        WIND.append([round(m["x"], 1), round(m["y"], 1), round(m["size"], 2)])
     o = bpy.data.objects.new(name, netze[name, id(stoffe)])
     o.location = P(m["x"], m["y"])
     o.rotation_euler = (0, 0, m.get("angle") or 0)
@@ -713,12 +843,19 @@ def modell(m, stoffe, vorn=False):
 
 
 SPIEL = spielmesh.stoffe()
+# In the ice world snow lies on every model, and its floes and banks of ice are ice.
+EISBLOECKE = SPIEL
+if EIS:
+    for stoff_ in SPIEL:
+        schneedecke(stoff_, 0.6)
+    EISBLOECKE = [schneedecke(eis_stoff(f"scholle{i}"), 1.08) for i in range(len(SPIEL))]
+STOFFE = lambda mesh: EISBLOECKE if mesh in ("iceFloe", "iceBank") else SPIEL
 for m in kurs.get("kulisse", []):
-    modell(m, SPIEL, vorn=True)
+    modell(m, STOFFE(m["mesh"]), vorn=True)
 # The land outside the course, as the game places it (`requisitenbild`): its models in the two headings it draws them
 # at, and on the ice the pressure ridges along the north (`eisWelt`).
 for q in kurs.get("requisiten", []):
-    modell({"mesh": q["mesh"], "x": q["x"], "y": q["y"], "size": 8.5 * q["groesse"], "angle": (-0.26, 0.81)[q["seite"]]}, SPIEL)
+    modell({"mesh": q["mesh"], "x": q["x"], "y": q["y"], "size": 8.5 * q["groesse"], "angle": (-0.26, 0.81)[q["seite"]]}, STOFFE(q["mesh"]))
 land = Kiste()
 for g in kurs.get("grate", []):
     land.box("meereis", (g["x"], g["y"]), (1, 0), g["w"], g["h"], 0.0, 1.4, fase=0.55)
@@ -791,6 +928,75 @@ for p in kurs.get("parker", []):
     letzter = (x, y)
     modell({"mesh": "car", "x": x, "y": y, "size": 7.3, "angle": math.pi * (p["farbe"] % 2)}, PARKSTOFFE[p["farbe"]])
 
+def rauschfeld(ny, nx, zy, zx, rng):
+    """Smooth noise over a grid: random values every (zy, zx) cells, blended between."""
+    klein = rng.random((ny // zy + 3, nx // zx + 3))
+    ys, xs = np.arange(ny) / zy, np.arange(nx) / zx
+    y0, x0 = ys.astype(int), xs.astype(int)
+    fy, fx = ys - y0, xs - x0
+    fy, fx = (fy * fy * (3 - 2 * fy))[:, None], (fx * fx * (3 - 2 * fx))[None, :]
+    oben = klein[y0][:, x0] * (1 - fx) + klein[y0][:, x0 + 1] * fx
+    unten = klein[y0 + 1][:, x0] * (1 - fx) + klein[y0 + 1][:, x0 + 1] * fx
+    return oben * (1 - fy) + unten * fy
+
+
+def glatt(a, radius):
+    """A soft blur: a box filter three times along each axis."""
+    for achse in (0, 1):
+        for _ in range(3):
+            c = np.cumsum(np.pad(a, [(radius + 1, radius) if i == achse else (0, 0) for i in range(2)], mode="edge"), axis=achse)
+            a = (np.take(c, range(2 * radius + 1, c.shape[achse]), axis=achse) - np.take(c, range(0, c.shape[achse] - 2 * radius - 1), axis=achse)) / (2 * radius + 1)
+    return a
+
+
+def schneefeld():
+    """The ice world's ground: snow as a field of heights, a point every unit. Wind-blown drifts, flat where a road
+    or the water lies, banked up along the roads' edges as a plough leaves it, and a shelf of ice at the water."""
+    zelle = 0.75 if len(args) > 4 else 1.0
+    x0, y0 = r["x"] - 16, r["y"] - 16
+    nx, ny = int((r["w"] + 32) / zelle) + 1, int((r["h"] + 32) / zelle) + 1
+    gx, gy = np.meshgrid(x0 + np.arange(nx) * zelle, y0 + np.arange(ny) * zelle)
+
+    def innen(vieleck):
+        drin = np.zeros(gx.shape, bool)
+        for i, a in enumerate(vieleck):
+            b = vieleck[i - 1]
+            if a["y"] != b["y"]:
+                drin ^= ((a["y"] > gy) != (b["y"] > gy)) & (gx < (b["x"] - a["x"]) * (gy - a["y"]) / (b["y"] - a["y"]) + a["x"])
+        return drin
+
+    strasse_ = np.zeros(gx.shape, bool)
+    for vieleck in FAHRFLAECHEN:
+        strasse_ |= innen(vieleck)
+    wasser = innen(kurs["lauf"]["ufer"]) & ~strasse_ if kurs.get("lauf") else np.zeros(gx.shape, bool)
+    weit = max(2, round(3 / zelle))
+    m, nass = glatt((strasse_ | wasser).astype(float), weit), glatt(wasser.astype(float), weit)
+    rng = np.random.default_rng(7)
+    k = lambda einheiten: max(2, round(einheiten / zelle))
+    duene = rauschfeld(ny, nx, k(26), k(48), rng)  # long across the wind
+    drift = rauschfeld(ny, nx, k(9), k(14), rng)
+    hoehe = (1 - m) ** 2 * (0.04 + 0.34 * duene + 0.12 * drift)
+    hoehe += 0.24 * np.exp(-(((m - 0.4) / 0.17) ** 2)) * (1 - np.clip(nass * 2.5, 0, 1)) * (0.6 + 0.8 * drift)
+    hoehe = np.maximum(hoehe, 0.03 * np.exp(-(((nass - 0.5) / 0.2) ** 2)))
+    ecken = np.stack([gx * M, -gy * M / STAUCH, hoehe], axis=-1).reshape(-1, 3)
+    i = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None, :]).ravel()
+    me = bpy.data.meshes.new("schneefeld")
+    me.from_pydata(ecken.tolist(), [], np.stack([i, i + 1, i + nx + 1, i + nx], axis=-1).tolist())
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+    ufer = me.color_attributes.new(name="ufer", type="FLOAT_COLOR", domain="POINT")
+    ufer.data.foreach_set("color", np.repeat(nass.ravel(), 4))
+    me.materials.append(MAT["schnee"])
+    col.objects.link(bpy.data.objects.new("schneefeld", me))
+    print("schneefeld", nx, ny)
+
+
+if EIS:
+    schneefeld()
+# For looking at a style: the car at its tee, in its teal.
+if os.environ.get("VORSCHAU"):
+    tee = bahn["punkte"][0]
+    modell({"mesh": "car", "x": tee["x"] + 30, "y": tee["y"], "size": 7.3, "angle": math.pi}, spielmesh.stoffe((0.02, 0.5, 0.46)))
+
 # A dim cold sky: it is what stands in the puddles away from the lamps.
 welt = bpy.data.worlds.new("nacht")
 try:
@@ -802,12 +1008,19 @@ hg.inputs[0].default_value = (0.008, 0.06, 0.11, 1)
 hg.inputs[1].default_value = 1.5
 if EIS:
     # An overcast day: the grey sky lights everything from all sides, a veiled sun gives soft shadows.
-    hg.inputs[0].default_value = (0.7, 0.77, 0.86, 1)
-    hg.inputs[1].default_value = 0.55
+    # Two lights to choose from while the style is open (STIL): `a` a closed grey sky, soft from all sides with a
+    # faint sun; `b` a veiled low sun, with long blue shadows that bring out the snow's relief.
+    stil = os.environ.get("STIL", "a")
+    himmel, staerke, farbe, kraft, winkel, richtung = {
+        "a": ((0.74, 0.8, 0.88, 1), 0.85, (1.0, 0.97, 0.93), 1.1, 40, (0.6, 0.4, -1.0)),
+        "b": ((0.5, 0.66, 0.9, 1), 0.5, (1.0, 0.91, 0.78), 3.4, 5, (0.95, 0.45, -0.42)),
+    }[stil]
+    hg.inputs[0].default_value = himmel
+    hg.inputs[1].default_value = staerke
     sonne = bpy.data.lights.new("sonne", "SUN")
-    sonne.color, sonne.energy, sonne.angle = (1.0, 0.95, 0.88), 2.6, math.radians(22)
+    sonne.color, sonne.energy, sonne.angle = farbe, kraft, math.radians(winkel)
     so = bpy.data.objects.new("sonne", sonne)
-    so.rotation_euler = Vector((0.8, 0.45, -0.75)).to_track_quat("-Z", "Y").to_euler()
+    so.rotation_euler = Vector(richtung).to_track_quat("-Z", "Y").to_euler()
     col.objects.link(so)
 scene.world = welt
 
@@ -847,7 +1060,8 @@ try:
     scene.view_settings.look = "AgX - Medium High Contrast"
 except Exception as e:
     print("look:", e)
-scene.view_settings.exposure = -0.6 if EIS else 0.55
+# The ice world as bright as snow under a white sky: at -0.6 it came out grey beside the game's own picture.
+scene.view_settings.exposure = float(os.environ.get("BELICHTUNG", "-0.1")) if EIS else 0.55
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
 
@@ -855,8 +1069,7 @@ scene.render.image_settings.color_mode = "RGB"
 scene.render.filepath = OUT
 bpy.ops.render.render(write_still=True)
 
-# Glare: what is very bright spreads a little, as it does in a lens.
-import numpy as np
+# Glare: what is very bright spreads a little, as it does in a lens. Not by day: snow is bright all over.
 bild = bpy.data.images.load(OUT)
 w, hh = bild.size
 px = np.array(bild.pixels[:], dtype=np.float32).reshape(hh, w, 4)
@@ -870,7 +1083,7 @@ def weich(a, radius):
             c = np.cumsum(np.pad(a, [(radius + 1, radius) if i == achse else (0, 0) for i in range(3)], mode="edge"), axis=achse)
             a = (np.take(c, range(2 * radius + 1, c.shape[achse]), axis=achse) - np.take(c, range(0, c.shape[achse] - 2 * radius - 1), axis=achse)) / (2 * radius + 1)
     return a
-schein = weich(klein, 3) * 0.55 + weich(klein, 12) * 0.5
+schein = (weich(klein, 3) * 0.55 + weich(klein, 12) * 0.5) * (0.0 if EIS else 1.0)
 schein = np.repeat(np.repeat(schein, k, axis=0), k, axis=1)
 voll_schein = np.zeros_like(rgb)
 voll_schein[: schein.shape[0], : schein.shape[1]] = schein
@@ -938,7 +1151,7 @@ def vorn_schicht():
     aus.file_format = "PNG"
     aus.save()
     # Where the picture's top left lies in the game; `bahn.mjs` adds how it is cut into tiles.
-    json.dump({"licht": "tag" if EIS else "nacht", "karte": {"x": r["x"], "y": r["y"]}, "vorn": stuecke, "lichter": LICHTER}, open(OUT.replace(".png", "-vorn.json"), "w"))
+    json.dump({"licht": "tag" if EIS else "nacht", "karte": {"x": r["x"], "y": r["y"], "dichte": DICHTE}, "vorn": stuecke, "lichter": LICHTER, **({"wind": WIND} if WIND else {}), **({"dach": DACH} if DACH and EIS else {})}, open(OUT.replace(".png", "-vorn.json"), "w"))
     print("vorn", len(stuecke), breit, hoch)
 
 

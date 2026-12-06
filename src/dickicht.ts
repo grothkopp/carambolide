@@ -13,6 +13,31 @@ const STOFF = {
 };
 type Stoff = (typeof STOFF)[keyof typeof STOFF];
 type Klecks = { x: number; y: number; r: number };
+type Punkt = { x: number; y: number };
+
+// On a painted ice map (`nachtrender.ts`, light `tag`) the snow is a drift heaped from rendered mounds in that
+// map's light, each with its shadow (`eishuegel`: four of them in a row, `figuren.py schnee`), far ones first.
+const HUEGEL = { zahl: 4, radius: 6, feld: 24, fuss: [0.4, 0.62] };
+function huegel(
+  g: CanvasRenderingContext2D,
+  kleckse: Klecks[],
+  bild: CanvasImageSource & { height: number },
+) {
+  for (const [i, k] of [...kleckse].sort((a, b) => a.y - b.y).entries()) {
+    const seite = (HUEGEL.feld * k.r * 1.15) / HUEGEL.radius;
+    g.drawImage(
+      bild,
+      (i % HUEGEL.zahl) * bild.height,
+      0,
+      bild.height,
+      bild.height,
+      k.x - HUEGEL.fuss[0] * seite,
+      k.y - HUEGEL.fuss[1] * seite,
+      seite,
+      seite,
+    );
+  }
+}
 
 export class Dickicht {
   readonly image: Phaser.GameObjects.Image;
@@ -24,6 +49,8 @@ export class Dickicht {
   private oben = 0;
   private drin = false;
   private ruhe = 0;
+  // What `place` heaped up, for painting it once more in the light of a rendered picture.
+  private haufen?: { kleckse: Klecks[]; stoff: Stoff; rand: Punkt[]; voll: number };
   constructor(scene: Phaser.Scene) {
     this.texture = scene.textures.createCanvas("dickicht", 2, 2)!;
     this.image = scene.add.image(0, 0, "dickicht").setOrigin(0).setDepth(-0.4).setName("dickicht");
@@ -45,7 +72,16 @@ export class Dickicht {
         rotate: { min: 0, max: 360 },
       })
       .setDepth(3.2);
+    scene.events.on("renderlicht", this.beleuchten);
+    scene.events.once("shutdown", () => scene.events.off("renderlicht", this.beleuchten));
   }
+
+  // A rendered picture came or went: snow nothing has milled through yet is painted for its light.
+  private beleuchten = (licht?: string) => {
+    const h = this.haufen;
+    if (!h || h.stoff !== STOFF.eis || this.dicht !== h.voll) return;
+    this.malen(h.kleckse, h.stoff, h.rand, zufall("dickicht"), licht === "tag");
+  };
 
   get dicht() {
     return this.feld.reduce((summe, zelle) => summe + zelle, 0);
@@ -57,6 +93,7 @@ export class Dickicht {
     this.fetzen.killAll();
     this.feld = new Uint8Array(0);
     this.drin = false;
+    this.haufen = undefined;
     if (bahn.biom !== "dschungel" && bahn.biom !== "eis") return;
     const stoff = STOFF[bahn.biom],
       z = zufall("dickicht" + bahn.punkte.length + bahn.breite),
@@ -82,18 +119,24 @@ export class Dickicht {
       .setPosition(this.links, this.oben)
       .setScale(1 / PIXEL);
     this.fetzen.setTexture("fetzen-" + bahn.biom);
-    this.malen(kleckse, stoff, korridor(bahn), z);
+    const rand = korridor(bahn);
+    this.malen(kleckse, stoff, rand, z, false);
+    this.haufen = { kleckse, stoff, rand, voll: this.dicht };
   }
 
-  private malen(kleckse: Klecks[], stoff: Stoff, rand: { x: number; y: number }[], z: () => number) {
+  private malen(kleckse: Klecks[], stoff: Stoff, rand: Punkt[], z: () => number, tag: boolean) {
     const g = this.texture.context;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, this.texture.width, this.texture.height);
     g.setTransform(PIXEL, 0, 0, PIXEL, -this.links * PIXEL, -this.oben * PIXEL);
     g.globalCompositeOperation = "source-over";
     g.save();
     g.beginPath();
     for (const p of rand) g.lineTo(p.x, p.y);
     g.clip();
-    for (const [lage, farbe] of stoff.lagen.entries()) {
+    if (tag)
+      huegel(g, kleckse, this.image.scene.textures.get("eishuegel").getSourceImage() as HTMLImageElement);
+    for (const [lage, farbe] of tag ? [] : stoff.lagen.entries()) {
       g.fillStyle = farbe;
       for (const k of kleckse) {
         g.beginPath();
@@ -111,7 +154,7 @@ export class Dickicht {
     }
     for (const k of kleckse) {
       this.feld[this.zelle(k.x, k.y)] = 1;
-      if (z() > 0.12) continue;
+      if (z() > 0.12 || tag) continue;
       g.fillStyle = stoff.tupfer[z() < 0.5 ? 0 : 1];
       g.beginPath();
       g.arc(k.x + 1, k.y - 2, 1, 0, 7);

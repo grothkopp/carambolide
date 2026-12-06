@@ -29,8 +29,8 @@ const data = await page.evaluate(`(async () => {
   const [{ kursrand }, { bandenplan }, sw, { zufall, strassenStil }, { korridorFuer }, courses, { reihe, sperre }, hof, { wuerfel }] = await Promise.all([
     import(R + "kursrand.ts"), import(R + "bandenplan.ts"), import(R + "stadtwelt.ts"), import(R + "anfahrtsbild-gelaende.ts"), import(R + "stadtkorridor.ts"), import(R + "bahnen.json?import"), import(R + "abrissplan.ts"),
     import(R + "hofplan.ts"), import(R + "wuestenfels.ts")]);
-  const [{ wasserlauf }, { flussbild }, { requisitenbild }, { eisWelt }] = await Promise.all([
-    import(R + "wasserlauf.ts"), import(R + "flussbild.ts"), import(R + "anfahrtsbild-requisiten.ts"), import(R + "naturwelt.ts")]);
+  const [{ wasserlauf }, { flussbild }, { requisitenbild }, { eisWelt }, { einfahrtFrei, einfahrtPunkt }] = await Promise.all([
+    import(R + "wasserlauf.ts"), import(R + "flussbild.ts"), import(R + "anfahrtsbild-requisiten.ts"), import(R + "naturwelt.ts"), import(R + "anfahrtsbild-marken.ts")]);
   const id = "${bahn}", height = s.ground.height ?? 180, bahn = s.bahn, course = courses.default[id];
   const torY = height * 0.6 + course.park[1];
   const waende = kursrand(bahn, height, torY);
@@ -76,6 +76,8 @@ const data = await page.evaluate(`(async () => {
       { x: course.start[0], y: height * 0.6 + course.start[1] },
       { x: 146, y: height * 0.6 + (course.start[1] + course.park[1]) * 0.35 },
       { x: course.park[0], y: height * 0.6 + course.park[1] }] },
+    // The road the car came by, from far outside to the tee, where the tee is open behind (\`anlaufBoden\`).
+    einfahrt: einfahrtFrei(bahn, height) ? [einfahrtPunkt(bahn.punkte, 1400), bahn.punkte[0], bahn.punkte[1]] : undefined,
     // What runs through a city yard beside the course: a street, a track, the depot's sidings or a building pit.
     korridor,
     reihe: reihe(bahn), sperre: sperre(bahn), course,

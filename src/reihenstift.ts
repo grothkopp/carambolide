@@ -1,6 +1,7 @@
 export type Stift = CanvasRenderingContext2D;
 export const TINTE = "#292331";
-export const ZELLE = { breit: 20, hoch: 24, fuss: 20, pixel: 3 };
+// 6 px a unit: at 3 a rendered stand-in for a row (`nachtton.ts`) came out blurred beside the rendered props.
+export const ZELLE = { breit: 20, hoch: 24, fuss: 20, pixel: 6 };
 
 export function ast(g: Stift, punkte: number[][], farben: [number, string][]) {
   g.lineCap = g.lineJoin = "round";

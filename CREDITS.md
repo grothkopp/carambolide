@@ -16,6 +16,10 @@ Die Mono-Ausschnitte stammen aus den öffentlichen HQ-Hörproben der jeweiligen 
 | [stoss.wav](assets/audio/stoss.wav)                                                                                             | [Collision](https://freesound.org/people/qubodup/sounds/332058/) von qubodup                                                       | Ganz, auf Spitzenpegel gebracht.                                                                                                                                                                                                                 |
 | [glas.wav](assets/audio/glas.wav)                                                                                               | [Car Crash (with Glass)](https://freesound.org/people/magnuswaker/sounds/592388/) von magnuswaker                                  | Die ersten 1,70 s, die letzten 0,5 s ausgeblendet.                                                                                                                                                                                               |
 
+# Karten der Eiswelt
+
+Die Karten der fünf Eisbahnen (`assets/studie/<bahn>-nacht-<quer|hoch>-*.webp`) sind eigene Blender-Renderings aus den Daten und Modellen des Spiels, die das Bildmodell der Codex-CLI von OpenAI stückweise fotografisch übermalt hat (`werkstatt/nachtrender/malen.py`, Dezember 2026). Die Stilvorlage ist ein eigenes, auf demselben Weg entstandenes Bild.
+
 # Musik
 
 Die Songs im Autoradio (`assets/radio/*.mp3`, Titel aus dem Dateinamen) macht Stefan Grothkopp mit Suno aus eigenen Songtexten, mit einem bezahlten Suno-Tarif und über Sunos Download. Sie stehen nicht unter der MIT-Lizenz des Repositorys: alle Rechte vorbehalten, soweit welche bestehen. Sunos Bedingungen vom 3. September 2026 erlauben die kommerzielle Nutzung solcher Downloads, auch in Videospielen; ob an den Songs ein Urheberrecht entsteht, sagen sie nicht zu.

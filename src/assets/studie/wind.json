@@ -1,0 +1,16 @@
+{
+  "breit": 2048,
+  "hoch": 768,
+  "dichte": 5.333333333333333,
+  "teile": {
+    "windtuch": {
+      "x": 0,
+      "y": 0,
+      "feld": 256,
+      "zahl": 24,
+      "spalten": 8,
+      "mass": 6.5,
+      "fuss": 0.75
+    }
+  }
+}
