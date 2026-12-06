@@ -2,9 +2,6 @@ import type { Anlauf } from "./anfahrten";
 import type { Bahnwahl } from "./bahnwahl";
 import { nachtglanz } from "./nachtglanz";
 import { nachtrender } from "./nachtrender";
-import { livelicht } from "./livelicht";
-import { mischkarte, mischladen } from "./mischkarte";
-import { liveszene, stadtdaten } from "./liveszene";
 import type { Hofkamera } from "./hofkamera";
 import { bindPan } from "./kartenblick";
 import { setupLanguage } from "./sprache";
@@ -72,21 +69,6 @@ export function bindYard(scene: Phaser.Scene, controls: YardControls) {
   if (grafik === "nacht")
     nachtglanz(scene, () => ({ bahn: controls.bahn, course: controls.selection.course }));
   if (grafik === "render") nachtrender(scene, () => controls.selection.courseId);
-  if (grafik === "misch") {
-    const kurs = () => ({
-        id: controls.selection.courseId,
-        bahn: controls.bahn,
-        course: controls.selection.course,
-      }),
-      neu = livelicht(scene, (gl) => mischkarte(gl, scene, kurs()));
-    if (neu) mischladen(scene, neu);
-  }
-  if (grafik === "live")
-    livelicht(scene, (gl) => {
-      const { courseId, course } = controls.selection,
-        daten = stadtdaten(courseId, controls.bahn, course, fieldHeight(scene));
-      return daten && liveszene(gl, daten);
-    });
   document.querySelector("main")!.inert = false;
   const canvas = scene.game.canvas;
   const listeners = new AbortController();
