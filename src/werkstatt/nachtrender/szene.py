@@ -259,7 +259,10 @@ class Kiste:
             objekt(f"{name}-{mat}", bm, mat)
 
 
+# The picture reaches UEBER units past the game's own baked rectangle, so a zoomed-out view stays inside it.
+UEBER = 160
 r = kurs["rect"]
+r = {"x": r["x"] - UEBER, "y": r["y"] - UEBER, "w": r["w"] + 2 * UEBER, "h": r["h"] + 2 * UEBER}
 voll = dict(r)
 if len(args) > 4:  # a window of the map, for trying things out
     r = dict(zip("xywh", map(float, args[4].split(","))))

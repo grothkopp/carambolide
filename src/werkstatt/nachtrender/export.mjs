@@ -1,10 +1,24 @@
 // Night study: writes a course's geometry as the running game computes it, for `szene.py` to build from.
-// bun werkstatt/nachtrender/export.mjs <dev server origin> <course id> <out.json>
-import { chromium } from "@playwright/test";
+// bun werkstatt/nachtrender/export.mjs <dev server origin> <course id> <out.json> [hoch]
+// The course lies differently on an upright phone, where the field is 240 high instead of 180: `hoch` writes that one.
+import { chromium } from "playwright";
+import { Browser, detectBrowserPlatform, getInstalledBrowsers } from "@puppeteer/browsers";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { writeFileSync } from "node:fs";
-const [base, bahn, out] = process.argv.slice(2);
-const browser = await chromium.launch({ args: ["--use-mock-keychain", "--password-store=basic"] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const [base, bahn, out, hoch] = process.argv.slice(2);
+const cacheDir = process.env.PUPPETEER_CACHE_DIR ?? join(homedir(), ".cache", "puppeteer");
+const chrome = (await getInstalledBrowsers({ cacheDir }))
+  .filter((b) => b.browser === Browser.CHROME && b.platform === detectBrowserPlatform())
+  .sort((a, b) => a.buildId.localeCompare(b.buildId, "en", { numeric: true }))
+  .at(-1);
+const browser = await chromium.launch({
+  executablePath: chrome?.executablePath,
+  args: ["--use-mock-keychain", "--password-store=basic"],
+});
+const page = await browser.newPage({
+  viewport: hoch ? { width: 375, height: 667 } : { width: 1280, height: 800 },
+});
 page.on("pageerror", (e) => console.log("ERR", e.message));
 await page.goto(`${base}/examples/restwert/?bahn=${bahn}`);
 await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");

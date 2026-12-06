@@ -1,9 +1,11 @@
 import Phaser from "phaser";
-import kachel0 from "./assets/studie/hinterhof-nacht-0.webp";
-import kachel1 from "./assets/studie/hinterhof-nacht-1.webp";
-import kachel2 from "./assets/studie/hinterhof-nacht-2.webp";
-import kachel3 from "./assets/studie/hinterhof-nacht-3.webp";
+import { fieldHeight } from "./bildraum";
 import wagenblatt from "./assets/studie/wagen-nacht.webp";
+
+const dateien = import.meta.glob<string>("./assets/studie/*-nacht-*-*.webp", {
+  eager: true,
+  import: "default",
+});
 
 // Second graphics study (branch sg/grafik-studie, Stefan, 6 December 2026): the first one relit the game's painted
 // picture with a shader and still read as that picture. This one swaps the picture for a rendered one. The
@@ -12,13 +14,27 @@ import wagenblatt from "./assets/studie/wagen-nacht.webp";
 // Cycles renders it through the game's camera: 38.7 degrees off the vertical, 4 px per unit. The picture lies
 // under the car as the course's ground, banks and buildings; the car is the game's model rendered the same way in
 // 64 headings. `?grafik=render` turns it on, for Backlot only.
+// A course lies differently on an upright phone, where the field is 240 units high instead of 180, so each
+// format has its own picture (`quer`, `hoch`): two tiles across, three down, each a unit larger than its step so no
+// seam shows between them, starting 160 units outside the game's
+// own baked rectangle so a zoomed-out view stays inside it. `hoch` is the height of a tile in px.
 const DICHTE = 4,
   FELD = 256,
-  KARTEN: Record<string, { x: number; y: number; breit: number; hoch: number; kacheln: string[] }> = {
-    hinterhof: { x: -212, y: -210, breit: 1400, hoch: 1842, kacheln: [kachel0, kachel1, kachel2, kachel3] },
+  BREIT = 2040,
+  KARTEN: Record<string, { x: number; y: number; hoch: number }> = {
+    "hinterhof-quer": { x: -372, y: -370, hoch: 1655 },
+    "hinterhof-hoch": { x: -372, y: -370, hoch: 1735 },
   },
-  // The game's own banks and yard backdrop, which the rendered picture replaces.
-  ERSETZT = ["anlauf-waende", "hof-kulisse", "stadthof"];
+  // The game's own banks, yard backdrop, headlight cones and far surroundings, which the picture replaces.
+  ERSETZT = [
+    "anlauf-waende",
+    "hof-kulisse",
+    "stadthof",
+    "anlauf-umland",
+    "anlauf-fernstrasse",
+    "stadt-fernkorridor",
+  ],
+  NACHT = "#06080c";
 
 type Bild = Phaser.GameObjects.Image;
 
@@ -67,8 +83,8 @@ class Nachtrender {
 
   laden() {
     const { load } = this.scene;
-    for (const [id, karte] of Object.entries(KARTEN))
-      for (const [i, url] of karte.kacheln.entries()) load.image(`nachtrender-${id}-${i}`, url);
+    for (const [pfad, url] of Object.entries(dateien))
+      load.image("nachtrender-" + pfad.replace(/^.*\/|-nacht|\.webp$/g, ""), url);
     load.spritesheet("wagen-nacht", wagenblatt, { frameWidth: FELD, frameHeight: FELD });
     load.once("complete", this.zeigen);
     load.start();
@@ -77,16 +93,16 @@ class Nachtrender {
   // The rendered ground of this course, or the game's own picture where there is none.
   zeigen = () => {
     const { scene } = this,
-      id = this.kurs(),
+      id = this.kurs() + (fieldHeight(scene) > 200 ? "-hoch" : "-quer"),
       karte = KARTEN[id];
     for (const k of this.kacheln) k.destroy();
     this.kacheln = [];
     if (!karte || !scene.textures.exists("wagen-nacht")) return;
-    for (const i of karte.kacheln.keys())
+    for (let i = 0; i < 6; i++)
       this.kacheln.push(
         scene.add
           .image(
-            karte.x + ((i % 2) * karte.breit) / DICHTE,
+            karte.x + ((i % 2) * BREIT) / DICHTE,
             karte.y + (Math.floor(i / 2) * karte.hoch) / DICHTE,
             `nachtrender-${id}-${i}`,
           )
@@ -94,6 +110,8 @@ class Nachtrender {
           .setScale(1 / DICHTE)
           .setDepth(-1.4),
       );
+    // Past the picture's edge there is only the night.
+    scene.cameras.main.setBackgroundColor(NACHT);
     for (const altes of scene.children.list)
       if (ERSETZT.includes(altes.name)) (altes as Bild).setVisible(false);
     this.wagen ??= scene.add.image(0, 0, "wagen-nacht", 0).setDepth(3).setName("wagen-nacht");
