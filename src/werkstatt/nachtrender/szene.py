@@ -1,0 +1,491 @@
+"""Night study: builds a wet city street from a course's exported data and renders it with Cycles.
+
+blender -b -P szene.py -- <kurs.json> <out.png> <px per unit> <samples>
+
+World units are the game's: x right, y down the screen. The ground is stretched along the view by 1 / 0.78 and the
+orthographic camera tilts 38.7 degrees from the vertical, so a ground point lands on its game coordinate and
+whatever stands on the ground rises up the screen, as the game's own 2.5D models do.
+"""
+import bpy, bmesh, json, math, random, sys
+from mathutils import Vector
+
+args = sys.argv[sys.argv.index("--") + 1:]
+kurs = json.load(open(args[0]))
+OUT, DICHTE, PROBEN = args[1], float(args[2]), int(args[3])
+M = 1 / 7.3  # metres per world unit
+STAUCH = 0.78
+PHI = math.acos(STAUCH)
+HOCH = math.sin(PHI)
+rnd = random.Random(7)
+import os
+ANISO = 0
+
+
+def P(x, y, z=0.0):
+    return Vector((x * M, -y * M / STAUCH, z))
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+col = scene.collection
+
+
+# ---------- materials ----------
+def neu(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    n = m.node_tree.nodes
+    n.clear()
+    out = n.new("ShaderNodeOutputMaterial")
+    b = n.new("ShaderNodeBsdfPrincipled")
+    m.node_tree.links.new(b.outputs[0], out.inputs[0])
+    return m, n, m.node_tree.links, b
+
+
+def knoten(n, art, **werte):
+    k = n.new(art)
+    for name, v in werte.items():
+        if name in k.inputs:
+            k.inputs[name].default_value = v
+        else:
+            setattr(k, name, v)
+    return k
+
+
+def ort(n, l):
+    """Ground position in metres as seen on screen: the stretch along the view taken out."""
+    g = n.new("ShaderNodeNewGeometry")
+    m = knoten(n, "ShaderNodeVectorMath", operation="MULTIPLY")
+    m.inputs[1].default_value = (1, STAUCH, 1)
+    l.new(g.outputs["Position"], m.inputs[0])
+    return m.outputs[0]
+
+
+def rampe(n, l, wert, von, bis, a=0.0, b=1.0):
+    r = knoten(n, "ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
+    r.inputs["From Min"].default_value = von
+    r.inputs["From Max"].default_value = bis
+    r.inputs["To Min"].default_value = a
+    r.inputs["To Max"].default_value = b
+    l.new(wert, r.inputs["Value"])
+    return r.outputs["Result"]
+
+
+def rausch(n, l, pos, scale, detail=6.0, rough=0.55):
+    k = knoten(n, "ShaderNodeTexNoise", Scale=scale, Detail=detail, Roughness=rough)
+    l.new(pos, k.inputs["Vector"])
+    return k.outputs[0]
+
+
+def mal(n, l, a, b, op="MULTIPLY"):
+    k = knoten(n, "ShaderNodeMath", operation=op)
+    for i, v in enumerate((a, b)):
+        if isinstance(v, (int, float)):
+            k.inputs[i].default_value = v
+        else:
+            l.new(v, k.inputs[i])
+    return k.outputs[0]
+
+
+def mischfarbe(n, l, fac, a, b):
+    k = knoten(n, "ShaderNodeMix", data_type="RGBA")
+    if isinstance(fac, (int, float)):
+        k.inputs[0].default_value = fac
+    else:
+        l.new(fac, k.inputs[0])
+    for i, v in ((6, a), (7, b)):
+        if isinstance(v, tuple):
+            k.inputs[i].default_value = (*v, 1)
+        else:
+            l.new(v, k.inputs[i])
+    return k.outputs[2]
+
+
+def nasser_boden(name, hell, dunkel, pfuetze, platten=0.0):
+    """Wet ground: puddles lie where a broad noise is high, with rain rings; the rest is damp and rough."""
+    m, n, l, b = neu(name)
+    pos = ort(n, l)
+    gross = rausch(n, l, pos, 0.16, 5, 0.6)
+    nass = rampe(n, l, gross, pfuetze[0], pfuetze[1])
+    feucht = rampe(n, l, gross, pfuetze[0] - 0.14, pfuetze[1])
+    fein = rausch(n, l, pos, 9.0, 8, 0.65)
+    korn = rausch(n, l, pos, 15.0, 4, 0.7)
+    farbe = mischfarbe(n, l, rampe(n, l, fein, 0.3, 0.7), dunkel, hell)
+    hoehe = mal(n, l, mal(n, l, korn, 0.05), mal(n, l, fein, 0.04), "ADD")
+    if platten:
+        z = knoten(n, "ShaderNodeTexBrick", Scale=1 / platten)
+        z.inputs["Mortar Size"].default_value = 0.012
+        z.inputs["Mortar Smooth"].default_value = 0.3
+        z.inputs["Bias"].default_value = 0.0
+        z.inputs["Brick Width"].default_value = 1.0
+        z.inputs["Row Height"].default_value = 1.0
+        z.offset = 0.5
+        z.inputs["Color1"].default_value = (0.82, 0.82, 0.82, 1)
+        z.inputs["Color2"].default_value = (1.05, 1.05, 1.05, 1)
+        z.inputs["Mortar"].default_value = (0.25, 0.25, 0.25, 1)
+        l.new(pos, z.inputs["Vector"])
+        farbe = mischfarbe(n, l, 1.0, farbe, z.outputs["Color"])
+        farbe.node.blend_type = "MULTIPLY"
+        hoehe = mal(n, l, hoehe, mal(n, l, z.outputs[1], -0.02), "ADD")
+        # Water gathers in the joints.
+        nass = mal(n, l, nass, mal(n, l, z.outputs[1], mal(n, l, feucht, 0.8)), "MAXIMUM")
+    # Wet ground is darker.
+    farbe = mischfarbe(n, l, mal(n, l, feucht, 0.2), farbe, (0.012, 0.012, 0.014))
+    l.new(farbe, b.inputs["Base Color"])
+    # A film of water lies on all of it: glossy, broken up by the grain.
+    rauh = mal(n, l, mal(n, l, fein, 0.2), 0.14, "ADD")
+    rauh = mal(n, l, rauh, mal(n, l, mal(n, l, feucht, -0.35), 1.0, "ADD"))
+    k = knoten(n, "ShaderNodeMix", data_type="FLOAT")
+    l.new(nass, k.inputs[0])
+    l.new(rauh, k.inputs[2])
+    k.inputs[3].default_value = 0.015
+    l.new(k.outputs[0], b.inputs["Roughness"])
+    b.inputs["Specular IOR Level"].default_value = 0.7
+    # Seen from above, light on a wet street runs towards the viewer as a streak: the gloss is stretched that way.
+    b.inputs["Anisotropic"].default_value = 0.8
+    b.inputs["Anisotropic Rotation"].default_value = float(ANISO)
+    t = n.new("ShaderNodeCombineXYZ")
+    t.inputs[0].default_value = 1.0
+    l.new(t.outputs[0], b.inputs["Tangent"])
+    # Rain rings in the puddles: rings round scattered drops, fading outwards.
+    v = knoten(n, "ShaderNodeTexVoronoi", Scale=1.7, feature="F1")
+    l.new(pos, v.inputs["Vector"])
+    d = v.outputs["Distance"]
+    ring = mal(n, l, mal(n, l, mal(n, l, d, 46.0), 0, "SINE"), rampe(n, l, d, 0.05, 0.36, 1.0, 0.0))
+    ring = mal(n, l, mal(n, l, ring, 0.004), nass)
+    trocken = mal(n, l, mal(n, l, nass, -1.0), 1.0, "ADD")
+    hoehe = mal(n, l, mal(n, l, hoehe, trocken), ring, "ADD")
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 1.0
+    bump.inputs["Distance"].default_value = 1.0
+    l.new(hoehe, bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def stoff(name, farbe, rauh=0.5, metall=0.0, leuchtet=0.0, schmutz=0.35):
+    m, n, l, b = neu(name)
+    if schmutz:
+        pos = ort(n, l)
+        f = rausch(n, l, pos, 5.0, 6, 0.6)
+        dunkel = tuple(c * (1 - schmutz) for c in farbe)
+        l.new(mischfarbe(n, l, rampe(n, l, f, 0.35, 0.7), dunkel, farbe), b.inputs["Base Color"])
+        l.new(mal(n, l, mal(n, l, f, 0.3), rauh - 0.15, "ADD"), b.inputs["Roughness"])
+    else:
+        b.inputs["Base Color"].default_value = (*farbe, 1)
+        b.inputs["Roughness"].default_value = rauh
+    b.inputs["Metallic"].default_value = metall
+    if leuchtet:
+        b.inputs["Emission Color"].default_value = (*farbe, 1)
+        b.inputs["Emission Strength"].default_value = leuchtet
+    return m
+
+
+MAT = {
+    "asphalt": nasser_boden("asphalt", (0.05, 0.047, 0.045), (0.022, 0.021, 0.022), (0.5, 0.62)),
+    "pflaster": nasser_boden("pflaster", (0.13, 0.12, 0.108), (0.065, 0.06, 0.056), (0.54, 0.66), platten=2.4),
+    "beton": stoff("beton", (0.22, 0.21, 0.2), 0.55),
+    "rot": stoff("rot", (0.5, 0.05, 0.03), 0.38, schmutz=0.3),
+    "weiss": stoff("weiss", (0.62, 0.6, 0.56), 0.38, schmutz=0.3),
+    "stahl": stoff("stahl", (0.5, 0.52, 0.54), 0.4, metall=0.55, schmutz=0.25),
+    "dunkelstahl": stoff("dunkelstahl", (0.03, 0.03, 0.035), 0.4, metall=1.0, schmutz=0),
+    "gelb": stoff("gelb", (0.75, 0.42, 0.03), 0.4, schmutz=0.25),
+    "holz": stoff("holz", (0.16, 0.09, 0.045), 0.6, schmutz=0.45),
+    "ziegel": stoff("ziegel", (0.17, 0.06, 0.04), 0.7, schmutz=0.5),
+    "wand": stoff("wand", (0.05, 0.047, 0.05), 0.7, schmutz=0.5),
+    "wand2": stoff("wand2", (0.085, 0.06, 0.05), 0.7, schmutz=0.5),
+    "dach": stoff("dach", (0.05, 0.048, 0.05), 0.6, schmutz=0.6),
+    "glas": stoff("glas", (0.01, 0.012, 0.015), 0.08, schmutz=0),
+    "fenster": stoff("fenster", (1.0, 0.5, 0.14), 0.3, leuchtet=0.3, schmutz=0),
+    "fenster2": stoff("fenster2", (1.0, 0.42, 0.1), 0.3, leuchtet=0.13, schmutz=0),
+    "fenster3": stoff("fenster3", (1.0, 0.6, 0.25), 0.3, leuchtet=0.55, schmutz=0),
+    "fensterkalt": stoff("fensterkalt", (0.3, 0.7, 1.0), 0.3, leuchtet=0.2, schmutz=0),
+    "laden": stoff("laden", (1.0, 0.45, 0.1), 0.3, leuchtet=0.9, schmutz=0),
+    "birne": stoff("birne", (1.0, 0.5, 0.13), 0.3, leuchtet=30.0, schmutz=0),
+    "strich": stoff("strich", (0.55, 0.36, 0.04), 0.45, schmutz=0.3),
+    "reflektor": stoff("reflektor", (1.0, 0.45, 0.05), 0.3, leuchtet=1.6, schmutz=0),
+    "neon": stoff("neon", (0.02, 0.7, 1.0), 0.3, leuchtet=22.0, schmutz=0),
+}
+
+
+# ---------- geometry ----------
+def objekt(name, bm, mat):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    col.objects.link(o)
+    me.materials.append(MAT[mat] if isinstance(mat, str) else mat)
+    return o
+
+
+def flaeche(name, punkte, z, mat):
+    bm = bmesh.new()
+    vs = [bm.verts.new(P(p["x"], p["y"], z)) for p in punkte]
+    f = bm.faces.new(vs)
+    f.normal_update()
+    if f.normal.z < 0:
+        f.normal_flip()
+    bmesh.ops.triangulate(bm, faces=[f])
+    return objekt(name, bm, mat)
+
+
+class Kiste:
+    """Boxes gathered per material, each along a ground direction."""
+
+    def __init__(self):
+        self.bm = {}
+
+    def box(self, mat, mitte, laengs, lang, breit, z0, z1, quer=0.0, fase=0.0):
+        """`mitte` and `laengs` in world units on the ground; lang and breit in world units, heights in metres."""
+        bm = self.bm.setdefault(mat, bmesh.new())
+        ux, uy = laengs
+        l = math.hypot(ux, uy) or 1
+        ux, uy = ux / l, uy / l
+        # Ground directions in Blender space, both of true length: the stretch belongs to the game's map.
+        u = Vector((ux * M, -uy * M / STAUCH, 0))
+        v = Vector((-uy * M, -ux * M / STAUCH, 0))
+        c = P(mitte[0], mitte[1]) + v * quer
+        ecken = []
+        for z, s in ((z0, 1.0), (z1, 1.0 - fase)):
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                ecken.append(bm.verts.new(c + u * (a * lang / 2) + v * (b * breit / 2 * s) + Vector((0, 0, z))))
+        for q in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+            bm.faces.new([ecken[i] for i in q])
+
+    def fertig(self, name):
+        for mat, bm in self.bm.items():
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            objekt(f"{name}-{mat}", bm, mat)
+
+
+r = kurs["rect"]
+voll = dict(r)
+if len(args) > 4:  # a window of the map, for trying things out
+    r = dict(zip("xywh", map(float, args[4].split(","))))
+bahn = kurs["bahn"]
+RAND = 60
+grund = [
+    {"x": voll["x"] - RAND, "y": voll["y"] - RAND},
+    {"x": voll["x"] + voll["w"] + RAND, "y": voll["y"] - RAND},
+    {"x": voll["x"] + voll["w"] + RAND, "y": voll["y"] + voll["h"] + RAND},
+    {"x": voll["x"] - RAND, "y": voll["y"] + voll["h"] + RAND},
+]
+flaeche("pflaster", grund, 0.0, "pflaster")
+flaeche("strasse", bahn["links"] + bahn["rechts"][::-1], 0.012, "asphalt")
+h = kurs["height"]
+flaeche("hof", [{"x": 0, "y": 0}, {"x": 320, "y": 0}, {"x": 320, "y": h}, {"x": 0, "y": h}], 0.012, "asphalt")
+if bahn.get("abkuerzung"):
+    a = bahn["abkuerzung"]
+    dx, dy = a["bis"]["x"] - a["von"]["x"], a["bis"]["y"] - a["von"]["y"]
+    lang = math.hypot(dx, dy)
+    k = Kiste()
+    k.box("asphalt", ((a["von"]["x"] + a["bis"]["x"]) / 2, (a["von"]["y"] + a["bis"]["y"]) / 2), (dx, dy), lang, a["breite"], 0.0, 0.014)
+    k.fertig("gasse")
+
+# Centre line: dashes down the middle of the road.
+striche = Kiste()
+pts = bahn["punkte"]
+for i in range(len(pts) - 1):
+    a, b = pts[i], pts[i + 1]
+    dx, dy = b["x"] - a["x"], b["y"] - a["y"]
+    lang = math.hypot(dx, dy)
+    t = 10.0
+    while t + 9 < lang - 6:
+        m = (a["x"] + dx / lang * (t + 4.5), a["y"] + dy / lang * (t + 4.5))
+        striche.box("strich", m, (dx, dy), 9, 1.1, 0.013, 0.016)
+        t += 22
+striche.fertig("mittellinie")
+
+# The banks, piece by piece as the game plans them.
+banden = Kiste()
+for s in kurs["stuecke"]:
+    ux, uy = math.cos(s["a"]), math.sin(s["a"])
+    lang = s["laenge"]
+    mitte = (s["x"] + ux * lang / 2, s["y"] + uy * lang / 2)
+    art, nr = s["art"], s["nr"]
+    if art == "sperre":
+        farbe = "rot" if nr % 2 else "weiss"
+        banden.box(farbe, mitte, (ux, uy), lang - 0.5, 4.2, 0.0, 0.32, fase=0.25)
+        banden.box(farbe, mitte, (ux, uy), lang - 0.9, 2.6, 0.32, 0.82, fase=0.45)
+    elif art == "block":
+        banden.box("beton", mitte, (ux, uy), lang - 0.4, 4.6, 0.0, 0.3, fase=0.2)
+        banden.box("beton", mitte, (ux, uy), lang - 0.6, 3.0, 0.3, 0.8, fase=0.5)
+        if nr % 3 == 0:
+            banden.box("gelb", mitte, (ux, uy), 2.2, 3.2, 0.34, 0.74, fase=0.45)
+    elif art in ("planke", "kette"):
+        for e in (-0.5, 0.5):
+            pm = (mitte[0] + ux * lang * e * 0.94, mitte[1] + uy * lang * e * 0.94)
+            banden.box("stahl", pm, (ux, uy), 0.7, 0.9, 0.0, 0.72)
+        if art == "planke":
+            banden.box("stahl", mitte, (ux, uy), lang, 0.5, 0.42, 0.7, quer=0.6)
+            banden.box("stahl", mitte, (ux, uy), lang, 0.9, 0.5, 0.62, quer=0.75)
+            banden.box("reflektor", mitte, (ux, uy), 0.9, 0.25, 0.5, 0.62, quer=1.25)
+        else:
+            banden.box("dunkelstahl", mitte, (ux, uy), lang, 0.3, 0.5, 0.56)
+    elif art == "sockel":
+        banden.box("beton", mitte, (ux, uy), lang, 3.4, 0.0, 0.3, fase=0.15)
+    elif art == "bretter":
+        banden.box("holz", mitte, (ux, uy), lang - 0.3, 0.6, 0.05, 1.5)
+        banden.box("holz", mitte, (ux, uy), 0.9, 0.9, 0.0, 1.6)
+    elif art == "ziegel":
+        banden.box("ziegel", mitte, (ux, uy), lang, 2.2, 0.0, 1.4)
+        banden.box("beton", mitte, (ux, uy), lang, 2.8, 1.4, 1.5)
+    elif art == "bauzaun":
+        banden.box("stahl", mitte, (ux, uy), lang - 0.6, 0.25, 0.25, 1.7)
+        banden.box("beton", mitte, (ux, uy), 3.0, 1.6, 0.0, 0.14)
+    else:
+        banden.box("beton", mitte, (ux, uy), lang, 3.0, 0.0, 0.5)
+banden.fertig("banden")
+
+
+# Buildings: a body, a parapet round a gravel roof, lit windows on the face towards the viewer.
+def haus(k, b, mat):
+    x, y, w, d = b["x"], b["y"], b["w"], b["d"]
+    hoch = b["h"] * M / HOCH
+    k.box(mat, (x, y), (1, 0), w, d, 0.0, hoch)
+    k.box("dach", (x, y), (1, 0), w - 3, d - 3, hoch, hoch + 0.02)
+    k.box("beton", (x, y + d / 2 - 0.4), (1, 0), w + 0.5, 1.2, hoch + 0.45, hoch + 0.52)
+    for sx, sy, lw, ld in ((0, -d / 2 + 0.8, w, 1.6), (0, d / 2 - 0.8, w, 1.6), (-w / 2 + 0.8, 0, 1.6, d), (w / 2 - 0.8, 0, 1.6, d)):
+        k.box(mat, (x + sx, y + sy), (1, 0), lw, ld, hoch, hoch + 0.45)
+    z = random.Random(b["seed"])
+    for _ in range(z.randint(2, 5)):
+        k.box(z.choice(("stahl", "beton", "dunkelstahl")), (x + z.uniform(-0.32, 0.32) * w, y + z.uniform(-0.28, 0.28) * d), (1, 0), z.uniform(3, 9), z.uniform(3, 6), hoch, hoch + z.uniform(0.4, 1.2))
+    if z.random() < 0.5:
+        # A run of pipe across the roof.
+        k.box("stahl", (x, y + z.uniform(-0.2, 0.2) * d), (1, 0), w * 0.7, 0.8, hoch + 0.15, hoch + 0.3)
+    cols = max(2, int((w - 10) / 8))
+    rows = max(2, int((b["h"] - 10) / 9))
+    vorn = y + d / 2
+    unten = 2.5 if b["stil"] % 3 == 0 and w > 44 else 0.0
+    for row in range(rows):
+        fz = unten + (row + 0.5) * (hoch - unten) / rows
+        # A ledge under each row of windows, and the windows set into frames.
+        k.box("beton", (x, vorn + 0.25), (1, 0), w + 0.6, 0.6, fz - 0.78, fz - 0.68)
+        for c in range(cols):
+            wahl = z.random()
+            fx = x - w / 2 + 5 + (c + 0.5) * (w - 10) / cols
+            art = "glas" if wahl < 0.55 else "fenster2" if wahl < 0.7 else "fenster" if wahl < 0.86 else "fenster3" if wahl < 0.93 else "fensterkalt"
+            k.box("dunkelstahl", (fx, vorn + 0.12), (1, 0), 4.0, 0.3, fz - 0.62, fz + 0.62)
+            k.box(art, (fx - 0.9, vorn + 0.2), (1, 0), 1.5, 0.3, fz - 0.52, fz + 0.52)
+            k.box(art, (fx + 0.9, vorn + 0.2), (1, 0), 1.5, 0.3, fz - 0.52, fz + 0.52)
+    if unten:
+        breit = w * 0.66
+        k.box("dunkelstahl", (x, vorn + 0.12), (1, 0), breit + 1.2, 0.3, 0.25, 2.15)
+        scheiben = max(2, int(breit / 9))
+        for c in range(scheiben):
+            k.box("laden", (x - breit / 2 + (c + 0.5) * breit / scheiben, vorn + 0.2), (1, 0), breit / scheiben - 0.9, 0.3, 0.4, 2.0)
+        # An awning box over the shop front.
+        k.box("wand", (x, vorn + 1.6), (1, 0), breit + 3, 3.0, 2.25, 2.4)
+    elif b["seed"] % 2 == 0:
+        # A cold neon strip under the eaves: the one light on the street that is not sodium.
+        k.box("neon", (x + z.uniform(-0.15, 0.15) * w, vorn + 0.5), (1, 0), w * 0.45, 0.5, 2.7, 3.0)
+
+
+haeuser = Kiste()
+for i, b in enumerate(kurs["bauten"]):
+    haus(haeuser, b, "wand" if i % 2 else "wand2")
+if bahn.get("abkuerzung"):
+    hp = bahn["abkuerzung"]["haus"]
+    xs, ys = [p["x"] for p in hp], [p["y"] for p in hp]
+    # The block the passage runs through; the passage itself stays open as a dark gate in its faces.
+    haeuser.box("wand2", ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), (1, 0), max(xs) - min(xs), max(ys) - min(ys), 2.6, 7.5)
+    for sx in (min(xs) + 6, max(xs) - 6):
+        haeuser.box("wand2", (sx, (min(ys) + max(ys)) / 2), (1, 0), 12, max(ys) - min(ys), 0.0, 2.6)
+haeuser.fertig("haeuser")
+
+# Street lamps: a post with an arm and a lantern, and the light itself.
+lampen = Kiste()
+for i, p in enumerate(kurs["lampen"]):
+    x, y = p["x"], p["y"]
+    lampen.box("dunkelstahl", (x, y), (1, 0), 1.0, 1.0, 0.0, 4.7)
+    lampen.box("dunkelstahl", (x, y), (1, 0), 2.2, 2.2, 0.0, 0.5)
+    lampen.box("dunkelstahl", (x, y), (1, 0), 3.4, 2.8, 4.7, 4.84)
+    lampen.box("birne", (x, y), (1, 0), 2.4, 2.0, 4.42, 4.7)
+    licht = bpy.data.lights.new(f"lampe{i}", "POINT")
+    licht.color = (1.0, 0.55, 0.19)
+    licht.energy = 3400
+    licht.shadow_soft_size = 0.3
+    o = bpy.data.objects.new(f"lampe{i}", licht)
+    o.location = P(x, y, 4.25)
+    col.objects.link(o)
+lampen.fertig("laternen")
+
+# A dim cold sky: it is what stands in the puddles away from the lamps.
+welt = bpy.data.worlds.new("nacht")
+try:
+    welt.use_nodes = True
+except Exception as e:
+    print("welt:", e)
+hg = welt.node_tree.nodes["Background"]
+hg.inputs[0].default_value = (0.008, 0.06, 0.11, 1)
+hg.inputs[1].default_value = 1.5
+scene.world = welt
+
+# ---------- camera and render ----------
+cam = bpy.data.cameras.new("kamera")
+cam.type = "ORTHO"
+mitte = P(r["x"] + r["w"] / 2, r["y"] + r["h"] / 2)
+blick = Vector((0, math.sin(PHI), -math.cos(PHI)))
+ko = bpy.data.objects.new("kamera", cam)
+ko.location = mitte - blick * 300
+ko.rotation_euler = (PHI, 0, 0)
+cam.ortho_scale = max(r["w"], r["h"]) * M
+cam.clip_end = 2000
+col.objects.link(ko)
+scene.camera = ko
+scene.render.resolution_x = round(r["w"] * DICHTE)
+scene.render.resolution_y = round(r["h"] * DICHTE)
+scene.render.resolution_percentage = 100
+scene.render.engine = "CYCLES"
+try:
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    prefs.compute_device_type = "METAL"
+    prefs.get_devices()
+    for d in prefs.devices:
+        d.use = True
+    scene.cycles.device = "GPU"
+except Exception as e:  # CPU rendering still gives the picture
+    print("GPU:", e)
+scene.cycles.samples = PROBEN
+scene.cycles.use_adaptive_sampling = True
+scene.cycles.adaptive_threshold = 0.02
+scene.cycles.use_denoising = True
+scene.cycles.max_bounces = 6
+scene.cycles.sample_clamp_indirect = 6.0
+scene.view_settings.view_transform = "AgX"
+try:
+    scene.view_settings.look = "AgX - Medium High Contrast"
+except Exception as e:
+    print("look:", e)
+scene.view_settings.exposure = 0.55
+scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.color_mode = "RGB"
+scene.render.filepath = OUT
+bpy.ops.render.render(write_still=True)
+
+# Glare: what is very bright spreads a little, as it does in a lens.
+import numpy as np
+bild = bpy.data.images.load(OUT)
+w, hh = bild.size
+px = np.array(bild.pixels[:], dtype=np.float32).reshape(hh, w, 4)
+rgb = px[..., :3]
+hell = np.clip(rgb.max(axis=2, keepdims=True) - 0.72, 0, 1) / 0.28 * rgb
+k = 4
+klein = hell[: hh // k * k, : w // k * k].reshape(hh // k, k, w // k, k, 3).mean(axis=(1, 3))
+def weich(a, radius):
+    for achse in (0, 1):
+        for _ in range(3):
+            c = np.cumsum(np.pad(a, [(radius + 1, radius) if i == achse else (0, 0) for i in range(3)], mode="edge"), axis=achse)
+            a = (np.take(c, range(2 * radius + 1, c.shape[achse]), axis=achse) - np.take(c, range(0, c.shape[achse] - 2 * radius - 1), axis=achse)) / (2 * radius + 1)
+    return a
+schein = weich(klein, 3) * 0.55 + weich(klein, 12) * 0.5
+schein = np.repeat(np.repeat(schein, k, axis=0), k, axis=1)
+voll_schein = np.zeros_like(rgb)
+voll_schein[: schein.shape[0], : schein.shape[1]] = schein
+px[..., :3] = np.clip(rgb + voll_schein, 0, 1)
+bild.pixels[:] = px.ravel()
+bild.filepath_raw = OUT
+bild.file_format = "PNG"
+bild.save()
+print("fertig", OUT, scene.render.resolution_x, scene.render.resolution_y)

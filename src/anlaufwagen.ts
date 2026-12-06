@@ -23,12 +23,14 @@ export function anlaufwagen(scene: Phaser.Scene, wear: Blechspuren) {
   const sprite = scene.add
     .image(0, 0, "anlaufwagen", 0)
     .setScale(48 / WAGENFELD)
-    .setDepth(3);
+    .setDepth(3)
+    .setName("anlaufwagen");
   const bar = scene.add
     .image(0, 0, "anlaufblech", 0)
     .setScale(1 / WAGENDICHTE)
-    .setDepth(3.1);
-  const shadow = scene.add.ellipse(0, 0, 31, 13, 0x413332, 0.31).setDepth(2.85);
+    .setDepth(3.1)
+    .setName("anlaufstange");
+  const shadow = scene.add.ellipse(0, 0, 31, 13, 0x413332, 0.31).setDepth(2.85).setName("anlaufschatten");
   function draw() {
     const out = aufAnfahrt(car.x, car.y, fieldHeight(scene));
     const webgl = scene.game.canvas.dataset.renderer === "comic-webgl";

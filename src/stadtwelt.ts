@@ -126,8 +126,10 @@ function laterne(g: Stift, x: number, y: number) {
   g.fill();
 }
 
-function strassenLaternen(g: Stift, info: { bahn: Anlauf; height: number; korridor?: Korridor }) {
-  const { bahn } = info;
+// Where the street lamps stand: one beside the middle of each leg, on alternating sides, and four at the yard.
+export function laternenOrte(info: { bahn: Anlauf; height: number; korridor?: Korridor }) {
+  const { bahn } = info,
+    orte: { x: number; y: number }[] = [];
   for (let i = 0; i < bahn.punkte.length - 1; i++) {
     const a = bahn.punkte[i],
       b = bahn.punkte[i + 1];
@@ -135,7 +137,7 @@ function strassenLaternen(g: Stift, info: { bahn: Anlauf; height: number; korrid
     const side = i % 2 === 0 ? 1 : -1;
     const lx = (a.x + b.x) / 2 - Math.sin(ang) * side * (bahn.breite * 0.62 + 8);
     const ly = (a.y + b.y) / 2 + Math.cos(ang) * side * (bahn.breite * 0.62 + 8);
-    if (!trifftWeg({ x: lx, y: ly }, bahn, info.height, bahn.breite * 0.54)) laterne(g, lx, ly);
+    if (!trifftWeg({ x: lx, y: ly }, bahn, info.height, bahn.breite * 0.54)) orte.push({ x: lx, y: ly });
   }
   for (const [lx, ly] of [
     [54, -10],
@@ -147,16 +149,15 @@ function strassenLaternen(g: Stift, info: { bahn: Anlauf; height: number; korrid
       !blockiertKorridor(info.korridor, lx, ly, 8) &&
       !trifftWeg({ x: lx, y: ly }, bahn, info.height, bahn.breite * 0.56)
     )
-      laterne(g, lx, ly);
+      orte.push({ x: lx, y: ly });
   }
+  return orte;
 }
 
-export function stadtWelt(
-  g: Stift,
-  r: Rechteck,
-  info: { bahn: Anlauf; height: number; torY: number; korridor?: Korridor },
-  z: Zufall,
-) {
+type Stadtinfo = { bahn: Anlauf; height: number; torY: number; korridor?: Korridor };
+
+// The city's blocks around a course, far to near. The rendered study (`werkstatt/nachtrender`) builds the same ones.
+export function stadtBauten(r: Rechteck, info: Stadtinfo, z: Zufall) {
   const bauten: Haus[] = [];
   const tryPlace = (x: number, y: number, w: number, d: number, h: number) => {
     const haus: Haus = { x, y, w, d, h, stil: Math.floor(z() * STILE.length), seed: Math.floor(z() * 1e9) };
@@ -181,7 +182,11 @@ export function stadtWelt(
       26 + z() * 44,
     );
   }
-  bauten.sort((a, b) => a.y + a.d / 2 - (b.y + b.d / 2));
+  return bauten.sort((a, b) => a.y + a.d / 2 - (b.y + b.d / 2));
+}
+
+export function stadtWelt(g: Stift, r: Rechteck, info: Stadtinfo, z: Zufall) {
+  const bauten = stadtBauten(r, info, z);
   for (const b of bauten) gehweg(g, b);
   for (const b of bauten) lichtfleck(g, b);
   for (const b of bauten) {
@@ -190,5 +195,5 @@ export function stadtWelt(
     ladenfront(g, b);
     parker(g, b);
   }
-  strassenLaternen(g, info);
+  for (const l of laternenOrte(info)) laterne(g, l.x, l.y);
 }

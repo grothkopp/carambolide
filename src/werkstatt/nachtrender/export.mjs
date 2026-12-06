@@ -1,0 +1,46 @@
+// Night study: writes a course's geometry as the running game computes it, for `szene.py` to build from.
+// bun werkstatt/nachtrender/export.mjs <dev server origin> <course id> <out.json>
+import { chromium } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+const [base, bahn, out] = process.argv.slice(2);
+const browser = await chromium.launch({ args: ["--use-mock-keychain", "--password-store=basic"] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+page.on("pageerror", (e) => console.log("ERR", e.message));
+await page.goto(`${base}/examples/restwert/?bahn=${bahn}`);
+await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+await page.waitForTimeout(1500);
+const data = await page.evaluate(`(async () => {
+  const R = "/examples/restwert/";
+  const s = window.game.scene.getScenes(true)[0];
+  const [{ kursrand }, { bandenplan }, sw, { zufall }, { korridorFuer }, courses, { reihe, sperre }] = await Promise.all([
+    import(R + "kursrand.ts"), import(R + "bandenplan.ts"), import(R + "stadtwelt.ts"), import(R + "anfahrtsbild-gelaende.ts"), import(R + "stadtkorridor.ts"), import(R + "bahnen.json?import"), import(R + "abrissplan.ts")]);
+  const id = "${bahn}", height = s.ground.height ?? 180, bahn = s.bahn, course = courses.default[id];
+  const torY = height * 0.6 + course.park[1];
+  const waende = kursrand(bahn, height, torY);
+  const korridor = korridorFuer(course, height);
+  const info = { bahn, height, id, torY, korridor, biom: bahn.biom };
+  const pts = waende.flatMap((w) => [w.von, w.bis]);
+  const r = { x: Math.floor(Math.min(...pts.map((p) => p.x))) - 168, y: Math.floor(Math.min(...pts.map((p) => p.y))) - 210 };
+  r.w = Math.ceil(Math.max(...pts.map((p) => p.x))) - r.x + 168; r.h = Math.ceil(Math.max(...pts.map((p) => p.y))) - r.y + 168;
+  return JSON.parse(JSON.stringify({
+    id, height, torY, rect: r,
+    bahn: { punkte: bahn.punkte, links: bahn.links, rechts: bahn.rechts, breite: bahn.breite, tor: bahn.tor, abkuerzung: bahn.abkuerzung, abzweige: bahn.abzweige },
+    waende, stuecke: bandenplan(waende.filter((w) => !w.bruch && !w.unsichtbar), info),
+    bauten: sw.stadtBauten(r, info, zufall(id)), lampen: sw.laternenOrte(info),
+    reihe: reihe(bahn), sperre: sperre(bahn), course,
+  }));
+})()`);
+writeFileSync(out, JSON.stringify(data, null, 1));
+console.log(
+  Object.keys(data),
+  "waende",
+  data.waende.length,
+  "stuecke",
+  data.stuecke.length,
+  "bauten",
+  data.bauten.length,
+  "lampen",
+  data.lampen.length,
+  JSON.stringify(data.rect),
+);
+await browser.close();
