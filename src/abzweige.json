@@ -15,5 +15,56 @@
       "breite": 44,
       "sackgasse": true
     }
+  ],
+  "flachwagen": [
+    {
+      "punkte": [
+        [-276, 118],
+        [-140, 118]
+      ],
+      "breite": 60,
+      "sackgasse": true
+    },
+    {
+      "punkte": [
+        [-412, 118],
+        [-412, -60],
+        [-300, -60]
+      ],
+      "breite": 60,
+      "sackgasse": true
+    },
+    {
+      "punkte": [
+        [-212, -74],
+        [-212, -210]
+      ],
+      "breite": 60,
+      "sackgasse": true
+    },
+    {
+      "punkte": [
+        [-104, -74],
+        [-10, -74]
+      ],
+      "breite": 60,
+      "sackgasse": true
+    },
+    {
+      "punkte": [
+        [-244, 22],
+        [-350, 22]
+      ],
+      "breite": 60,
+      "sackgasse": true
+    },
+    {
+      "punkte": [
+        [-200, 118],
+        [-200, 230]
+      ],
+      "breite": 60,
+      "sackgasse": true
+    }
   ]
 }

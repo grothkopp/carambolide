@@ -52,7 +52,8 @@ const route: Record<keyof typeof courses, [number, number?][]> = {
   hinterhof: [[2.5, 423.5], [4, 243.5], [6.5, 308.8], [8]],
   lieferfenster: [[2.5, 484], [5, 440], [7]],
   wagenschuppen: [[2]],
-  flachwagen: [[2.5, 459.0], [4.5, 204.0], [6]],
+  // Through the maze: every corner's straight-on alley is a dead end, so the line stops at each turn.
+  flachwagen: [[1], [2], [3.5], [6, 180]],
   hochbahn: [[2.5, 462.5], [3], [5]],
 };
 

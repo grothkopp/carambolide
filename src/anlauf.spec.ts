@@ -112,11 +112,15 @@ for (const [id, finish] of Object.entries(finishes)) {
     // A sprint has no corner; switchbacks and the long meander bank twice in each of their two long flicks.
     const sprint = { kippwerk: 0, pressruecken: 0, wagenschuppen: 0 } as Record<string, number>;
     // Dust Bowl takes its second switchback as a banked turn instead of a bank.
-    // Root Arch's line runs up the straight cut and needs no bank.
-    const kehren = { staubtrichter: 3, eisbrecher: 4, lieferfenster: 4, wurzelbogen: 0 } as Record<
-      string,
-      number
-    >;
+    // Root Arch's line runs up the straight cut and needs no bank; Flatcar's maze line stops at each turn and banks
+    // once.
+    const kehren = {
+      staubtrichter: 3,
+      eisbrecher: 4,
+      lieferfenster: 4,
+      wurzelbogen: 0,
+      flachwagen: 1,
+    } as Record<string, number>;
     expect(await banks()).toBeGreaterThanOrEqual(sprint[id] ?? kehren[id] ?? 2);
     const flick = await touchShot(page);
     const baseline = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height*0.6");

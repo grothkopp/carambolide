@@ -57,6 +57,15 @@ function ausserhalb<W extends Wand>(w: W, drin: (p: Punkt) => boolean): W[] {
   return runs;
 }
 
+// The line a branch's road is painted along: a dead end's stops at its closing bank, so the round cap of the paint
+// does not run on past it.
+export function gemalt(z: Abzweig) {
+  const [v, e] = z.punkte.slice(-2),
+    l = Math.hypot(e.x - v.x, e.y - v.y),
+    kurz = z.sackgasse ? z.breite / 2 : 0;
+  return [...z.punkte.slice(0, -1), { x: e.x - ((e.x - v.x) / l) * kurz, y: e.y - ((e.y - v.y) / l) * kurz }];
+}
+
 // The ground between a road's banks.
 const flaeche = (z: { links: Punkt[]; rechts: Punkt[] }) => [...z.links, ...[...z.rechts].reverse()];
 

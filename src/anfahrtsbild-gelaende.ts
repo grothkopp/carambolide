@@ -9,6 +9,7 @@ import {
   startMarke,
 } from "./anfahrtsbild-marken";
 import { bodenKorridor, type Korridor } from "./stadtkorridor";
+import { gemalt } from "./abzweig";
 
 type Stift = CanvasRenderingContext2D;
 export type Biom = Anlauf["biom"];
@@ -255,7 +256,7 @@ export function anlaufBoden(
   anfahrt.push(park, { x: r.x + r.w + 80, y: park.y });
   fahrstreifen(g, anfahrt, muster, style);
   for (const z of bahn.abzweige)
-    fahrstreifen(g, z.punkte, muster, { ...style, breite: (style.breite * z.breite) / bahn.breite });
+    fahrstreifen(g, gemalt(z), muster, { ...style, breite: (style.breite * z.breite) / bahn.breite });
   bodenKorridor(g, korridor, r);
   hofboden(g, course, h, bahn.biom);
   wegzeichen(g, bahn);

@@ -344,7 +344,7 @@
     "wreck": [216, -54, 0],
     "rails": [[212, 64, 0]],
     "par": 6,
-    "sterne": [800, 1150],
+    "sterne": [750, 1000],
     "job": "Das X vor der Gleisrampe mitnehmen und über einen Flachwagen springen.",
     "ramp": {
       "foot": 110,
