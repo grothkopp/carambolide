@@ -26,8 +26,9 @@ await page.waitForTimeout(1500);
 const data = await page.evaluate(`(async () => {
   const R = "/examples/restwert/";
   const s = window.game.scene.getScenes(true)[0];
-  const [{ kursrand }, { bandenplan }, sw, { zufall }, { korridorFuer }, courses, { reihe, sperre }] = await Promise.all([
-    import(R + "kursrand.ts"), import(R + "bandenplan.ts"), import(R + "stadtwelt.ts"), import(R + "anfahrtsbild-gelaende.ts"), import(R + "stadtkorridor.ts"), import(R + "bahnen.json?import"), import(R + "abrissplan.ts")]);
+  const [{ kursrand }, { bandenplan }, sw, { zufall }, { korridorFuer }, courses, { reihe, sperre }, hof, { wuerfel }] = await Promise.all([
+    import(R + "kursrand.ts"), import(R + "bandenplan.ts"), import(R + "stadtwelt.ts"), import(R + "anfahrtsbild-gelaende.ts"), import(R + "stadtkorridor.ts"), import(R + "bahnen.json?import"), import(R + "abrissplan.ts"),
+    import(R + "hofplan.ts"), import(R + "wuestenfels.ts")]);
   const id = "${bahn}", height = s.ground.height ?? 180, bahn = s.bahn, course = courses.default[id];
   const torY = height * 0.6 + course.park[1];
   const waende = kursrand(bahn, height, torY);
@@ -36,11 +37,23 @@ const data = await page.evaluate(`(async () => {
   const pts = waende.flatMap((w) => [w.von, w.bis]);
   const r = { x: Math.floor(Math.min(...pts.map((p) => p.x))) - 168, y: Math.floor(Math.min(...pts.map((p) => p.y))) - 210 };
   r.w = Math.ceil(Math.max(...pts.map((p) => p.x))) - r.x + 168; r.h = Math.ceil(Math.max(...pts.map((p) => p.y))) - r.y + 168;
+  const bauten = sw.stadtBauten(r, info, zufall(id));
+  // Parked cars along the kerb, drawn in the same places as \`parker\` in stadtlicht.ts paints them.
+  const parker = bauten.flatMap((b) => {
+    const z = wuerfel(b.seed + 23), wagen = [];
+    for (let x = b.x - b.w / 2 + 2; x + 13 < b.x + b.w / 2; x += 17) {
+      if (z() < 0.5) continue;
+      wagen.push({ x: x + 6.5, y: b.y + b.d / 2 + 5.6, farbe: Math.floor(z() * 4) });
+    }
+    return wagen;
+  });
   return JSON.parse(JSON.stringify({
     id, height, torY, rect: r,
     bahn: { punkte: bahn.punkte, links: bahn.links, rechts: bahn.rechts, breite: bahn.breite, tor: bahn.tor, abkuerzung: bahn.abkuerzung, abzweige: bahn.abzweige },
     waende, stuecke: bandenplan(waende.filter((w) => !w.bruch && !w.unsichtbar), info),
-    bauten: sw.stadtBauten(r, info, zufall(id)), lampen: sw.laternenOrte(info),
+    bauten, parker, lampen: sw.laternenOrte(info),
+    // What stands in the yard: the game's own models, which the picture takes over.
+    kulisse: hof.scenery(height, hof.fixtures(height, course), course),
     reihe: reihe(bahn), sperre: sperre(bahn), course,
   }));
 })()`);
@@ -55,6 +68,10 @@ console.log(
   data.bauten.length,
   "lampen",
   data.lampen.length,
+  "kulisse",
+  data.kulisse.map((/** @type {{ mesh: string }} */ m) => m.mesh).join(" "),
+  "parker",
+  data.parker.length,
   JSON.stringify(data.rect),
 );
 await browser.close();

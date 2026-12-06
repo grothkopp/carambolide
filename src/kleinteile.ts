@@ -30,7 +30,7 @@ export class Kleinteile {
   constructor(scene: Phaser.Scene) {
     scene.events.on("update", this.tick);
     scene.events.once("shutdown", () => scene.events.off("update", this.tick));
-    this.fallback = scene.add.container(0, 0).setDepth(-0.2);
+    this.fallback = scene.add.container(0, 0).setDepth(-0.2).setName("kleinteile");
   }
 
   place(props: SmallProp[]) {

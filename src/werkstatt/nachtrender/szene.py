@@ -6,8 +6,12 @@ World units are the game's: x right, y down the screen. The ground is stretched 
 orthographic camera tilts 38.7 degrees from the vertical, so a ground point lands on its game coordinate and
 whatever stands on the ground rises up the screen, as the game's own 2.5D models do.
 """
-import bpy, bmesh, json, math, random, sys
+import bpy, bmesh, json, math, os, random, sys
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True  # no __pycache__ beside the game's files
+import spielmesh
 
 args = sys.argv[sys.argv.index("--") + 1:]
 kurs = json.load(open(args[0]))
@@ -16,9 +20,8 @@ M = 1 / 7.3  # metres per world unit
 STAUCH = 0.78
 PHI = math.acos(STAUCH)
 HOCH = math.sin(PHI)
-rnd = random.Random(7)
-import os
 ANISO = 0
+MODELLE = spielmesh.bibliotheken(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets"))
 
 
 def P(x, y, z=0.0):
@@ -204,6 +207,7 @@ MAT = {
     "birne": stoff("birne", (1.0, 0.5, 0.13), 0.3, leuchtet=30.0, schmutz=0),
     "strich": stoff("strich", (0.55, 0.36, 0.04), 0.45, schmutz=0.3),
     "reflektor": stoff("reflektor", (1.0, 0.45, 0.05), 0.3, leuchtet=1.6, schmutz=0),
+    "parkgelb": stoff("parkgelb", (1.0, 0.66, 0.09), 0.45, leuchtet=0.22, schmutz=0.2),
     "neon": stoff("neon", (0.02, 0.7, 1.0), 0.3, leuchtet=22.0, schmutz=0),
 }
 
@@ -285,6 +289,19 @@ if bahn.get("abkuerzung"):
     k = Kiste()
     k.box("asphalt", ((a["von"]["x"] + a["bis"]["x"]) / 2, (a["von"]["y"] + a["bis"]["y"]) / 2), (dx, dy), lang, a["breite"], 0.0, 0.014)
     k.fertig("gasse")
+
+# The parking bay, the stencil of `PickupZone` in abschlepper.ts: four corners and a P, painted on the yard. It
+# glows a little, so the goal reads away from the lamps as well.
+if kurs.get("course", {}).get("park"):
+    px, py = kurs["course"]["park"][0], h * 0.6 + kurs["course"]["park"][1]
+    bucht = Kiste()
+    felder = [(-3, -5, 2, 11), (-1, -5, 5, 2), (2, -3, 2, 3), (-1, 0, 5, 2)]
+    for x in (-22, 21):
+        for y in (-14, 13):
+            felder += [(x if x < 0 else x - 8, y, 10, 2), (x, y if y < 0 else y - 5, 2, 7)]
+    for x, y, b, t in felder:
+        bucht.box("parkgelb", (px + x + b / 2, py + y + t / 2), (1, 0), b, t, 0.0, 0.02)
+    bucht.fertig("parkbucht")
 
 # Centre line: dashes down the middle of the road.
 striche = Kiste()
@@ -413,6 +430,72 @@ for i, p in enumerate(kurs["lampen"]):
     o.location = P(x, y, 4.25)
     col.objects.link(o)
 lampen.fertig("laternen")
+
+
+
+# ---------- the game's own models ----------
+netze = {}
+VORN = []  # what can stand in front of the car: cut out of the picture again as its own layer
+
+
+def modell(m, stoffe, vorn=False):
+    name = m["mesh"]
+    if name not in MODELLE:
+        print("kein Modell:", name)
+        return
+    if (name, id(stoffe)) not in netze:
+        me = netze[name, id(stoffe)] = spielmesh.netz(MODELLE, name)
+        for stoff_ in stoffe:
+            me.materials.append(stoff_)
+    o = bpy.data.objects.new(name, netze[name, id(stoffe)])
+    o.location = P(m["x"], m["y"])
+    o.rotation_euler = (0, 0, m.get("angle") or 0)
+    o.scale = (m["size"] * M,) * 3
+    col.objects.link(o)
+    if vorn:
+        VORN.append((o, m))
+    return o
+
+
+def im_vieleck(x, y, p):
+    drin = False
+    for i in range(len(p)):
+        a, b = p[i], p[i - 1]
+        if (a["y"] > y) != (b["y"] > y) and x < (b["x"] - a["x"]) * (y - a["y"]) / (b["y"] - a["y"]) + a["x"]:
+            drin = not drin
+    return drin
+
+
+SPIEL = spielmesh.stoffe()
+for m in kurs.get("kulisse", []):
+    modell(m, SPIEL, vorn=True)
+# Work lights, so the yard does not lie in the dark: one on each hall of its north edge, and a floodlight from the
+# viewer's side that reaches the faces the picture shows. The game reads their places from the picture's notes.
+LICHTER = [(p["x"], p["y"], 1.0) for p in kurs["lampen"]]
+hallen = [k for k in kurs.get("kulisse", []) if k["mesh"] == "brickWorks"]
+for i, (x, y, z, kraft, neigung) in enumerate([(m["x"], m["y"] + 30, 4.2, 3200, -28) for m in hallen] + [(160, h + 46, 7.5, 5200, 40)] * bool(hallen)):
+    licht = bpy.data.lights.new(f"hoflicht{i}", "SPOT")
+    licht.color, licht.energy, licht.shadow_soft_size = (1.0, 0.62, 0.3), kraft, 0.25
+    licht.spot_size, licht.spot_blend = math.radians(125), 0.7
+    o = bpy.data.objects.new(f"hoflicht{i}", licht)
+    o.location = P(x, y, z)
+    o.rotation_euler = (math.radians(neigung), 0, 0)
+    col.objects.link(o)
+    LICHTER.append((x, y + (38 if neigung < 0 else -70), 0.8))
+# Parked cars along the kerbs: the game's car in dull paints, where a whole car fits beside the road.
+BLECH = [(0.045, 0.07, 0.14), (0.11, 0.04, 0.07), (0.05, 0.11, 0.08), (0.15, 0.13, 0.1)]
+PARKSTOFFE = [spielmesh.stoffe(f) for f in BLECH]
+strasse = bahn["links"] + bahn["rechts"][::-1]
+letzter = None
+for p in kurs.get("parker", []):
+    x, y = p["x"], p["y"]
+    ecken = [(x + dx, y + dy) for dx in (-18, 0, 18) for dy in (-8, 8)]
+    if any(im_vieleck(ex, ey, strasse) or (-8 < ex < 328 and -8 < ey < h + 8) for ex, ey in ecken):
+        continue
+    if letzter and abs(letzter[1] - y) < 1 and abs(letzter[0] - x) < 40:
+        continue
+    letzter = (x, y)
+    modell({"mesh": "car", "x": x, "y": y, "size": 7.3, "angle": math.pi * (p["farbe"] % 2)}, PARKSTOFFE[p["farbe"]])
 
 # A dim cold sky: it is what stands in the puddles away from the lamps.
 welt = bpy.data.worlds.new("nacht")
@@ -579,3 +662,66 @@ bild.filepath_raw = OUT
 bild.file_format = "PNG"
 bild.save()
 print("fertig", OUT, scene.render.resolution_x, scene.render.resolution_y)
+
+
+# ---------- what can stand in front of the car ----------
+def vorn_schicht():
+    """The yard's models cut out of the finished picture, piece by piece: the game lays a piece over whatever stands
+    behind it. A second render shows them white on black, hidden where something else covers them."""
+    weiss = bpy.data.materials.new("vorn")
+    weiss.use_nodes = True
+    for m in bpy.data.materials:
+        n, l = m.node_tree.nodes, m.node_tree.links
+        em = n.new("ShaderNodeEmission")
+        em.inputs[0].default_value = (1, 1, 1, 1) if m is weiss else (0, 0, 0, 1)
+        l.new(em.outputs[0], next(k for k in n if k.type == "OUTPUT_MATERIAL").inputs[0])
+    for o, _ in VORN:
+        o.data = o.data.copy()
+        o.data.materials.clear()
+        o.data.materials.append(weiss)
+    hg.inputs[1].default_value = 0.0
+    scene.cycles.samples = 8
+    scene.cycles.use_denoising = False
+    scene.view_settings.view_transform = "Raw"
+    scene.view_settings.look = "None"
+    scene.view_settings.exposure = 0.0
+    maske_pfad = OUT.replace(".png", "-maske.png")
+    scene.render.filepath = maske_pfad
+    bpy.ops.render.render(write_still=True)
+    m_bild = bpy.data.images.load(maske_pfad)
+    maske = np.array(m_bild.pixels[:], dtype=np.float32).reshape(hh, w, 4)[..., 0]
+    karte = np.array(bild.pixels[:], dtype=np.float32).reshape(hh, w, 4)
+    steig = HOCH / M
+    stuecke, breit, hoch, zeile, x0, y0 = [], 2048, 0, 0, 0, 0
+    for o, m in VORN:
+        ecken = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        xs = [(e.x / M - r["x"]) * DICHTE for e in ecken]
+        ys = [(-e.y * STAUCH / M - e.z * steig - r["y"]) * DICHTE for e in ecken]
+        a, b = max(0, math.floor(min(xs)) - 3), min(w, math.ceil(max(xs)) + 3)
+        c, d = max(0, math.floor(min(ys)) - 3), min(hh, math.ceil(max(ys)) + 3)
+        if a >= b or c >= d or maske[hh - d:hh - c, a:b].max() < 0.5:
+            continue
+        if x0 + b - a > breit:
+            x0, y0, zeile = 0, y0 + zeile + 2, 0
+        stuecke.append({"sx": x0, "sy": y0, "w": b - a, "h": d - c, "x": r["x"] + a / DICHTE, "y": r["y"] + c / DICHTE, "fuss": m["y"], "von": (a, c)})
+        x0, zeile = x0 + b - a + 2, max(zeile, d - c)
+    hoch = y0 + zeile
+    blatt = np.zeros((hoch, breit, 4), dtype=np.float32)
+    for s_ in stuecke:
+        a, c = s_.pop("von")
+        # Image rows run bottom up in Blender.
+        teil = karte[hh - c - s_["h"]:hh - c, a:a + s_["w"]].copy()
+        teil[..., 3] = maske[hh - c - s_["h"]:hh - c, a:a + s_["w"]]
+        blatt[hoch - s_["sy"] - s_["h"]:hoch - s_["sy"], s_["sx"]:s_["sx"] + s_["w"]] = teil
+    aus = bpy.data.images.new("vorn", breit, hoch, alpha=True)
+    aus.alpha_mode = "STRAIGHT"
+    aus.pixels[:] = blatt.ravel()
+    aus.filepath_raw = OUT.replace(".png", "-vorn.png")
+    aus.file_format = "PNG"
+    aus.save()
+    json.dump({"vorn": stuecke, "lichter": LICHTER}, open(OUT.replace(".png", "-vorn.json"), "w"))
+    print("vorn", len(stuecke), breit, hoch)
+
+
+if VORN:
+    vorn_schicht()

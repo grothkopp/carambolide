@@ -1,5 +1,6 @@
 import type { Blechspuren } from "./blechspuren";
 import { fieldHeight, WAGENDICHTE, groundAngle } from "./bildraum";
+import { ersatz } from "./ersatzbild";
 import { WAGENFELD, wagenTextur } from "./wagenlack";
 import { schadenTextur } from "./schadensbild";
 import { schaden } from "./wagenschaden";
@@ -31,12 +32,20 @@ export function anlaufwagen(scene: Phaser.Scene, wear: Blechspuren) {
     .setDepth(3.1)
     .setName("anlaufstange");
   const shadow = scene.add.ellipse(0, 0, 31, 13, 0x413332, 0.31).setDepth(2.85).setName("anlaufschatten");
-  function draw() {
-    const out = aufAnfahrt(car.x, car.y, fieldHeight(scene));
+  // Which of the game's own pictures show; true while the car is on the approach and this sheet draws it.
+  // A stand-in (`ersatzbild.ts`) shows the car and its bumper itself, on the approach as well.
+  function eigeneBilder() {
+    const eigen = !ersatz.zeichnen,
+      h = fieldHeight(scene),
+      out = eigen && aufAnfahrt(car.x, car.y, h);
     const webgl = scene.game.canvas.dataset.renderer === "comic-webgl";
     car.setAlpha(out || webgl ? 0 : 1);
     wear.bar.setAlpha(out || webgl ? 0 : 1);
-    wear.loose.setAlpha(!webgl || aufAnfahrt(wear.loose.x, wear.loose.y, fieldHeight(scene)) ? 1 : 0);
+    wear.loose.setAlpha(eigen && (!webgl || aufAnfahrt(wear.loose.x, wear.loose.y, h)) ? 1 : 0);
+    return out;
+  }
+  function draw() {
+    const out = eigeneBilder();
     sprite.setVisible(out);
     const klein = 1 - 0.75 * car.sink;
     bar.setVisible(out && wear.stage < 2 && car.sink < 1).setScale(klein / WAGENDICHTE);

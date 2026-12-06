@@ -1,55 +1,128 @@
 import { expect, test } from "@playwright/test";
+import { anlauf } from "./anfahrten";
+import { groundAngle } from "./bildraum";
 import { collectErrors, pose, touchShot } from "./spieltest";
 
-// The rendered study is opt-in: `?grafik=render` lays Backlot's rendered street under the car and shows the
-// rendered car; any other course and the game without the parameter stay as they are.
+// The rendered study is opt-in: `?grafik=render` lays Backlot's rendered street and yard under the game and shows
+// every model as a rendered sprite; any other course and the game without the parameter stay as they are.
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
+type Page = import("@playwright/test").Page;
 const yard = "window.game.scene.getScenes(true)[0]";
-const bilder = (page: import("@playwright/test").Page) =>
+const bereit = "window.game?.scene.getScenes(true)[0]?.view?.height";
+const bilder = (page: Page) =>
   page.evaluate<{
     kacheln: number;
+    vorn: number;
     waende: boolean;
-    wagen: { sichtbar: boolean; frame: number; x: number; y: number } | null;
-    alt: number;
+    comic: boolean;
+    comicwagen: boolean;
+    spuren: number;
+    // `stand` is what the car's picture shows: damage level, paint and heading.
+    wagen: { stand: string; x: number; y: number; tiefe: number } | null;
+    teile: string[];
+    modelle: string[];
   }>(`(() => {
     const s = ${yard}, liste = s.children.list;
-    const w = s.children.getByName("wagen-nacht"), alt = s.children.getByName("anlaufwagen");
+    const figuren = liste.filter((o) => o.name === "nachtfigur" && o.visible);
+    const w = figuren.find((o) => o.texture.key === "nachtwagen-dunkel");
     return {
-      kacheln: liste.filter((o) => o.texture?.key.startsWith("nachtrender-")).length,
+      kacheln: liste.filter((o) => /^nachtrender-.*-\\d$/.test(o.texture?.key ?? "")).length,
+      vorn: liste.filter((o) => o.name === "nachtvorn").length,
       waende: liste.filter((o) => o.name === "anlauf-waende").some((o) => o.visible),
-      wagen: w && { sichtbar: w.visible, frame: Number(w.frame.name), x: w.x, y: w.y },
-      alt: Number(alt.frame.name),
+      comic: liste.some((o) => o.texture?.key === "comic-szene" && o.visible),
+      comicwagen: liste.some((o) => ["anlaufwagen", "anlaufstange", "anlaufschatten"].includes(o.name) && o.visible),
+      spuren: liste.find((o) => o.texture?.key === "reifenspuren").alpha,
+      wagen: w ? { stand: String(w.state), x: w.x, y: w.y, tiefe: w.depth } : null,
+      teile: figuren.filter((o) => o.texture.key === "nachtteile-dunkel").map((o) => o.frame.name.split(":")[0]).sort(),
+      modelle: s.wear.small.models.map((m) => m.mesh).sort(),
     };
   })()`);
+// The sheet's frame for a heading: 64 of them, counted against the clock on the ground.
+const richtung = (winkel: number) => (64 + Math.round((groundAngle(winkel) * 64) / (2 * Math.PI))) % 64;
+const offen = async (page: Page, zusatz = "&grafik=render") => {
+  await page.goto("/examples/restwert/?bahn=hinterhof" + zusatz);
+  await page.waitForFunction(bereit);
+};
 
-test("Mit grafik=render liegt Backlot gerendert unter dem gerenderten Wagen", async ({ page }) => {
+test("Mit grafik=render liegt Backlot gerendert unter gerenderten Figuren, und die Comic-Ebene ruht", async ({
+  page,
+}) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=hinterhof&grafik=render");
-  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+  await offen(page);
   await expect.poll(async () => (await bilder(page)).kacheln).toBe(6);
-  const vorher = await bilder(page);
-  expect(vorher.waende).toBe(false);
   const tee = await pose(page);
-  expect(vorher.wagen).toMatchObject({ sichtbar: true, frame: vorher.alt });
+  await expect.poll(async () => (await bilder(page)).wagen?.stand).toBe(`0|hof|${richtung(tee.angle)}`);
+  const vorher = await bilder(page);
+  expect(vorher).toMatchObject({ waende: false, comic: false, comicwagen: false, spuren: 1 });
   expect(Math.hypot(vorher.wagen!.x - tee.x, vorher.wagen!.y - tee.y)).toBeLessThan(1);
-  // The rendered car goes with the car: a flick along the first straight moves it and keeps its heading's frame.
+  // Every small prop the comic layer would draw stands there as a sprite of its own model.
+  expect(vorher.modelle.length).toBeGreaterThan(10);
+  expect(vorher.teile).toEqual(expect.arrayContaining(vorher.modelle));
+  // The rendered car goes with the car: a flick along the first straight moves it, and what it wrecks on the way
+  // lies there as that model's pieces.
   await (
     await touchShot(page)
   )(tee.x + 60, tee.y);
   const nachher = await bilder(page);
   expect(nachher.wagen!.x).toBeGreaterThan(tee.x + 20);
-  expect(nachher.wagen!.frame).toBe(nachher.alt);
+  expect(nachher.wagen!.stand.split("|")[2]).toBe(String(richtung((await pose(page)).angle)));
+  expect(nachher.modelle).not.toEqual(vorher.modelle);
+  expect(nachher.teile).toEqual(expect.arrayContaining(nachher.modelle));
+  expect(nachher.comicwagen).toBe(false);
   expect(errors).toEqual([]);
 });
 
+test("Der gerenderte Wagen trägt den gewählten Lack und die Schadensstufe", async ({ page }) => {
+  // How red and how blue the car's picture is, over all of the car.
+  const farbe = () =>
+    page.evaluate<number>(`(() => {
+      const bild = ${yard}.textures.get("nachtwagen-dunkel").getSourceImage();
+      const d = bild.getContext("2d").getImageData(0, 0, bild.width, bild.height).data;
+      let r = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; b += d[i + 2]; }
+      return r / b;
+    })()`);
+  await offen(page);
+  await expect.poll(async () => (await bilder(page)).wagen?.stand).toMatch(/^0\|hof\|/);
+  const tuerkis = await farbe();
+  await page.evaluate(() => localStorage.setItem("restwert:lack", "post"));
+  await offen(page);
+  await expect.poll(async () => (await bilder(page)).wagen?.stand).toMatch(/^0\|post\|/);
+  // The bodywork was rendered white and is yellow now: much redder against its blue than the teal car.
+  expect(await farbe()).toBeGreaterThan(tuerkis * 1.5);
+
+  const height = await page.evaluate<number>(`${yard}.ground.height`);
+  const [tee, bend] = anlauf("hinterhof", height).punkte;
+  const quer = { x: -(bend.y - tee.y), y: bend.x - tee.x },
+    lang = Math.hypot(quer.x, quer.y);
+  const flick = await touchShot(page);
+  let beulen = 0;
+  for (let i = 0; i < 6 && beulen < 2; i++) {
+    const { x, y } = await pose(page);
+    await flick(x + (400 * quer.x) / lang, y + (400 * quer.y) / lang);
+    beulen = await page.evaluate<number>(`${yard}.wear.beulen`);
+  }
+  expect(beulen).toBeGreaterThanOrEqual(2);
+  // A level's sheets are fetched when the car reaches it; until they are there it keeps the level below. The
+  // picture then shows that level in the paint and at the heading the car came to rest in.
+  const { angle } = await pose(page);
+  await expect.poll(async () => (await bilder(page)).wagen?.stand).toBe(`${beulen}|post|${richtung(angle)}`);
+});
+
 test("Ohne den Parameter und auf anderen Bahnen bleibt das Bild des Spiels", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hinterhof");
-  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
-  expect(await bilder(page)).toMatchObject({ kacheln: 0, waende: true, wagen: null });
+  await offen(page, "");
+  expect(await bilder(page)).toMatchObject({
+    kacheln: 0,
+    vorn: 0,
+    waende: true,
+    comic: true,
+    spuren: 0,
+    wagen: null,
+  });
   await page.goto("/examples/restwert/?bahn=lieferfenster&grafik=render");
-  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+  await page.waitForFunction(bereit);
   await page.waitForTimeout(1500);
-  expect(await bilder(page)).toMatchObject({ kacheln: 0, waende: true });
+  expect(await bilder(page)).toMatchObject({ kacheln: 0, vorn: 0, waende: true, comic: true, wagen: null });
 });
 
 // An upright phone has a field 240 units high, and the whole approach lies 60 units further down: it has its own
@@ -61,8 +134,7 @@ for (const [name, viewport, hoehe] of [
   test.describe(`im Format ${name}`, () => {
     test.use({ viewport });
     test("liegt das Bild für dieses Format unter der Bahn und reicht über sie hinaus", async ({ page }) => {
-      await page.goto("/examples/restwert/?bahn=hinterhof&grafik=render");
-      await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+      await offen(page);
       await expect.poll(async () => (await bilder(page)).kacheln).toBe(6);
       const lage = await page.evaluate<{
         feld: number;
@@ -70,7 +142,7 @@ for (const [name, viewport, hoehe] of [
         rand: number[];
         bahn: number[];
       }>(`(() => {
-        const s = ${yard}, k = s.children.list.filter((o) => o.texture?.key.startsWith("nachtrender-"));
+        const s = ${yard}, k = s.children.list.filter((o) => /^nachtrender-.*-\\d$/.test(o.texture?.key ?? ""));
         const xs = s.bahn.punkte.map((p) => p.x), ys = s.bahn.punkte.map((p) => p.y);
         return {
           feld: s.ground.height,
@@ -87,5 +159,23 @@ for (const [name, viewport, hoehe] of [
       expect(lage.rand[1]).toBeLessThanOrEqual(lage.bahn[1] - 150);
       expect(lage.rand[2]).toBeGreaterThanOrEqual(lage.bahn[2] + 150);
       expect(lage.rand[3]).toBeGreaterThanOrEqual(lage.bahn[3] + 150);
+    });
+
+    // The yard's models are part of the picture and cut out of it once more: a piece lies over a car that stands
+    // behind its foot and under one that stands in front of it.
+    test("verdeckt ein Hofmodell den Wagen dahinter und nicht den davor", async ({ page }) => {
+      await offen(page);
+      await expect.poll(async () => (await bilder(page)).vorn).toBe(8);
+      const stueck = await page.evaluate<{ x: number; fuss: number; tiefe: number }>(`(() => {
+        const v = ${yard}.children.list.find((o) => o.name === "nachtvorn");
+        return { x: v.x + v.displayWidth / 2, fuss: v.y + v.displayHeight, tiefe: v.depth };
+      })()`);
+      const tiefeBei = async (y: number) => {
+        await page.evaluate(`void ${yard}.car.setPosition(${stueck.x}, ${y})`);
+        await expect.poll(async () => Math.abs((await bilder(page)).wagen!.y - y)).toBeLessThan(0.5);
+        return (await bilder(page)).wagen!.tiefe;
+      };
+      expect(await tiefeBei(stueck.fuss - 22)).toBeLessThan(stueck.tiefe);
+      expect(await tiefeBei(stueck.fuss + 12)).toBeGreaterThan(stueck.tiefe);
     });
   });

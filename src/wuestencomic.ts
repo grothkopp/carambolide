@@ -1,4 +1,5 @@
 import { anlaufwagen, aufAnfahrt } from "./anlaufwagen";
+import { ersatz } from "./ersatzbild";
 import { woodImage } from "./holzbild";
 import type { Holztransport } from "./holztransport";
 import { ferryImage } from "./faehrbild";
@@ -70,7 +71,7 @@ function movingModels(wear: Blechspuren, heaps: ScrapHeap[], zone: PickupZone, w
     angle: groundAngle(car.rotation),
     size: 7.3 * (1 - 0.75 * car.sink),
   };
-  const imHof = !aufAnfahrt(car.x, car.y, fieldHeight(car.scene));
+  const imHof = !!ersatz.zeichnen || !aufAnfahrt(car.x, car.y, fieldHeight(car.scene));
   const zuSehen = imHof && car.sink < 1;
   if (zuSehen) models.push(body);
   wear.models(body, models, zuSehen);
@@ -115,7 +116,16 @@ function worldView(
   let fixed: Model[] = [],
     oldHeight = 0,
     previous = "";
+  // A stand-in draws the models itself; the tyre tracks this layer would paint then show as their own image.
+  function ersetzt() {
+    const zeichnen = ersatz.zeichnen;
+    world.image.setVisible(!zeichnen);
+    tracks.image.setAlpha(zeichnen ? 1 : 0);
+    zeichnen?.(collect());
+    return !!zeichnen;
+  }
   function draw() {
+    if (ersetzt()) return;
     const h = fieldHeight(scene);
     const course = yard.course();
     const { bus, deck } = yard.latch;

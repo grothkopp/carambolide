@@ -1,0 +1,60 @@
+import type Phaser from "phaser";
+
+// The rendered study's night over the sprites the game paints in code (roadside animals, the row of breakable
+// things, parts fallen off the car, its smoke): darkened and cooled in place while a rendered street shows, and
+// put back when none does. The Canvas renderer has no tint, so the colour has to be in the texture.
+const TON = "rgba(7, 11, 26, 0.6)",
+  GEMALT = /^(kleintiere|kaputtreihe-|blechteile-|qualm)/,
+  echt = new Map<string, { von: HTMLCanvasElement; kopie: HTMLCanvasElement }>(),
+  offen: string[] = [];
+
+function flaeche(scene: Phaser.Scene, key: string) {
+  const bild = scene.textures.exists(key) && scene.textures.get(key).getSourceImage();
+  return bild instanceof HTMLCanvasElement ? bild : undefined;
+}
+
+function abdunkeln(scene: Phaser.Scene, key: string) {
+  const canvas = flaeche(scene, key);
+  // A texture made anew under the same key is another canvas, and still light.
+  if (!canvas || echt.get(key)?.von === canvas) return;
+  const kopie = document.createElement("canvas");
+  kopie.width = canvas.width;
+  kopie.height = canvas.height;
+  kopie.getContext("2d")!.drawImage(canvas, 0, 0);
+  echt.set(key, { von: canvas, kopie });
+  const g = canvas.getContext("2d")!;
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = "source-atop";
+  g.fillStyle = TON;
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.restore();
+}
+
+// A texture is painted after it is made: one made while the night is on waits here for the next frame.
+export function nachtton(scene: Phaser.Scene) {
+  const merke = (key: string) => GEMALT.test(key) && offen.push(key);
+  scene.textures.on("addtexture", merke);
+  scene.events.once("shutdown", () => scene.textures.off("addtexture", merke));
+  return {
+    an() {
+      for (const key of scene.textures.getTextureKeys()) if (GEMALT.test(key)) abdunkeln(scene, key);
+    },
+    aus() {
+      for (const [key, { von, kopie }] of echt) {
+        const g = flaeche(scene, key) === von && von.getContext("2d");
+        if (!g) continue;
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = "copy";
+        g.drawImage(kopie, 0, 0);
+        g.restore();
+      }
+      echt.clear();
+      offen.length = 0;
+    },
+    neue() {
+      while (offen.length) abdunkeln(scene, offen.pop()!);
+    },
+  };
+}

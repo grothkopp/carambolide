@@ -1,0 +1,223 @@
+{
+  "breit": 2048,
+  "hoch": 2048,
+  "dichte": 5.333333333333333,
+  "teile": {
+    "blech-heil": {
+      "x": 0,
+      "y": 0,
+      "feld": 128,
+      "zahl": 32,
+      "spalten": 16,
+      "mass": 7.3,
+      "fuss": 0.5
+    },
+    "blech-krumm": {
+      "x": 0,
+      "y": 256,
+      "feld": 128,
+      "zahl": 32,
+      "spalten": 16,
+      "mass": 7.3,
+      "fuss": 0.5
+    },
+    "oilDrum": {
+      "x": 0,
+      "y": 512,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.68
+    },
+    "blueDrum": {
+      "x": 768,
+      "y": 512,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.68
+    },
+    "ochreDrum": {
+      "x": 0,
+      "y": 608,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.68
+    },
+    "roadTyre": {
+      "x": 768,
+      "y": 608,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.68
+    },
+    "yardCone": {
+      "x": 0,
+      "y": 704,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.68
+    },
+    "slatBox": {
+      "x": 768,
+      "y": 704,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.68
+    },
+    "oilDrumFold": {
+      "x": 0,
+      "y": 800,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.6
+    },
+    "blueDrumFold": {
+      "x": 768,
+      "y": 800,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.6
+    },
+    "ochreDrumFold": {
+      "x": 0,
+      "y": 896,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.6
+    },
+    "oilLid": {
+      "x": 768,
+      "y": 896,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.6
+    },
+    "tyreStrip": {
+      "x": 0,
+      "y": 992,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.6
+    },
+    "coneFoot": {
+      "x": 768,
+      "y": 992,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.6
+    },
+    "coneTip": {
+      "x": 0,
+      "y": 1088,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.6
+    },
+    "looseSlat": {
+      "x": 768,
+      "y": 1088,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 8,
+      "fuss": 0.6
+    },
+    "door": {
+      "x": 0,
+      "y": 1184,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 6,
+      "fuss": 0.6
+    },
+    "sheet": {
+      "x": 0,
+      "y": 1280,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 6,
+      "fuss": 0.6
+    },
+    "hub": {
+      "x": 0,
+      "y": 1376,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 6,
+      "fuss": 0.6
+    },
+    "pipe": {
+      "x": 0,
+      "y": 1472,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 6,
+      "fuss": 0.6
+    },
+    "sign": {
+      "x": 0,
+      "y": 1568,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 6,
+      "fuss": 0.6
+    },
+    "pigeon": {
+      "x": 0,
+      "y": 1664,
+      "feld": 96,
+      "zahl": 8,
+      "spalten": 8,
+      "mass": 14,
+      "fuss": 0.6
+    },
+    "tow": {
+      "x": 768,
+      "y": 1664,
+      "feld": 384,
+      "zahl": 1,
+      "spalten": 1,
+      "mass": 5.25,
+      "fuss": 0.6
+    },
+    "dust": {
+      "x": 1152,
+      "y": 1664,
+      "feld": 64,
+      "zahl": 1,
+      "spalten": 1,
+      "mass": 2,
+      "fuss": 0.5
+    }
+  }
+}
