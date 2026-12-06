@@ -60,3 +60,18 @@ test.describe("auf dem kleinsten Handy", () => {
     expect(label.y + label.height).toBeLessThanOrEqual(panel.y);
   });
 });
+
+// On a phone held sideways the start buttons stick to the panel's bottom; they covered the practice yard's third star
+// line (blind review, 6 December 2026).
+test.describe("im flachen Querformat", () => {
+  test.use({ viewport: { width: 568, height: 320 }, hasTouch: true });
+  for (const done of [0, 2])
+    test(`Die Startknöpfe verdecken keine Sternzeile (${done} Bahnen fertig)`, async ({ page }) => {
+      await open(page, done);
+      const stars = await page.locator("#bahninfo .stern").all();
+      expect(stars).toHaveLength(3);
+      const last = (await stars[2].boundingBox())!;
+      const buttons = (await page.locator(".clubstarts").boundingBox())!;
+      expect(last.y + last.height).toBeLessThanOrEqual(buttons.y);
+    });
+});

@@ -1014,6 +1014,22 @@ body:has(#autoradio:not([hidden])) .funk {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* A short landscape screen: the worlds in two columns and a smaller heading keep the board on screen. */
+@media (orientation: landscape) and (max-height: 430px) {
+  .abspann-tafel {
+    width: min(92vw, 560px);
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    padding: 12px 20px;
+  }
+  .abspann-tafel h2 {
+    margin-bottom: 12px;
+    font-size: 34px;
+  }
+  .tafel-welten {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 @keyframes abspann-fahrt {
   to {
     translate: -50% 0;

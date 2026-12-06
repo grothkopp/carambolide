@@ -61,3 +61,21 @@ test.describe("bei reduzierter Bewegung", () => {
     await expect(page.locator("#abspann")).toContainText("Annoying Prompt Guy");
   });
 });
+
+// On cream the gold heading needs the title's outline, and on a phone held sideways the whole board stays on screen
+// (blind review, 6 December 2026).
+test.describe("im flachen Querformat", () => {
+  test.use({ viewport: { width: 568, height: 320 } });
+  test("steht die Schlusstafel ganz im Bild, ihre Überschrift umrandet", async ({ page }) => {
+    await finish(page);
+    await page.keyboard.press("Escape");
+    const board = page.locator("#abspann .abspann-tafel");
+    await expect(board).toBeVisible();
+    const heading = board.locator("h2");
+    expect(await heading.evaluate((el) => getComputedStyle(el).textShadow)).toContain("rgb(27, 16, 48)");
+    const box = (await heading.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    const knopf = (await board.getByRole("button", { name: "Back to Worlds" }).boundingBox())!;
+    expect(knopf.y + knopf.height).toBeLessThanOrEqual(320);
+  });
+});
