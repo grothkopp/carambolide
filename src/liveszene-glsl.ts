@@ -23,10 +23,13 @@ in vec3 vOrt, vNorm; flat in int vStoff; out vec4 aus;
 void main(){ aus = vec4(vOrt.z / 24., 0., 0., 1.); }`;
 
 const RAUSCHEN = `
-float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// A hash without sin(): large arguments lose their digits on phone GPUs and leave blocks.
+float h1(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + vec2(1., 1.)), f.x), f.y); }
 float fbm(vec2 p){ return .5 * n2(p) + .25 * n2(p * 2.03 + 7.) + .125 * n2(p * 4.1 + 19.) + .0625 * n2(p * 8.3 + 3.) + .0625 * n2(p * 16.7); }
+// Fine grain at f per metre, fading to its mean where a pixel is too large to show it: no shimmer zoomed out.
+float grain(vec2 p, float f){ return mix(.5, n2(p * f), clamp(1.5 - max(fwidth(p.x), fwidth(p.y)) * f * 4., 0., 1.)); }
 `;
 
 // Colour and roughness per material, in the order of STOFFE in liveszene.ts; w says how much it shines by itself.
@@ -47,11 +50,15 @@ ${RAUSCHEN}${STOFFE}
 // Wet ground, as the rendered study's material has it: a fine grain, broad wet patches with puddles in them,
 // paving joints, and rain rings in the puddles. Returns its little height and sets colour and roughness.
 float grund(vec2 p, bool platten, out vec3 farbe, out float rauh){
-  float gross = fbm(p * .16 + 3.), fein = fbm(p * 2.2), korn = n2(p * 15.);
+  // The colour's grain sits at 9 per metre, as in the rendered study's material: at 2.2 it stood on the ground as
+  // coarse blotches (Stefan, 6 December 2026). A broad, faint unevenness lies under it.
+  float gross = fbm(p * .16 + 3.), wolke = fbm(p * .9 + 11.);
+  float fein = .3 * n2(p * 2.2 + 4.) + .4 * grain(p + 9., 4.5) + .3 * grain(p, 9.), korn = grain(p + 2., 15.);
   float kante = platten ? .56 : .5;
   float nass = smoothstep(kante, kante + .1, gross), feucht = smoothstep(kante - .14, kante + .1, gross);
-  float hoch = korn * .03 + fein * .04;
-  farbe = mix(platten ? vec3(.065, .06, .056) : vec3(.022, .021, .022), platten ? vec3(.13, .12, .108) : vec3(.05, .047, .045), smoothstep(.3, .7, fein));
+  // Gentle waves carry the gloss as a streak; the grain only roughens it a little.
+  float hoch = fbm(p * 1.3 + 2.) * .05 + fein * .012 + korn * .006;
+  farbe = mix(platten ? vec3(.065, .06, .056) : vec3(.022, .021, .022), platten ? vec3(.13, .12, .108) : vec3(.05, .047, .045), clamp(fein * 1.3 - .15, 0., 1.)) * (.88 + .24 * wolke);
   if (platten) {
     vec2 f = abs(fract(p / 2.4) - .5);
     float fuge = smoothstep(.488, .497, max(f.x, f.y));
