@@ -16,6 +16,10 @@ const bilder = (page: Page) =>
     waende: boolean;
     comic: boolean;
     comicwagen: boolean;
+    // The game's own picture of the course, which a course with a rendered one never paints.
+    eigenesBild: boolean;
+    // The ring at the car: drawn on the ground layer, and how deep that lies.
+    ring: { striche: number; tiefe: number };
     spuren: number;
     // `stand` is what the car's picture shows: damage level, paint and heading.
     wagen: { stand: string; x: number; y: number; tiefe: number } | null;
@@ -31,6 +35,8 @@ const bilder = (page: Page) =>
       waende: liste.filter((o) => o.name === "anlauf-waende").some((o) => o.visible),
       comic: liste.some((o) => o.texture?.key === "comic-szene" && o.visible),
       comicwagen: liste.some((o) => ["anlaufwagen", "anlaufstange", "anlaufschatten"].includes(o.name) && o.visible),
+      eigenesBild: liste.some((o) => ["anlauf-boden", "anlauf-waende", "hof-kulisse"].includes(o.name)),
+      ring: ((b) => ({ striche: b.commandBuffer.length, tiefe: b.depth }))(liste.find((o) => o.name === "karambol-boden")),
       spuren: liste.find((o) => o.texture?.key === "reifenspuren").alpha,
       wagen: w ? { stand: String(w.state), x: w.x, y: w.y, tiefe: w.depth } : null,
       teile: figuren.filter((o) => o.texture.key === "nachtteile-dunkel").map((o) => o.frame.name.split(":")[0]).sort(),
@@ -49,12 +55,16 @@ test("Mit grafik=render liegt Backlot gerendert unter gerenderten Figuren, und d
 }) => {
   const errors = collectErrors(page);
   await offen(page);
-  await expect.poll(async () => (await bilder(page)).kacheln).toBe(6);
+  // The picture loads with the game: it is there with the first frame, and the game paints none of its own.
+  expect(await bilder(page)).toMatchObject({ kacheln: 6, eigenesBild: false });
   const tee = await pose(page);
   await expect.poll(async () => (await bilder(page)).wagen?.stand).toBe(`0|hof|${richtung(tee.angle)}`);
   const vorher = await bilder(page);
   expect(vorher).toMatchObject({ waende: false, comic: false, comicwagen: false, spuren: 1 });
   expect(Math.hypot(vorher.wagen!.x - tee.x, vorher.wagen!.y - tee.y)).toBeLessThan(1);
+  // The ring that waits for the pull lies on the ground, under the car (Stefan, 6 December 2026).
+  expect(vorher.ring.striche).toBeGreaterThan(0);
+  expect(vorher.ring.tiefe).toBeLessThan(vorher.wagen!.tiefe);
   // Every small prop the comic layer would draw stands there as a sprite of its own model.
   expect(vorher.modelle.length).toBeGreaterThan(10);
   expect(vorher.teile).toEqual(expect.arrayContaining(vorher.modelle));
@@ -116,6 +126,8 @@ test("Ohne den Parameter und auf anderen Bahnen bleibt das Bild des Spiels", asy
     vorn: 0,
     waende: true,
     comic: true,
+    eigenesBild: true,
+    ring: { striche: 0 },
     spuren: 0,
     wagen: null,
   });

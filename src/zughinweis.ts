@@ -7,23 +7,30 @@ const INK = 0x292331;
 export const RING_FULL = Math.PI / 2 / 0.004;
 export const CUE_FULL = 0.8 * 1700;
 
-export function drawGrabRing(g: Phaser.GameObjects.Graphics, car: Pose, clock: number) {
+// `flach` lays the ring on the ground, which the view foreshortens up the screen as it does a house's footprint
+// (Stefan, 6 December 2026); it then belongs under the car.
+const STAUCH = 0.78;
+const ring = (g: Phaser.GameObjects.Graphics, car: Pose, r: number, flach: boolean) =>
+  flach ? g.strokeEllipse(car.x, car.y, 2 * r, 2 * r * STAUCH, 48) : g.strokeCircle(car.x, car.y, r);
+
+export function drawGrabRing(g: Phaser.GameObjects.Graphics, car: Pose, clock: number, flach = false) {
   const pulse = 0.5 + 0.5 * Math.sin(clock * 0.004),
     radius = 15.5 + pulse * 2.5;
-  g.lineStyle(2.2, INK, 0.24 + pulse * 0.14).strokeCircle(car.x, car.y, radius);
-  g.lineStyle(1.3, 0xffcf61, 0.34 + pulse * 0.22).strokeCircle(car.x, car.y, radius - 0.6);
+  ring(g.lineStyle(2.2, INK, 0.24 + pulse * 0.14), car, radius, flach);
+  ring(g.lineStyle(1.3, 0xffcf61, 0.34 + pulse * 0.22), car, radius - 0.6, flach);
 }
 
 // The ring turns red with a cross while letting go would cancel the flick.
-export function drawCancelRing(g: Phaser.GameObjects.Graphics, car: Pose) {
+export function drawCancelRing(g: Phaser.GameObjects.Graphics, car: Pose, flach = false) {
   const r = 17,
     d = r * 0.45,
+    h = flach ? d * STAUCH : d,
     rot = 0xe5483b;
-  g.lineStyle(3.4, INK, 0.55).strokeCircle(car.x, car.y, r);
-  g.lineStyle(2, rot, 0.95).strokeCircle(car.x, car.y, r - 0.4);
+  ring(g.lineStyle(3.4, INK, 0.55), car, r, flach);
+  ring(g.lineStyle(2, rot, 0.95), car, r - 0.4, flach);
   g.lineStyle(2.6, rot, 0.95)
-    .lineBetween(car.x - d, car.y - d, car.x + d, car.y + d)
-    .lineBetween(car.x - d, car.y + d, car.x + d, car.y - d);
+    .lineBetween(car.x - d, car.y - h, car.x + d, car.y + h)
+    .lineBetween(car.x - d, car.y + h, car.x + d, car.y - h);
 }
 
 export function drawCue(g: Phaser.GameObjects.Graphics, car: Pose, clock: number) {

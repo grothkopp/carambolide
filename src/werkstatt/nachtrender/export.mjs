@@ -26,7 +26,7 @@ await page.waitForTimeout(1500);
 const data = await page.evaluate(`(async () => {
   const R = "/examples/restwert/";
   const s = window.game.scene.getScenes(true)[0];
-  const [{ kursrand }, { bandenplan }, sw, { zufall }, { korridorFuer }, courses, { reihe, sperre }, hof, { wuerfel }] = await Promise.all([
+  const [{ kursrand }, { bandenplan }, sw, { zufall, strassenStil }, { korridorFuer }, courses, { reihe, sperre }, hof, { wuerfel }] = await Promise.all([
     import(R + "kursrand.ts"), import(R + "bandenplan.ts"), import(R + "stadtwelt.ts"), import(R + "anfahrtsbild-gelaende.ts"), import(R + "stadtkorridor.ts"), import(R + "bahnen.json?import"), import(R + "abrissplan.ts"),
     import(R + "hofplan.ts"), import(R + "wuestenfels.ts")]);
   const id = "${bahn}", height = s.ground.height ?? 180, bahn = s.bahn, course = courses.default[id];
@@ -37,7 +37,12 @@ const data = await page.evaluate(`(async () => {
   const pts = waende.flatMap((w) => [w.von, w.bis]);
   const r = { x: Math.floor(Math.min(...pts.map((p) => p.x))) - 168, y: Math.floor(Math.min(...pts.map((p) => p.y))) - 210 };
   r.w = Math.ceil(Math.max(...pts.map((p) => p.x))) - r.x + 168; r.h = Math.ceil(Math.max(...pts.map((p) => p.y))) - r.y + 168;
-  const bauten = sw.stadtBauten(r, info, zufall(id));
+  // No block in the house a passage runs through: \`bauFrei\` only keeps blocks off the road, and the game's
+  // own picture draws that house over whatever stands there. Backlot had one, with its roof on the passage.
+  const haus = bahn.abkuerzung?.haus ?? [], hx = haus.map((p) => p.x), hy = haus.map((p) => p.y);
+  const imHaus = (b) => haus.length > 0 && b.x + b.w / 2 > Math.min(...hx) && b.x - b.w / 2 < Math.max(...hx) &&
+    b.y + b.d / 2 > Math.min(...hy) && b.y - b.d / 2 - b.h < Math.max(...hy);
+  const bauten = sw.stadtBauten(r, info, zufall(id)).filter((b) => !imHaus(b));
   // Parked cars along the kerb, drawn in the same places as \`parker\` in stadtlicht.ts paints them.
   const parker = bauten.flatMap((b) => {
     const z = wuerfel(b.seed + 23), wagen = [];
@@ -54,6 +59,12 @@ const data = await page.evaluate(`(async () => {
     bauten, parker, lampen: sw.laternenOrte(info),
     // What stands in the yard: the game's own models, which the picture takes over.
     kulisse: hof.scenery(height, hof.fixtures(height, course), course),
+    // The road through the yard to the parking bay, as \`anlaufBoden\` leads it on a course with a backdrop and
+    // without a pit: from the gate past the yard's start point. The desert's yards lead it differently.
+    hofweg: { breite: strassenStil(bahn, course).breite, punkte: [...bahn.punkte.slice(-2),
+      { x: course.start[0], y: height * 0.6 + course.start[1] },
+      { x: 146, y: height * 0.6 + (course.start[1] + course.park[1]) * 0.35 },
+      { x: course.park[0], y: height * 0.6 + course.park[1] }] },
     reihe: reihe(bahn), sperre: sperre(bahn), course,
   }));
 })()`);

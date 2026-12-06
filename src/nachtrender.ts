@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { fieldHeight } from "./bildraum";
 import { ersatz } from "./ersatzbild";
-import { Nachtfiguren, tiefe } from "./nachtfiguren";
+import { ladeFiguren, Nachtfiguren, tiefe } from "./nachtfiguren";
+import { wagenVorab } from "./nachtwagen";
 import { nachtton } from "./nachtton";
 import { kegel } from "./stadthof-bild";
 
@@ -81,31 +82,17 @@ function lichter(scene: Phaser.Scene) {
 class Nachtrender {
   private readonly scene: Phaser.Scene;
   private readonly kurs: () => string;
-  private readonly figuren: Nachtfiguren;
+  readonly figuren: Nachtfiguren;
   private readonly ton: ReturnType<typeof nachtton>;
   private karte: Bild[] = [];
   private kegel?: Bild;
   private glut?: Bild;
-  private geladen = false;
 
   constructor(scene: Phaser.Scene, kurs: () => string) {
     this.scene = scene;
     this.kurs = kurs;
     this.figuren = new Nachtfiguren(scene);
     this.ton = nachtton(scene);
-  }
-
-  laden() {
-    const { load } = this.scene;
-    for (const [pfad, url] of Object.entries(dateien))
-      load.image("nachtrender-" + pfad.replace(/^.*\/|-nacht|\.webp$/g, ""), url);
-    this.figuren.laden();
-    load.once("complete", () => {
-      this.geladen = true;
-      this.figuren.fertig();
-      this.zeigen();
-    });
-    load.start();
   }
 
   // The street's tiles, and over them the pieces that can cover a sprite.
@@ -143,13 +130,13 @@ class Nachtrender {
   zeigen = () => {
     const { scene } = this,
       id = this.kurs() + (fieldHeight(scene) > 200 ? "-hoch" : "-quer"),
-      karte = KARTEN[id];
+      karte = KARTE(this.kurs(), fieldHeight(scene));
     for (const k of this.karte) k.destroy();
     this.karte = [];
     this.figuren.aus();
     kegel.an = true;
     ersatz.zeichnen = undefined;
-    if (!karte || !this.geladen) return this.ton.aus();
+    if (!karte) return this.ton.aus();
     this.legen(id, karte);
     this.ton.an();
     kegel.an = false;
@@ -186,13 +173,27 @@ class Nachtrender {
   };
 }
 
+const KARTE = (id: string, height: number) => KARTEN[id + (height > 200 ? "-hoch" : "-quer")];
+
+// With `?grafik=render`, the study's pictures load with the game's own, so the first picture is already the
+// rendered one, and the game paints no picture of its own for a course the study has one of.
+export function ladeNachtrender(load: Phaser.Loader.LoaderPlugin) {
+  if (new URLSearchParams(location.search).get("grafik") !== "render") return;
+  for (const [pfad, url] of Object.entries(dateien))
+    load.image("nachtrender-" + pfad.replace(/^.*\/|-nacht|\.webp$/g, ""), url);
+  ladeFiguren(load);
+  wagenVorab();
+  ersatz.bild = (id, height) => !!KARTE(id, height);
+}
+
 export function nachtrender(scene: Phaser.Scene, kurs: () => string) {
   const render = new Nachtrender(scene, kurs);
-  render.laden();
+  render.figuren.fertig();
+  render.zeigen();
   scene.events.on("bahnstart", render.zeigen);
   scene.events.on("prerender", render.licht);
   scene.events.once("shutdown", () => {
-    ersatz.zeichnen = undefined;
+    ersatz.zeichnen = ersatz.bild = undefined;
     scene.events.off("bahnstart", render.zeigen);
     scene.events.off("prerender", render.licht);
   });

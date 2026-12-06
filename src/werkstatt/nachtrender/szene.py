@@ -209,6 +209,7 @@ MAT = {
     "reflektor": stoff("reflektor", (1.0, 0.45, 0.05), 0.3, leuchtet=1.6, schmutz=0),
     "parkgelb": stoff("parkgelb", (1.0, 0.66, 0.09), 0.45, leuchtet=0.22, schmutz=0.2),
     "neon": stoff("neon", (0.02, 0.7, 1.0), 0.3, leuchtet=22.0, schmutz=0),
+    "tor": stoff("tor", (0.008, 0.007, 0.009), 0.9, schmutz=0),
 }
 
 
@@ -281,7 +282,52 @@ grund = [
 flaeche("pflaster", grund, 0.0, "pflaster")
 flaeche("strasse", bahn["links"] + bahn["rechts"][::-1], 0.012, "asphalt")
 h = kurs["height"]
-flaeche("hof", [{"x": 0, "y": 0}, {"x": 320, "y": 0}, {"x": 320, "y": h}, {"x": 0, "y": h}], 0.012, "asphalt")
+
+
+def weg(name, punkte, breite, z):
+    """A road along a line with its corners rounded as `strasse` in fahrbahn.ts rounds them, and dashes down its
+    middle like the course's."""
+    mitte = [punkte[0]]
+    for i in range(1, len(punkte) - 1):
+        v, p, q = punkte[i - 1], punkte[i], punkte[i + 1]
+        lv, lq = math.hypot(v["x"] - p["x"], v["y"] - p["y"]), math.hypot(q["x"] - p["x"], q["y"] - p["y"])
+        d = min(19, lq * 0.3, lv * 0.3)
+        von = (p["x"] + (v["x"] - p["x"]) * d / lv, p["y"] + (v["y"] - p["y"]) * d / lv)
+        bis = (p["x"] + (q["x"] - p["x"]) * d / lq, p["y"] + (q["y"] - p["y"]) * d / lq)
+        for k in range(9):
+            t = k / 8
+            mitte.append({"x": (1 - t) ** 2 * von[0] + 2 * t * (1 - t) * p["x"] + t * t * bis[0], "y": (1 - t) ** 2 * von[1] + 2 * t * (1 - t) * p["y"] + t * t * bis[1]})
+    mitte.append(punkte[-1])
+    bm = bmesh.new()
+    rand = []
+    for i, p in enumerate(mitte):
+        v, q = mitte[max(i - 1, 0)], mitte[min(i + 1, len(mitte) - 1)]
+        lang = math.hypot(q["x"] - v["x"], q["y"] - v["y"])
+        nx, ny = -(q["y"] - v["y"]) / lang * breite / 2, (q["x"] - v["x"]) / lang * breite / 2
+        rand.append((bm.verts.new(P(p["x"] + nx, p["y"] + ny, z)), bm.verts.new(P(p["x"] - nx, p["y"] - ny, z))))
+    for (a, b), (c, d) in zip(rand, rand[1:]):
+        f = bm.faces.new((a, b, d, c))
+        f.normal_update()
+        if f.normal.z < 0:
+            f.normal_flip()
+    objekt(name, bm, "asphalt")
+    striche, rest = Kiste(), 10.0
+    for a, b in zip(mitte, mitte[1:]):
+        dx, dy = b["x"] - a["x"], b["y"] - a["y"]
+        lang = math.hypot(dx, dy)
+        while rest < lang:
+            if lang - rest > 3:
+                striche.box("strich", (a["x"] + dx / lang * rest, a["y"] + dy / lang * rest), (dx, dy), min(9, 2 * (lang - rest)), 1.1, z + 0.001, z + 0.004)
+            rest += 22
+        rest -= lang
+    striche.fertig(name + "-linie")
+
+
+# The road runs on through the yard to the parking bay and out to the east, as the game's own ground has it
+# (`anlaufBoden` in anfahrtsbild-gelaende.ts); the yard around it is paved like the land outside.
+if kurs.get("hofweg"):
+    hw = kurs["hofweg"]
+    weg("hofweg", hw["punkte"] + [{"x": voll["x"] + voll["w"] + RAND, "y": hw["punkte"][-1]["y"]}], hw["breite"], 0.0125)
 if bahn.get("abkuerzung"):
     a = bahn["abkuerzung"]
     dx, dy = a["bis"]["x"] - a["von"]["x"], a["bis"]["y"] - a["von"]["y"]
@@ -405,13 +451,17 @@ def haus(k, b, mat):
 haeuser = Kiste()
 for i, b in enumerate(kurs["bauten"]):
     haus(haeuser, b, "wand" if i % 2 else "wand2")
-if bahn.get("abkuerzung"):
-    hp = bahn["abkuerzung"]["haus"]
-    xs, ys = [p["x"] for p in hp], [p["y"] for p in hp]
-    # The block the passage runs through; the passage itself stays open as a dark gate in its faces.
-    haeuser.box("wand2", ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), (1, 0), max(xs) - min(xs), max(ys) - min(ys), 2.6, 7.5)
-    for sx in (min(xs) + 6, max(xs) - 6):
-        haeuser.box("wand2", (sx, (min(ys) + max(ys)) / 2), (1, 0), 12, max(ys) - min(ys), 0.0, 2.6)
+if bahn.get("abkuerzung", {}).get("haus"):
+    a = bahn["abkuerzung"]
+    xs, ys = [p["x"] for p in a["haus"]], [p["y"] for p in a["haus"]]
+    # The block a passage runs through, as `stadthaus` in abkuerzung.ts draws it: wall and roof stand together on
+    # the footprint, so the roof keeps off the lane behind it, and only the southern gate shows. Built on the whole
+    # footprint, its roof reached 40 units over the lane to the north (Stefan, 6 December 2026).
+    tief = max(ys) - min(ys)
+    steig = min(26, tief * 0.4)
+    haus(haeuser, {"x": (min(xs) + max(xs)) / 2, "y": min(ys) + steig + (tief - steig) / 2, "w": max(xs) - min(xs), "d": tief - steig, "h": steig, "stil": 1, "seed": 4127}, "wand2")
+    vorn = a["von"] if a["von"]["y"] > a["bis"]["y"] else a["bis"]
+    haeuser.box("tor", (vorn["x"], max(ys) + 0.4), (1, 0), a["breite"] + 4, 0.8, 0.0, steig * 0.8 * M / HOCH)
 haeuser.fertig("haeuser")
 
 # Street lamps: a post with an arm and a lantern, and the light itself.

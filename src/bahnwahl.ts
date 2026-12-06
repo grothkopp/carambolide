@@ -1,4 +1,5 @@
 import { fmt, formatNumber, onLanguage, setText, tr } from "./sprache";
+import { ladeNachtrender } from "./nachtrender";
 import { courseScore, PICKUP, starsFor } from "./kombo";
 import { abrechnen } from "./abrechnung";
 import { loadTitle } from "./titelbild";
@@ -32,6 +33,7 @@ import { ClubScores, courseOrder, type CourseId } from "./bestmarke";
 import { Abspann } from "./abspann";
 export function loadCourts(loader: Phaser.Loader.LoaderPlugin) {
   ladeAnfahrtsbild(loader);
+  ladeNachtrender(loader);
   loadTitle(loader);
   loadKleinteile(loader);
   loadWoodFrames(loader);

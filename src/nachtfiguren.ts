@@ -39,6 +39,9 @@ function schein(x: number, y: number, lichter: readonly Licht[]) {
   return Math.min(1, summe);
 }
 
+export const ladeFiguren = (load: Phaser.Loader.LoaderPlugin) =>
+  load.image("nachtteile-dunkel", dunkel).image("nachtteile-hell", hell);
+
 export class Nachtfiguren {
   lichter: readonly Licht[] = [];
   // The car as it was last drawn, for the light it throws on the ground.
@@ -55,10 +58,6 @@ export class Nachtfiguren {
     this.scene = scene;
     this.blaetter = new Nachtwagen(scene);
     this.seil = scene.add.rectangle(0, 0, 1, 1, 0x23252b).setOrigin(0, 0.5).setVisible(false);
-  }
-
-  laden() {
-    this.scene.load.image("nachtteile-dunkel", dunkel).image("nachtteile-hell", hell);
   }
 
   // Every model's frames on both sheets.

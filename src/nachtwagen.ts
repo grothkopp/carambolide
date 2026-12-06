@@ -19,6 +19,17 @@ const ARTEN = ["dunkel", "hell", "lack"] as const,
   SPALTEN = 8;
 type Blatt = ImageBitmap[];
 
+// Fetches a level's three sheets and decodes them off the frame.
+const lade = (stufe: number) =>
+  Promise.all(
+    ARTEN.map(async (art) =>
+      createImageBitmap(await (await fetch(dateien[`./assets/studie/wagen-${stufe}-${art}.webp`])).blob()),
+    ),
+  );
+// The undamaged car's sheets, asked for while the game still loads, so the car stands there with the first picture.
+let vorab: Promise<Blatt> | undefined;
+export const wagenVorab = () => void (vorab ??= lade(0));
+
 // A picture kept in main memory: one on the graphics card would take a whole sheet there for each first draw.
 const flaeche = () => {
   const canvas = document.createElement("canvas");
@@ -46,14 +57,14 @@ export class Nachtwagen {
     this.hole(0);
   }
 
-  // Fetches a level's three sheets and decodes them off the frame.
   private hole(stufe: number) {
     if (this.blaetter.has(stufe) || this.unterwegs.has(stufe)) return;
     this.unterwegs.add(stufe);
-    const lade = async (art: string) =>
-      createImageBitmap(await (await fetch(dateien[`./assets/studie/wagen-${stufe}-${art}.webp`])).blob());
-    void Promise.all(ARTEN.map(lade))
-      .then((blatt) => this.blaetter.set(stufe, blatt))
+    const blatt = (stufe === 0 && vorab) || lade(stufe);
+    // Its pictures are let go of with the scene: a later scene fetches its own.
+    vorab = undefined;
+    void blatt
+      .then((b) => this.blaetter.set(stufe, b))
       // A sheet that does not arrive leaves the car at the level it has.
       .catch(() => undefined)
       .finally(() => this.unterwegs.delete(stufe));

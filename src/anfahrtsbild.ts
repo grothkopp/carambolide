@@ -21,6 +21,7 @@ import fein1 from "./assets/anfahrtsbild-requisiten-4-1.webp";
 import fein2 from "./assets/anfahrtsbild-requisiten-4-2.webp";
 import wagenFein from "./assets/anfahrtsbild-wagen-4.webp";
 import { durchfahrtbild } from "./abkuerzung";
+import { ersatz } from "./ersatzbild";
 import { skateparkBild } from "./skateparkbild";
 import blechFein from "./assets/anfahrtsbild-blech-4.webp";
 import rolle from "./assets/anfahrtsbild-rolle.webp";
@@ -68,6 +69,12 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   const bisher = alt.get(scene);
   if (bisher?.id === id && bisher.height === height) return;
   bisher?.abbauen();
+  // A stand-in's picture covers all of this: painting it too cost the load and showed for a moment before it.
+  if (ersatz.bild?.(id, height)) alt.set(scene, { id, height, abbauen: () => alt.delete(scene) });
+  else malen(scene, id, height, bahn, waende);
+}
+
+function malen(scene: Phaser.Scene, id: string, height: number, bahn: Anlauf, waende: Wand[]) {
   const r = ausschnitt(waende),
     z = zufall(id);
   const muster = scene.textures.createCanvas("anlauf-kies", 256 * DICHTE, 256 * DICHTE)!;

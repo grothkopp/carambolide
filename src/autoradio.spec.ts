@@ -61,6 +61,18 @@ test("Das Radio nennt den Song, springt vor und zurück und schaltet die Musik g
   expect(errors).toEqual([]);
 });
 
+// The music switch is play and pause, the radio's last button (Stefan, 6 December 2026).
+test("Rechts am Radio steht Play und Pause: Pause, solange die Musik läuft", async ({ page }) => {
+  await open(page);
+  const musik = radio(page).getByRole("button", { name: "Music" });
+  await expect(radio(page).locator("button").last()).toHaveClass("radio-musik");
+  await expect(musik.locator(".radio-pause")).toBeVisible();
+  await expect(musik.locator(".radio-spiel")).toBeHidden();
+  await musik.click();
+  await expect(musik.locator(".radio-spiel")).toBeVisible();
+  await expect(musik.locator(".radio-pause")).toBeHidden();
+});
+
 test("Musik aus und der zuletzt gespielte Song bleiben nach dem Neuladen", async ({ page }) => {
   await open(page);
   await radio(page).getByRole("button", { name: "Next song" }).click();

@@ -3,6 +3,7 @@ import type { Anlauf } from "./anfahrten";
 import { drawCarHeadlights } from "./stadthof-bild";
 import { caromCall, caromCourse, caromLaunch } from "./carambolage";
 import { abrissLaunch } from "./abriss";
+import { ersatz } from "./ersatzbild";
 import { showKaputt } from "./abriss-anzeige";
 import { CUE_FULL, drawCue, drawGrabRing, RING_FULL, drawCancelRing } from "./zughinweis";
 import { Schwebstaub } from "./schwebstaub";
@@ -31,6 +32,9 @@ const PALETTE: Record<Biom, [dust: number, mote: number]> = {
 
 export class Karambol {
   private readonly g: Phaser.GameObjects.Graphics;
+  // Where the models are sprites of their own (`ersatzbild.ts`), the ring at the car lies here: on the ground,
+  // over the headlights' fan and under every sprite.
+  private readonly boden: Phaser.GameObjects.Graphics;
   private readonly sparks: Spark[] = [];
   private readonly staub = new Schwebstaub();
   // The words for each hit, gathered into one combo per flick.
@@ -43,6 +47,7 @@ export class Karambol {
 
   constructor(scene: Phaser.Scene) {
     this.g = scene.add.graphics().setDepth(3.6).setName("karambol-fx");
+    this.boden = scene.add.graphics().setDepth(2.95).setName("karambol-boden");
     for (let i = 0; i < 28; i++)
       this.sparks.push({ x: 0, y: 0, vx: 0, vy: 0, age: 1, life: 1, size: 2, color: 0xffcf61 });
     scene.events.on("bahnstart", caromCourse);
@@ -159,15 +164,20 @@ export class Karambol {
     if (this.biom === "stadt" && !car.sink) drawCarHeadlights(g, car);
     if (!this.reduced.matches) this.staub.draw(g, dt, car, PALETTE[this.biom][1]);
     this.drawSparks(g, delta, dt);
-    if (ring === "abbruch") drawCancelRing(g, car);
+    this.boden.clear();
+    if (ring === "abbruch") drawCancelRing(this.ringbild(), car, !!ersatz.zeichnen);
     else if (!aiming) this.hinweise(g, car, strokes, ring === "griff");
   }
 
   // Under reduced motion the hint stands still instead of vanishing: it is the course's only word on the pull.
   private hinweise(g: Phaser.GameObjects.Graphics, car: Pose, strokes: number, grabRing: boolean) {
     const still = this.reduced.matches;
-    if (grabRing) drawGrabRing(g, car, still ? RING_FULL : this.clock);
+    if (grabRing) drawGrabRing(this.ringbild(), car, still ? RING_FULL : this.clock, !!ersatz.zeichnen);
     if (this.cueActive && strokes === 0) drawCue(g, car, still ? CUE_FULL : this.clock);
+  }
+
+  private ringbild() {
+    return ersatz.zeichnen ? this.boden : this.g;
   }
 
   private drawSparks(g: Phaser.GameObjects.Graphics, delta: number, dt: number) {

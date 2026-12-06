@@ -118,17 +118,6 @@
       <div id="autoradio" role="group" aria-label="Car radio" data-de-label="Autoradio" hidden>
         <button
           type="button"
-          class="radio-musik"
-          aria-label="Music"
-          data-de-label="Musik"
-          aria-pressed="true"
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M6 2l8-1.5v10a2.5 2 0 1 1-1.6-1.9V3.4L7.6 4.3v8.2A2.5 2 0 1 1 6 10.6z" />
-          </svg>
-        </button>
-        <button
-          type="button"
           class="radio-zurueck"
           aria-label="Previous song"
           data-de-label="Vorheriger Song"
@@ -141,6 +130,19 @@
         ></span>
         <button type="button" class="radio-weiter" aria-label="Next song" data-de-label="Nächster Song">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2h2v12h-2zM2 2v12l8-6z" /></svg>
+        </button>
+        <!-- Play and pause, on the right (Stefan, 6 December 2026): it shows pause while the music plays. -->
+        <button
+          type="button"
+          class="radio-musik"
+          aria-label="Music"
+          data-de-label="Musik"
+          aria-pressed="true"
+        >
+          <svg class="radio-pause" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 2h4v12H3zM9 2h4v12H9z" />
+          </svg>
+          <svg class="radio-spiel" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12l10-6z" /></svg>
         </button>
       </div>
       <dialog id="abspann" aria-label="Credits" data-de-label="Abspann">
