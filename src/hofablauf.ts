@@ -22,8 +22,13 @@ import type { ReliefSprite } from "./relief";
 import { ausgang, type Fall, type Kunst } from "./skatepark";
 import { dauer, kunstfahrt } from "./kunstfahrt";
 import { wagenbild } from "./anlaufwagen";
+import type { Polizei } from "./polizei";
+import type { Anlauf } from "./anfahrten";
 
 export type YardParts = {
+  bahn: Anlauf;
+  speed: number;
+  police: Polizei;
   car: ReliefSprite;
   objects: Fixture[];
   wear: Blechspuren;
@@ -46,7 +51,9 @@ export type YardParts = {
 };
 
 export function busyMechanisms(p: YardParts) {
-  return p.jump.latch.moving || p.pit.moving || p.wood.moving || p.ship.moving || p.city.moving;
+  return (
+    p.jump.latch.moving || p.pit.moving || p.wood.moving || p.ship.moving || p.city.moving || p.police.moving
+  );
 }
 
 export function placeMechanisms(p: YardParts, course: Course, objects: Fixture[], height: number) {
@@ -60,6 +67,7 @@ export function placeMechanisms(p: YardParts, course: Course, objects: Fixture[]
     p.jump.place(p.car, course, objects, height),
   ];
   setText(p.note, hints.find(Boolean) ?? "");
+  p.police.place(p.car.scene, p.bahn.polizei);
   setText(p.job, "X abräumen · 250 Punkte");
   abrissLaunch();
   showKaputt(0);
@@ -111,6 +119,7 @@ export function triggerTarget(p: YardParts) {
 }
 
 export function tickMechanisms(p: YardParts, delta: number) {
+  p.police.tick(p, delta);
   p.view.lookAhead = p.jump.latch.lookAhead(p.car.x) + p.wood.lookAhead(p.car.x);
   if (p.jump.latch.tick(delta)) {
     setText(p.note, "Rampe frei · mit Schwung zum P");

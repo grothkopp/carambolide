@@ -89,9 +89,9 @@ export const kartentexte: Record<string, string> = {
   "Zickzack durch die Hinterhöfe. Dann durch die Lücke zwischen den Lieferwagen schnippen.":
     "Zigzag through the back lots, then flick through a gap in the delivery vans.",
   "Das X am südlichen Bordstein abräumen.": "Clear the X along the southern curb.",
-  Wagenschuppen: "Tram Shed",
-  "Ein Sprint ins Straßenbahndepot. Zwei Tore verbinden parallele Gleise für einen Doppelabprall.":
-    "A sprint into the tram depot. Two gates link parallel tracks for a double rebound.",
+  Wanted: "Wanted",
+  "Ein Sprint ins Straßenbahndepot, vorbei an einer Polizeistreife in der Seitenstraße: Wer zu langsam ist, wird gerammt.":
+    "A sprint into the tram depot past a patrol car in a side street: too slow and it rams you.",
   "Das X auf dem oberen Abstellgleis abräumen.": "Clear the X on the upper siding.",
   Flachwagen: "Flatcar Crossing",
   "Die Warnlampe blinkt vor dem Zug. Über seine niedrigen Wagen springen, die hohen abwarten.":

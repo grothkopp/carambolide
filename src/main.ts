@@ -10,6 +10,7 @@ import { Sandgrube } from "./sandgrube";
 import { Stadthof } from "./stadthof";
 import { Karambol } from "./karambol";
 import { Auszeit } from "./auszeit";
+import { Polizei } from "./polizei";
 import { Missgeschick } from "./missgeschick";
 import { bam, busyMechanisms, handleStep, placeMechanisms, tickMechanisms, triggerTarget } from "./hofablauf";
 import { wasserkontakt } from "./wasserkontakt";
@@ -33,7 +34,7 @@ import { drawPowerArrow, drawSightline, launchSpeed, MAX_SPEED, pullAim } from "
 import { ScrapHeap } from "./schrott";
 
 class Yard extends Phaser.Scene {
-  private bahn!: Anlauf;
+  bahn!: Anlauf;
   readonly selection = new Bahnwahl();
   view!: Hofkamera;
   audio!: YardAudio;
@@ -55,6 +56,7 @@ class Yard extends Phaser.Scene {
   city!: Stadthof;
   fx!: Karambol;
   readonly beat = new Auszeit();
+  readonly police = new Polizei();
   private readonly mishap = new Missgeschick(this);
   speed = 0;
   private strokes = 0;

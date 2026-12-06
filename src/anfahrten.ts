@@ -5,6 +5,7 @@ import abkuerzungen from "./abkuerzungen.json" with { type: "json" };
 import skateparks from "./skatepark.json" with { type: "json" };
 import abzweigplaene from "./abzweige.json" with { type: "json" };
 import { elemente } from "./skatepark";
+import { GASSE, kreuzung, seitenstrassen, type Kreuzung } from "./polizeiplan";
 
 export type Punkt = { x: number; y: number };
 type Biom = "wueste" | "dschungel" | "eis" | "stadt";
@@ -85,6 +86,27 @@ function banden(punkte: Punkt[], halb: number, hinten = 24) {
   return { links: kante(1), rechts: kante(-1) };
 }
 
+// The branches of an approach (`abzweige.json`), and the side streets of a police crossing.
+function abzweigeVon(id: string, lokal: (p: number[]) => Punkt, polizei: Kreuzung | undefined) {
+  const plaene = abzweigplaene as Record<
+    string,
+    { punkte: number[][]; breite: number; sackgasse?: boolean }[]
+  >;
+  const abzweige = (plaene[id] ?? []).map((z) => {
+    const p = z.punkte.map(lokal);
+    return {
+      punkte: p,
+      breite: z.breite,
+      sackgasse: !!z.sackgasse,
+      koeder: true,
+      ...banden(p, z.breite / 2, 0),
+    };
+  });
+  for (const p of seitenstrassen(polizei))
+    abzweige.push({ punkte: p, breite: GASSE, sackgasse: true, koeder: false, ...banden(p, GASSE / 2, 0) });
+  return abzweige;
+}
+
 export function anlauf(id: string, height: number) {
   if (!Object.hasOwn(plaene, id)) throw new RangeError(`Unbekannte Bahn: ${id}`);
   const schluessel = id as keyof typeof plaene;
@@ -116,12 +138,8 @@ export function anlauf(id: string, height: number) {
     seite: kurz.seite === "links" ? ("links" as const) : ("rechts" as const),
     haus: kurz.haus?.map(lokal),
   };
-  const abzweige = (
-    (abzweigplaene as Record<string, { punkte: number[][]; breite: number; sackgasse?: boolean }[]>)[id] ?? []
-  ).map((z) => {
-    const p = z.punkte.map(lokal);
-    return { punkte: p, breite: z.breite, sackgasse: !!z.sackgasse, ...banden(p, z.breite / 2, 0) };
-  });
+  const polizei = kreuzung(id, punkte, breite),
+    abzweige = abzweigeVon(id, lokal, polizei);
   const skatepark = elemente(
     punkte,
     (skateparks as Record<string, Parameters<typeof elemente>[1]>)[id],
@@ -137,6 +155,7 @@ export function anlauf(id: string, height: number) {
     abkuerzung,
     skatepark,
     abzweige,
+    polizei,
   };
 }
 

@@ -313,7 +313,7 @@
     "verkehr": [154, 4200]
   },
   "wagenschuppen": {
-    "name": "Wagenschuppen",
+    "name": "Wanted",
     "ground": "groundCity",
     "kulisse": "wagenschuppen",
     "hindernis": "citySkip",

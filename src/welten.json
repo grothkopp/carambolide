@@ -145,11 +145,11 @@
         "linie": "Zickzack durch die Hinterhöfe. Dann durch die Lücke zwischen den Lieferwagen schnippen."
       },
       {
-        "name": "Wagenschuppen",
+        "name": "Wanted",
         "id": "wagenschuppen",
         "x": 62,
         "y": 45,
-        "linie": "Ein Sprint ins Straßenbahndepot. Zwei Tore verbinden parallele Gleise für einen Doppelabprall."
+        "linie": "Ein Sprint ins Straßenbahndepot, vorbei an einer Polizeistreife in der Seitenstraße: Wer zu langsam ist, wird gerammt."
       },
       {
         "name": "Flachwagen",

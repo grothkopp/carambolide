@@ -9,6 +9,8 @@ export type Abzweig = {
   punkte: Punkt[];
   breite: number;
   sackgasse: boolean;
+  // A police side street holds no scrap.
+  koeder: boolean;
   links: Punkt[];
   rechts: Punkt[];
 };
@@ -93,6 +95,7 @@ const SCHROTT: Record<Anlauf["biom"], SmallProp["mesh"][]> = {
 // the road holds three in the middle of its last stretch.
 export function koeder(bahn: { biom: Anlauf["biom"]; abzweige: Abzweig[] }): SmallProp[] {
   return bahn.abzweige.flatMap((z) => {
+    if (!z.koeder) return [];
     const [v, e] = z.punkte.slice(-2),
       l = Math.hypot(e.x - v.x, e.y - v.y),
       u = { x: (e.x - v.x) / l, y: (e.y - v.y) / l },
