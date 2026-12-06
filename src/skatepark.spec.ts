@@ -5,22 +5,23 @@ import { collectErrors, pose, touchShot } from "./spieltest";
 const yard = "window.game.scene.getScenes(true)[0]";
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 
-// The three elements on Dust Bowl in order: banked turn, barrel-roll ramp, loop.
+// The three elements, one desert course each (quest 42): the banked turn on Dust Bowl, the barrel-roll ramp on
+// Tipper Works, the loop on Ricochet Yard.
 const ELEMENTE = [
-  { art: "steilkurve", name: "Banked Turn" },
-  { art: "rolle", name: "Barrel Roll" },
-  { art: "looping", name: "Loop" },
+  { art: "steilkurve", name: "Banked Turn", bahn: "staubtrichter" },
+  { art: "rolle", name: "Barrel Roll", bahn: "kippwerk" },
+  { art: "looping", name: "Loop", bahn: "prallhof" },
 ] as const;
 
 type Element = { ein: { x: number; y: number }; u: { x: number; y: number }; aus: { x: number; y: number } };
 
-// Sets the car 36 units before the element, heading in (the ramp sits 75 units into its leg), and returns it.
+// Sets the car 36 units before element `i`'s entry on its course, heading in, and returns the element.
 async function vor(page: Page, i: number) {
-  await page.goto("/examples/restwert/?bahn=staubtrichter");
+  await page.goto("/examples/restwert/?bahn=" + ELEMENTE[i].bahn);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
   return page.evaluate<Element>(`(() => {
-    const s = ${yard}, e = s.bahn.skatepark[${i}];
+    const s = ${yard}, e = s.bahn.skatepark[0];
     s.car.setPosition(e.ein.x - e.u.x * 36, e.ein.y - e.u.y * 36).setRotation(Math.atan2(e.u.y, e.u.x));
     s.view.shotStopped();
     return { ein: e.ein, u: e.u, aus: e.kunst.aus };
@@ -112,19 +113,19 @@ test("rolle: noch langsamer ist es ein Hopser über die Kante", async ({ page })
   expect(voraus(e, await pose(page))).toBeGreaterThan(20);
 });
 
-// Autopilot: Dust Bowl's authored line takes all three elements on its way to the yard.
-test("Die Referenzlinie des Staubtrichters nimmt Steilkurve, Rampe und Looping mit", async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=staubtrichter");
-  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
-  await page.evaluate(`{
-    window.gesehen = new Set();
-    new MutationObserver(() => window.gesehen.add(document.querySelector("#kombo .tricks").textContent)).observe(
-      document.querySelector("#kombo"), { subtree: true, childList: true, characterData: true });
-    void 0;
-  }`);
-  await spieleAnfahrt(page, true);
-  const gesehen = await page.evaluate<string>(`[...window.gesehen].join(" | ")`);
-  for (const { name } of ELEMENTE) expect(gesehen).toContain(name);
-  expect(errors).toEqual([]);
-});
+// Autopilot: each course's authored line takes its element on its way to the yard.
+for (const { name, bahn } of ELEMENTE)
+  test(`Die Referenzlinie von ${bahn} nimmt ${name} mit`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/examples/restwert/?bahn=" + bahn);
+    await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+    await page.evaluate(`{
+      window.gesehen = new Set();
+      new MutationObserver(() => window.gesehen.add(document.querySelector("#kombo .tricks").textContent)).observe(
+        document.querySelector("#kombo"), { subtree: true, childList: true, characterData: true });
+      void 0;
+    }`);
+    await spieleAnfahrt(page, true);
+    expect(await page.evaluate<string>(`[...window.gesehen].join(" | ")`)).toContain(name);
+    expect(errors).toEqual([]);
+  });

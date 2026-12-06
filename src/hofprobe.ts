@@ -38,7 +38,7 @@ const route: Record<keyof typeof courses, Linie> = {
   ],
   prallhof: [[3, 497.8], [6]],
   verladeplatz: [[1.5, 328.8], [3.5, 324.7], [7]],
-  staubtrichter: [[1.5, 265, 20], [3.5, 448], [5.5, 332], [7]],
+  staubtrichter: [[1.5, 265, 20], [3.5, 458, 6], [5.5, 354, -23], [7]],
   kippwerk: [[2]],
   palmenlager: [[3, 525.8], [4.5], [8]],
   seilfaehre: [[3.5, 528.4], [5.5, 327.0], [7]],

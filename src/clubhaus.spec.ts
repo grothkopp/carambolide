@@ -26,10 +26,11 @@ test("Von zwei Runden zählt die bessere, auch im neuen Tab", async ({ page, con
   }
   await imZielhof(page);
   const start = await pose(page);
-  // One flick from the yard is four under par and earns all three stars; the slower second round keeps them.
+  // One flick from the yard is four under par and earns two stars, short of the loop line's gold; the second round
+  // banks its way to gold in three flicks, and the better round counts.
   await flick(1, -0.46, 308);
   await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).click();
-  await expect(info.locator('[data-earned="true"]')).toHaveCount(3);
+  await expect(info.locator('[data-earned="true"]')).toHaveCount(2);
   await expect(info).toContainText(/Bestwert [\d.]+/);
   await prall.click();
   await play.click();

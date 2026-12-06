@@ -1,6 +1,6 @@
 import type { Punkt } from "./anfahrten";
 import { loopingBild } from "./loopingbild";
-import { flaeche, hoch, KANTE, linie, STAHL, TINTE } from "./skatestift";
+import { flaeche, hoch, HOCH, KANTE, linie, STAHL, TINTE } from "./skatestift";
 import { auf, RAMPE, richtung, type Element } from "./skatepark";
 
 // Corners cut three times over: a polyline turned into a smooth curve.
@@ -59,16 +59,24 @@ function steilkurveBild(g: CanvasRenderingContext2D, e: Element, seiten: Seiten,
   linie(g, kante, 2, STAHL);
 }
 
+// Height lifts the ramp a little to the left as well as up the screen, so its twist shows on a leg that runs up the
+// screen too, where height and length would point the same way (Stefan, 6 December 2026, on Tipper Works).
+const SCHRAEG = 0.35;
+
 // The barrel-roll ramp twists like a corkscrew: level with the road where the car drives on, one edge rising well
 // above the other towards the lip. The high edge is the one facing the viewer, so its side shows as a wedge that
 // grows towards the lip, and the deck darkens strip by strip as it tilts.
 function rampeBild(g: CanvasRenderingContext2D, e: Element, breite: number) {
   const q = { x: -e.u.y, y: e.u.x },
     halb = breite / 2 - 5,
-    hohe = q.y > 0 ? 1 : -1;
+    hohe = q.x * SCHRAEG + q.y > 0 ? 1 : -1;
   const boden = (s: number, t: number) => auf(auf(e.ein, e.u, s * RAMPE.laenge), q, t * halb),
     hoehe = (s: number, t: number) => RAMPE.hoch * s ** 1.4 * ((hohe * t + 1) / 2) + 1.5 * s,
-    oben = (s: number, t: number) => hoch(boden(s, t), hoehe(s, t)),
+    oben = (s: number, t: number) => {
+      const p = boden(s, t),
+        h = hoehe(s, t);
+      return { x: p.x - h * SCHRAEG, y: p.y - h * HOCH };
+    },
     schatten = (s: number, t: number) => {
       const p = boden(s, t),
         h = hoehe(s, t);
