@@ -228,9 +228,11 @@ function place(props: Prop[], dy: number): Model[] {
   return props.map(([mesh, x, y, size, angle]) => ({ mesh, x, y: y + dy, size, angle }));
 }
 
+// The row inside the yard's north edge: it also stops the car (`kulissenfuss.ts`).
+export const biomNord = (id: string, height: number) => place(places[id].north, height * 0.6 - 108);
+
 export function biomKulisse(id: string, height: number) {
-  const stage = places[id];
-  return [...place(stage.north, height * 0.6 - 108), ...place(stage.south, height)];
+  return [...biomNord(id, height), ...place(places[id].south, height)];
 }
 
 // Only the baked panorama needs the models beyond the edge of the live 3D viewport.

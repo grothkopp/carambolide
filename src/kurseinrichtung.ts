@@ -5,6 +5,7 @@ import { anlauf } from "./anfahrten";
 import { anfahrtsbild } from "./anfahrtsbild";
 import { kursrand, wandKoerper } from "./kursrand";
 import { fixtures } from "./hofplan";
+import { nordbauten } from "./kulissenfuss";
 
 export function abschlag(selection: Bahnwahl, wear: Blechspuren) {
   const car = wear.car,
@@ -17,5 +18,12 @@ export function abschlag(selection: Bahnwahl, wear: Blechspuren) {
   wear.zaun.place(walls, bahn.biom);
   const [tee, next] = bahn.punkte;
   car.setPosition(tee.x, tee.y).setRotation(Math.atan2(next.y - tee.y, next.x - tee.x));
-  return { bahn, objects: [...fixtures(height, selection.course), ...walls.map(wandKoerper)] };
+  return {
+    bahn,
+    objects: [
+      ...fixtures(height, selection.course),
+      ...nordbauten(selection.course, height),
+      ...walls.map(wandKoerper),
+    ],
+  };
 }
