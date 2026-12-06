@@ -74,7 +74,7 @@
       [193, -52, -0.12]
     ],
     "par": 5,
-    "sterne": [1550, 2650],
+    "sterne": [2800, 5200],
     "job": "Das X am südlichen Trichterrand abräumen.",
     "pit": [163, 0, 31, 23]
   },
@@ -144,7 +144,7 @@
     "wreck": [156, -30, 0],
     "rails": [[212, -57, -0.2]],
     "par": 5,
-    "sterne": [650, 800],
+    "sterne": [700, 950],
     "job": "Das X hinter dem Wurzelbogen treffen.",
     "holz": "wurzelbogen"
   },

@@ -14,6 +14,18 @@ export function drawGrabRing(g: Phaser.GameObjects.Graphics, car: Pose, clock: n
   g.lineStyle(1.3, 0xffcf61, 0.34 + pulse * 0.22).strokeCircle(car.x, car.y, radius - 0.6);
 }
 
+// The ring turns red with a cross while letting go would cancel the flick.
+export function drawCancelRing(g: Phaser.GameObjects.Graphics, car: Pose) {
+  const r = 17,
+    d = r * 0.45,
+    rot = 0xe5483b;
+  g.lineStyle(3.4, INK, 0.55).strokeCircle(car.x, car.y, r);
+  g.lineStyle(2, rot, 0.95).strokeCircle(car.x, car.y, r - 0.4);
+  g.lineStyle(2.6, rot, 0.95)
+    .lineBetween(car.x - d, car.y - d, car.x + d, car.y + d)
+    .lineBetween(car.x - d, car.y + d, car.x + d, car.y - d);
+}
+
 export function drawCue(g: Phaser.GameObjects.Graphics, car: Pose, clock: number) {
   const phase = (clock % 1700) / 1700;
   const pull = 24 + 24 * Math.sin(Math.min(1, phase * 1.25) * Math.PI * 0.5);

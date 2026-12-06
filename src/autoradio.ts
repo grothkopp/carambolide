@@ -1,70 +1,117 @@
-// The car radio at the bottom edge: it plays the songs in assets/radio one after another, names the one playing,
-// skips both ways and switches the music on and off apart from the game sound. Without songs it stays hidden.
+import { setText } from "./sprache";
+import folge from "./radio.json" with { type: "json" };
+
+// The car radio at the bottom edge: it plays the songs in assets/radio one after another, names the one playing on
+// its display, skips both ways and switches the music on and off apart from the game sound, on the radio and in the
+// menu. It plays unless switched off, and picks up where it was, song and second, after a reload (Stefan,
+// 6 December 2026). Without songs it stays hidden.
 type Song = { titel: string; url: string };
+type Stand = { an: boolean; titel?: string; zeit: number };
 
 const KEY = "restwert:radio";
 const dateien = import.meta.glob<string>("./assets/radio/*.mp3", { eager: true, import: "default" });
-// A song's title is its file name: "Schrottplatz-Blues.mp3" plays as "Schrottplatz Blues".
+// A song's title is its file name: "Schrottplatz-Blues.mp3" plays as "Schrottplatz Blues". The songs play in the
+// order of `radio.json` (Stefan, 6 December 2026); one it does not name comes after them, by title.
+const platz = (titel: string) => {
+  const nr = folge.indexOf(titel);
+  return nr < 0 ? folge.length : nr;
+};
 const ausDateien: Song[] = Object.keys(dateien)
-  .sort()
-  .map((pfad) => ({ titel: pfad.replace(/^.*\/|\.mp3$/g, "").replaceAll("-", " "), url: dateien[pfad] }));
+  .map((pfad) => ({ titel: pfad.replace(/^.*\/|\.mp3$/g, "").replaceAll("-", " "), url: dateien[pfad] }))
+  .sort((a, b) => platz(a.titel) - platz(b.titel) || a.titel.localeCompare(b.titel));
+// Browsers start sound only after a gesture: until the music plays, every press or key tries again.
+const GESTEN = ["pointerdown", "pointerup", "click", "keydown", "touchend"] as const;
 
-function lesen(): { an: boolean; titel?: string } {
+function lesen(): Stand {
   try {
-    const stand = JSON.parse(localStorage.getItem(KEY) ?? "{}") as { an?: unknown; titel?: unknown };
-    return { an: stand.an !== false, titel: typeof stand.titel === "string" ? stand.titel : undefined };
+    const stand = JSON.parse(localStorage.getItem(KEY) ?? "{}") as {
+      an?: unknown;
+      titel?: unknown;
+      zeit?: unknown;
+    };
+    return {
+      an: stand.an !== false,
+      titel: typeof stand.titel === "string" ? stand.titel : undefined,
+      zeit: typeof stand.zeit === "number" && Number.isFinite(stand.zeit) ? Math.max(0, stand.zeit) : 0,
+    };
   } catch {
-    return { an: true };
+    return { an: true, zeit: 0 };
   }
 }
 
 class Autoradio {
   private readonly box = document.querySelector<HTMLElement>("#autoradio")!;
+  private readonly anzeige = this.box.querySelector<HTMLElement>(".radio-anzeige")!;
   private readonly titel = this.box.querySelector<HTMLElement>(".radio-titel")!;
   private readonly musik = this.box.querySelector<HTMLButtonElement>(".radio-musik")!;
+  private readonly menue = document.querySelector<HTMLButtonElement>("#musik");
   private readonly audio = new Audio();
   private songs: Song[] = [];
   private nr = 0;
   private an: boolean;
   private gemerkt?: string;
+  // Where the song is to start once it has loaded, in seconds.
+  private ab: number;
+  private zuletzt = 0;
 
   constructor() {
-    ({ an: this.an, titel: this.gemerkt } = lesen());
+    ({ an: this.an, titel: this.gemerkt, zeit: this.ab } = lesen());
     this.audio.volume = 0.5;
     this.audio.addEventListener("ended", () => this.springe(1));
+    this.audio.addEventListener("loadedmetadata", () => {
+      if (this.ab < this.audio.duration - 1) this.audio.currentTime = this.ab;
+      this.ab = 0;
+    });
+    this.audio.addEventListener("timeupdate", () => {
+      if (performance.now() - this.zuletzt > 2000) this.merken();
+    });
+    addEventListener("pagehide", () => this.merken());
     this.box.querySelector(".radio-zurueck")!.addEventListener("click", () => this.springe(-1));
     this.box.querySelector(".radio-weiter")!.addEventListener("click", () => this.springe(1));
-    this.musik.addEventListener("click", () => {
-      this.an = !this.an;
-      this.merken();
-      this.zeigen();
-    });
-    // Browsers start sound only after a gesture: the first press anywhere starts the music.
-    document.addEventListener("pointerdown", () => this.zeigen(), { once: true });
+    for (const schalter of [this.musik, this.menue])
+      schalter?.addEventListener("click", () => this.umschalten());
+    const anstoss = () => this.zeigen();
+    for (const g of GESTEN) document.addEventListener(g, anstoss, { capture: true });
+    this.audio.addEventListener(
+      "playing",
+      () => {
+        for (const g of GESTEN) document.removeEventListener(g, anstoss, { capture: true });
+      },
+      { once: true },
+    );
   }
 
   laden(songs: Song[]) {
     this.songs = songs;
-    this.nr = Math.max(
-      0,
-      songs.findIndex((s) => s.titel === this.gemerkt),
-    );
+    const nr = songs.findIndex((s) => s.titel === this.gemerkt);
+    if (nr < 0) this.ab = 0;
+    this.nr = Math.max(0, nr);
+    this.audio.removeAttribute("src");
     this.box.hidden = songs.length === 0;
+    this.zeigen();
+  }
+
+  private umschalten() {
+    this.an = !this.an;
+    this.merken();
     this.zeigen();
   }
 
   private springe(schritt: number) {
     if (!this.songs.length) return;
     this.nr = (this.nr + schritt + this.songs.length) % this.songs.length;
+    this.ab = 0;
     this.audio.removeAttribute("src");
-    this.merken();
     this.zeigen();
+    this.merken();
   }
 
   private merken() {
+    this.zuletzt = performance.now();
     this.gemerkt = this.songs[this.nr]?.titel;
+    const zeit = this.ab || this.audio.currentTime || 0;
     try {
-      localStorage.setItem(KEY, JSON.stringify({ an: this.an, titel: this.gemerkt }));
+      localStorage.setItem(KEY, JSON.stringify({ an: this.an, titel: this.gemerkt, zeit }));
     } catch {
       // The radio keeps its state for the open page.
     }
@@ -72,9 +119,14 @@ class Autoradio {
 
   private zeigen() {
     const song = this.songs[this.nr];
-    this.musik.setAttribute("aria-pressed", String(this.an));
+    for (const schalter of [this.musik, this.menue]) schalter?.setAttribute("aria-pressed", String(this.an));
+    if (this.menue) setText(this.menue, this.an ? "Musik an" : "Musik aus");
     if (!song) return;
-    this.titel.textContent = song.titel;
+    if (this.titel.textContent !== song.titel) {
+      this.titel.textContent = song.titel;
+      // The title runs through the display at the same pace, however long it is.
+      this.anzeige.style.setProperty("--lauf", `${5 + song.titel.length * 0.4}s`);
+    }
     if (!this.audio.getAttribute("src")) this.audio.src = song.url;
     if (this.an) void this.audio.play().catch(() => undefined);
     else this.audio.pause();

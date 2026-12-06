@@ -11,15 +11,49 @@ export function readPullAnywhere(): boolean {
   }
 }
 
-export type DragAnchor = { x: number; y: number; heading: number; framed: boolean };
+// `raus` once the finger has left the cancel zone around where it pressed, `abbruch` while it is back inside it.
+export type DragAnchor = {
+  x: number;
+  y: number;
+  heading: number;
+  framed: boolean;
+  raus: boolean;
+  abbruch: boolean;
+};
 
 export function createDrag(x: number, y: number, heading: number, framed: boolean): DragAnchor {
-  return { x, y, heading, framed };
+  return { x, y, heading, framed, raus: false, abbruch: false };
 }
+
+// A finger that went out and comes back within ABBRUCH CSS px of where it pressed, about a fingertip, cancels the
+// flick: no pull, a red ring at the car and a note (Stefan, 6 December 2026). Until it has left that zone once, a
+// short pull still putts.
+const ABBRUCH = 32;
+const notiz = () => document.querySelector<HTMLElement>("#shot-note");
+function abbruchPruefen(drag: DragAnchor, clientX: number, clientY: number) {
+  const weg = Math.hypot(clientX - drag.x, clientY - drag.y);
+  if (weg > ABBRUCH) drag.raus = true;
+  const abbruch = drag.raus && weg <= ABBRUCH,
+    note = notiz();
+  if (abbruch !== drag.abbruch && note) setText(note, abbruch ? "Loslassen bricht ab" : "");
+  drag.abbruch = abbruch;
+}
+
+// After the finger lets go or the gesture breaks off: no cancel pending, and its note gone.
+export function abbruchVorbei(drag: DragAnchor) {
+  const note = notiz();
+  if (drag.abbruch && note) setText(note, "");
+  drag.abbruch = false;
+}
+
+// The ring at the car: red while letting go would cancel, else the grab ring where it is wanted.
+export const ringAm = (drag: DragAnchor, griff: boolean) => (drag.abbruch ? "abbruch" : griff && "griff");
 
 // The pull is the finger's own travel from where it pressed, so a finger that holds still holds its aim.
 // In a view the player framed, an edge can leave less room than a full pull: the travel then counts for more.
 export function pullVector(drag: DragAnchor, clientX: number, clientY: number, canvas: HTMLCanvasElement) {
+  abbruchPruefen(drag, clientX, clientY);
+  if (drag.abbruch) return { dx: 0, dy: 0 };
   const dx = drag.x - clientX,
     dy = drag.y - clientY,
     travel = Math.hypot(dx, dy);

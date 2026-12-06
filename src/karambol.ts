@@ -4,7 +4,7 @@ import { drawCarHeadlights } from "./stadthof-bild";
 import { caromCall, caromCourse, caromLaunch } from "./carambolage";
 import { abrissLaunch } from "./abriss";
 import { showKaputt } from "./abriss-anzeige";
-import { CUE_FULL, drawCue, drawGrabRing, RING_FULL } from "./zughinweis";
+import { CUE_FULL, drawCue, drawGrabRing, RING_FULL, drawCancelRing } from "./zughinweis";
 import { Schwebstaub } from "./schwebstaub";
 import { KomboAnzeige } from "./kombo-anzeige";
 
@@ -144,7 +144,14 @@ export class Karambol {
     this.ring([x, y], 10, 56, 360, 0xffcf61);
   }
 
-  tick(delta: number, car: Pose, aiming: boolean, strokes: number, grabRing = false) {
+  // `ring` at the car: the grab ring while it waits for a pull, red while letting go would cancel the flick.
+  tick(
+    delta: number,
+    car: Pose,
+    aiming: boolean,
+    strokes: number,
+    ring: "griff" | "abbruch" | false = false,
+  ) {
     this.clock += delta;
     const dt = delta / 1000;
     const g = this.g;
@@ -152,8 +159,12 @@ export class Karambol {
     if (this.biom === "stadt" && !car.sink) drawCarHeadlights(g, car);
     if (!this.reduced.matches) this.staub.draw(g, dt, car, PALETTE[this.biom][1]);
     this.drawSparks(g, delta, dt);
-    if (aiming) return;
-    // Under reduced motion the hint stands still instead of vanishing: it is the course's only word on the pull.
+    if (ring === "abbruch") drawCancelRing(g, car);
+    else if (!aiming) this.hinweise(g, car, strokes, ring === "griff");
+  }
+
+  // Under reduced motion the hint stands still instead of vanishing: it is the course's only word on the pull.
+  private hinweise(g: Phaser.GameObjects.Graphics, car: Pose, strokes: number, grabRing: boolean) {
     const still = this.reduced.matches;
     if (grabRing) drawGrabRing(g, car, still ? RING_FULL : this.clock);
     if (this.cueActive && strokes === 0) drawCue(g, car, still ? CUE_FULL : this.clock);

@@ -28,15 +28,17 @@ export async function imZielhof(page: Page) {
 
 // A stop is a vertex index or the midpoint between two vertices (e.g. 2.5).
 // With a run-out, aim down the approaching straight and let the angled faces carry the shot.
-// Without one, putt directly to the chosen stop. These are authored lines for real pointer play.
-const route: Record<keyof typeof courses, [number, number?][]> = {
+// Without one, putt directly to the chosen stop. A third number moves the stop that far to the right of its leg,
+// where a banked turn leaves the car high on its outer side. These are authored lines for real pointer play.
+type Linie = [number, number?, number?][];
+const route: Record<keyof typeof courses, Linie> = {
   hof: [
     [1.5, 276.6],
     [4, 482.3],
   ],
   prallhof: [[3, 497.8], [6]],
   verladeplatz: [[1.5, 328.8], [3.5, 324.7], [7]],
-  staubtrichter: [[2.5, 464], [5, 440], [7]],
+  staubtrichter: [[1.5, 265, 20], [3.5, 448], [5.5, 332], [7]],
   kippwerk: [[2]],
   palmenlager: [[3, 525.8], [4.5], [8]],
   seilfaehre: [[3.5, 528.4], [5.5, 327.0], [7]],
@@ -58,12 +60,16 @@ const route: Record<keyof typeof courses, [number, number?][]> = {
 };
 
 // Root Arch's wide road through every dip, for the test that it still leads to the yard.
-export const breiterWeg: [number, number?][] = [[1], [2], [4, 396], [5.5], [7]];
+export const breiterWeg: Linie = [[1], [2], [4, 396], [5.5], [7]];
 
-function station(points: { x: number; y: number }[], index: number) {
+function station(points: { x: number; y: number }[], index: number, quer = 0) {
   const a = points[Math.floor(index)],
-    b = points[Math.ceil(index)];
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    b = points[Math.ceil(index)],
+    mitte = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  if (!quer) return mitte;
+  const c = points[Math.floor(index) + 1],
+    l = Math.hypot(c.x - a.x, c.y - a.y);
+  return { x: mitte.x - ((c.y - a.y) / l) * quer, y: mitte.y + ((c.x - a.x) / l) * quer };
 }
 
 function screenPull(distance: number, width: number, height: number) {
@@ -76,7 +82,7 @@ function screenPull(distance: number, width: number, height: number) {
   return (width * pull) / 320;
 }
 
-export async function spieleAnfahrt(page: Page, touch: boolean, linie?: [number, number?][]) {
+export async function spieleAnfahrt(page: Page, touch: boolean, linie?: Linie) {
   const id = new URL(page.url()).searchParams.get("bahn") as keyof typeof courses;
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   const height = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height");
@@ -87,9 +93,10 @@ export async function spieleAnfahrt(page: Page, touch: boolean, linie?: [number,
   expect(tee.y).toBeCloseTo(points[0].y);
   const initial = Number(await page.locator("#strokes").textContent());
   const { width, height: screenHeight } = page.viewportSize()!;
-  let prev = 0;
-  for (const [stop, runout] of linie ?? route[id]) {
-    const target = station(points, stop);
+  let prev = 0,
+    frei = 0;
+  for (const [stop, runout, quer] of linie ?? route[id]) {
+    const target = station(points, stop, quer);
     const from = await pose(page);
     const origin = await carScreen(page);
     const pointer = await pointerFor(page, touch, origin.x, origin.y);
@@ -107,10 +114,12 @@ export async function spieleAnfahrt(page: Page, touch: boolean, linie?: [number,
       Math.hypot(landed.x - target.x, landed.y - target.y),
       `${id} → ${stop} (${landed.x}, ${landed.y})`,
     ).toBeLessThan(5);
+    // A flick that spells KAPUTT is on the house.
+    frei += await page.locator("#shot-note", { hasText: "KAPUTT!" }).count();
     prev = stop;
   }
   const played = Number(await page.locator("#strokes").textContent()) - initial;
-  expect(played).toBe((linie ?? route[id]).length);
+  expect(played).toBe((linie ?? route[id]).length - frei);
   return played;
 }
 

@@ -1,4 +1,5 @@
-import type { Punkt } from "./anfahrten";
+import type { Anlauf, Punkt } from "./anfahrten";
+import type { SmallProp } from "./kleinteileplan";
 import { imPolygon } from "./wasserlauf";
 
 // Branches off an approach (`abzweige.json`, Stefan, 5 December 2026): narrower roads that leave the main line at
@@ -57,15 +58,6 @@ function ausserhalb<W extends Wand>(w: W, drin: (p: Punkt) => boolean): W[] {
   return runs;
 }
 
-// The line a branch's road is painted along: a dead end's stops at its closing bank, so the round cap of the paint
-// does not run on past it.
-export function gemalt(z: Abzweig) {
-  const [v, e] = z.punkte.slice(-2),
-    l = Math.hypot(e.x - v.x, e.y - v.y),
-    kurz = z.sackgasse ? z.breite / 2 : 0;
-  return [...z.punkte.slice(0, -1), { x: e.x - ((e.x - v.x) / l) * kurz, y: e.y - ((e.y - v.y) / l) * kurz }];
-}
-
 // The ground between a road's banks.
 const flaeche = (z: { links: Punkt[]; rechts: Punkt[] }) => [...z.links, ...[...z.rechts].reverse()];
 
@@ -87,4 +79,34 @@ export function abzweigWaende<W extends Wand>(
     for (const w of eigene) neu.push(...(ausserhalb(w, auf(i + 1)) as W[]));
   }
   return neu;
+}
+
+const SCHROTT: Record<Anlauf["biom"], SmallProp["mesh"][]> = {
+  wueste: ["oilDrum", "roadTyre", "slatBox", "ochreDrum", "roadTyre", "blueDrum"],
+  dschungel: ["slatBox", "roadTyre", "ochreDrum", "slatBox", "oilDrum", "roadTyre"],
+  eis: ["roadTyre", "blueDrum", "slatBox", "roadTyre", "oilDrum", "slatBox"],
+  stadt: ["yardCone", "slatBox", "blueDrum", "yardCone", "roadTyre", "yardCone"],
+};
+
+// Scrap that makes a branch worth driving into (Stefan, 6 December 2026): a dead end holds six pieces in a line down
+// its last stretch, so one flick down it smashes all six, spells KAPUTT and gets the flick back; a branch that rejoins
+// the road holds three in the middle of its last stretch.
+export function koeder(bahn: { biom: Anlauf["biom"]; abzweige: Abzweig[] }): SmallProp[] {
+  return bahn.abzweige.flatMap((z) => {
+    const [v, e] = z.punkte.slice(-2),
+      l = Math.hypot(e.x - v.x, e.y - v.y),
+      u = { x: (e.x - v.x) / l, y: (e.y - v.y) / l },
+      zahl = z.sackgasse ? 6 : 3;
+    return SCHROTT[bahn.biom].slice(0, zahl).map((mesh, k) => {
+      const weg = z.sackgasse ? l - 14 - 9 * k : l / 2 + 12 * (k - 1),
+        quer = k % 2 ? 3 : -3;
+      return {
+        mesh,
+        x: v.x + u.x * weg - u.y * quer,
+        y: v.y + u.y * weg + u.x * quer,
+        size: 7.6,
+        angle: k * 1.1,
+      };
+    });
+  });
 }

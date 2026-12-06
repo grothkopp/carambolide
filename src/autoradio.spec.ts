@@ -67,8 +67,48 @@ test("Musik aus und der zuletzt gespielte Song bleiben nach dem Neuladen", async
   await expect(radio(page).getByRole("button", { name: "Music" })).toHaveAttribute("aria-pressed", "false");
 });
 
+// It plays unless switched off, from the first touch on, and picks up mid-song after a reload (Stefan,
+// 6 December 2026). These read the songs the build ships.
+const ton = (page: Page) =>
+  page.evaluate<{ paused: boolean; zeit: number }>(`(() => {
+    const a = window.game.scene.getScenes(true)[0].audio.radio.audio;
+    return { paused: a.paused, zeit: a.currentTime };
+  })()`);
+
+test("Das Radio spielt von der ersten Berührung an und macht nach dem Neuladen mitten im Song weiter", async ({
+  page,
+}) => {
+  // Set before the page loads: a page that closes saves its own place.
+  await page.addInitScript(() =>
+    localStorage.setItem("restwert:radio", JSON.stringify({ an: true, titel: "Kaputt", zeit: 42 })),
+  );
+  await open(page, false);
+  await expect(radio(page).locator(".radio-titel")).toHaveText("Kaputt");
+  await page.mouse.click(40, 300);
+  await expect.poll(async () => (await ton(page)).paused).toBe(false);
+  expect((await ton(page)).zeit).toBeGreaterThan(41.9);
+});
+
+test("Ohne gespeicherten Stand beginnt das Radio mit dem ersten Song der Trackliste", async ({ page }) => {
+  await open(page, false);
+  await expect(radio(page).locator(".radio-titel")).toHaveText("Pull Back, Let Go");
+  await radio(page).getByRole("button", { name: "Next song" }).click();
+  await expect(radio(page).locator(".radio-titel")).toHaveText("Par Is Just A Suggestion");
+});
+
+test("Der Musikschalter im Menü und der am Radio sind derselbe", async ({ page }) => {
+  await open(page);
+  await page.locator("#spielmenue summary").click();
+  await page.locator("#musik").click();
+  await expect(page.locator("#musik")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#musik")).toHaveText("Music off");
+  await expect(radio(page).getByRole("button", { name: "Music" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#ton")).toHaveAttribute("aria-pressed", "true");
+});
+
 test("Ohne Songs bleibt das Radio unsichtbar", async ({ page }) => {
   await open(page, false);
+  await page.evaluate(`window.game.scene.getScenes(true)[0].audio.radio.laden([]); void 0`);
   await expect(radio(page)).toBeHidden();
 });
 

@@ -1,5 +1,5 @@
 import type { Course } from "./hofplan";
-import type { Anlauf, Punkt } from "./anfahrten";
+import type { Anlauf } from "./anfahrten";
 import {
   bodenSpuren,
   einfahrtFrei,
@@ -9,7 +9,7 @@ import {
   startMarke,
 } from "./anfahrtsbild-marken";
 import { bodenKorridor, type Korridor } from "./stadtkorridor";
-import { gemalt } from "./abzweig";
+import { fahrstreifen, kies } from "./fahrbahn";
 
 type Stift = CanvasRenderingContext2D;
 export type Biom = Anlauf["biom"];
@@ -62,13 +62,6 @@ function platte(g: Stift, x: number, y: number, groesse: number, z: Zufall) {
   g.fill();
 }
 
-// The pattern tile is drawn at the bake's density, so one of its pixels is not one unit.
-function kies(g: Stift, muster: HTMLCanvasElement) {
-  const fuellung = g.createPattern(muster, "repeat")!;
-  fuellung.setTransform(new DOMMatrix().scale(256 / muster.width));
-  return fuellung;
-}
-
 export function umlandMuster(g: Stift, biom: Biom) {
   const feld = 256,
     z = zufall(biom),
@@ -116,78 +109,6 @@ function wegzeichen(g: Stift, bahn: Anlauf) {
     g.fill();
     g.restore();
   }
-}
-
-function strasse(punkte: Punkt[], seite = 0) {
-  const mitte = punkte.map((p, i) => {
-    const von = punkte[Math.max(i - 1, 0)],
-      bis = punkte[Math.min(i + 1, punkte.length - 1)];
-    const a = Math.atan2(bis.y - von.y, bis.x - von.x);
-    return { x: p.x - seite * Math.sin(a), y: p.y + seite * Math.cos(a) };
-  });
-  const pfad = new Path2D();
-  pfad.moveTo(mitte[0].x, mitte[0].y);
-  for (let i = 1; i < mitte.length - 1; i++) {
-    const p = mitte[i],
-      q = mitte[i + 1],
-      a = Math.atan2(q.y - p.y, q.x - p.x);
-    const v = mitte[i - 1],
-      b = Math.atan2(v.y - p.y, v.x - p.x);
-    const d = Math.min(19, Math.hypot(q.x - p.x, q.y - p.y) * 0.3, Math.hypot(v.x - p.x, v.y - p.y) * 0.3);
-    pfad.lineTo(p.x + d * Math.cos(b), p.y + d * Math.sin(b));
-    pfad.quadraticCurveTo(p.x, p.y, p.x + d * Math.cos(a), p.y + d * Math.sin(a));
-  }
-  const end = mitte[mitte.length - 1];
-  pfad.lineTo(end.x, end.y);
-  return pfad;
-}
-
-function fahrstreifen(
-  g: Stift,
-  punkte: Punkt[],
-  muster: HTMLCanvasElement,
-  style: { f: readonly string[]; breite: number; dashes: boolean },
-) {
-  const { f, breite, dashes } = style,
-    pfad = strasse(punkte);
-  g.save();
-  g.lineJoin = "round";
-  g.lineCap = "round";
-  for (const [w, farbe, alpha] of [
-    [breite + 14, f[0], 0.33],
-    [breite + 8, f[0], 0.65],
-    [breite, f[1], 1],
-  ] as const) {
-    g.lineWidth = w;
-    g.strokeStyle = farbe;
-    g.globalAlpha = alpha;
-    g.stroke(pfad);
-  }
-  g.globalAlpha = dashes ? 0.12 : 0.2;
-  g.lineWidth = breite + 3;
-  g.strokeStyle = kies(g, muster);
-  g.stroke(pfad);
-  for (const seite of [-7, 7]) {
-    const spur = strasse(punkte, seite);
-    g.lineWidth = 2.8;
-    g.strokeStyle = f[2];
-    g.globalAlpha = dashes ? 0.16 : 0.25;
-    g.stroke(spur);
-    if (!dashes) {
-      g.lineWidth = 0.55;
-      g.strokeStyle = f[3];
-      g.globalAlpha = 0.8;
-      g.stroke(spur);
-    }
-  }
-  if (dashes) {
-    g.setLineDash([5.5, 11.5]);
-    g.lineWidth = 0.95;
-    g.strokeStyle = f[3];
-    g.globalAlpha = 0.78;
-    g.stroke(pfad);
-  }
-  g.restore();
 }
 
 function hofboden(g: Stift, course: Course, h: number, b: Biom) {
@@ -254,9 +175,20 @@ export function anlaufBoden(
       { x: 146, y: h + (course.start[1] + course.park[1]) * 0.35 },
     );
   anfahrt.push(park, { x: r.x + r.w + 80, y: park.y });
-  fahrstreifen(g, anfahrt, muster, style);
-  for (const z of bahn.abzweige)
-    fahrstreifen(g, gemalt(z), muster, { ...style, breite: (style.breite * z.breite) / bahn.breite });
+  const rand = style.breite / 2 + 2;
+  fahrstreifen(
+    g,
+    [
+      { punkte: anfahrt, breite: style.breite },
+      ...bahn.abzweige.map((z) => ({
+        punkte: z.punkte,
+        breite: (style.breite * z.breite) / bahn.breite,
+        ast: { vorn: rand, hinten: z.sackgasse ? 4 : rand },
+      })),
+    ],
+    muster,
+    style,
+  );
   bodenKorridor(g, korridor, r);
   hofboden(g, course, h, bahn.biom);
   wegzeichen(g, bahn);

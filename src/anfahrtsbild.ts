@@ -52,7 +52,7 @@ function ausschnitt(waende: Wand[]): Rechteck {
 // What stands on the road: a shortcut's passage and the skatepark elements.
 function aufbauten(g: CanvasRenderingContext2D, bahn: Anlauf) {
   durchfahrtbild(g, bahn.abkuerzung, bahn.biom);
-  skateparkBild(g, bahn.skatepark, bahn.breite);
+  skateparkBild(g, bahn);
 }
 
 export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, bahn: Anlauf, waende: Wand[]) {

@@ -29,7 +29,8 @@ function durchfahren(step: ReturnType<typeof travel>, car: Punkt & { rotation: n
   if (tor) Object.assign(car, { x: car.x + tor.ux * tor.weit, y: car.y + tor.uy * tor.weit });
   const kunst = step.event === "kunst" ? step.contact?.object.kunst : undefined;
   if (kunst) {
-    const aus = ausgang(kunst, car, { x: Math.cos(car.rotation), y: Math.sin(car.rotation) });
+    const f = "fall" in step ? step.fall : undefined,
+      aus = ausgang(kunst, car, { x: Math.cos(car.rotation), y: Math.sin(car.rotation) }, f);
     Object.assign(car, { x: aus.x, y: aus.y, rotation: aus.richtung });
   }
 }

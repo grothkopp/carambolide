@@ -1,7 +1,7 @@
 import type { Fahrgrund } from "./fahrgrund";
 import { firstContact, type Fixture } from "./hofplan";
 import { MAX_SPEED } from "./zugpfeil";
-import { ausgang, KEGEL } from "./skatepark";
+import { ausgang, fall, KEGEL } from "./skatepark";
 
 // The plank piece where a shortcut leaves the road gives way when the car hits it this hard, square on.
 export const DURCHBRUCH = 0.45 * MAX_SPEED;
@@ -12,13 +12,22 @@ type Pose = { x: number; y: number; rotation: number };
 type Punkt = { x: number; y: number };
 type Kontakt = NonNullable<ReturnType<typeof firstContact>>;
 
-// A skatepark element taken fast enough and straight enough: the car leaves at its exit with the speed left after
-// rolling that far.
+// A skatepark element taken straight enough: the trick, or the way it goes wrong (`fall`). Over the trick or a hop
+// the car comes down at the exit with the speed left after rolling that far; after a fall or rolling back out of the
+// loop it is all but stopped.
 function kunstfahrt(contact: Kontakt, impact: number, drag: number, at: Punkt & { dx: number; dy: number }) {
   const k = contact.object.kunst;
-  if (!k || impact < k.mindest || at.dx * k.ux + at.dy * k.uy <= KEGEL) return;
-  const { weg } = ausgang(k, at, { x: at.dx, y: at.dy });
-  return { normalSpeed: 0, speed: Math.sqrt(Math.max(0, impact * impact - 2 * drag * weg)), event: "kunst" };
+  if (!k || at.dx * k.ux + at.dy * k.uy <= KEGEL) return;
+  const f = fall(k, impact);
+  if (!f) return;
+  if (f === "sturz" || f === "zurueck") return { normalSpeed: 0, speed: 2, event: "kunst", fall: f };
+  const { weg } = ausgang(k, at, { x: at.dx, y: at.dy }, f);
+  return {
+    normalSpeed: 0,
+    speed: Math.sqrt(Math.max(0, impact * impact - 2 * drag * weg)),
+    event: "kunst",
+    fall: f,
+  };
 }
 
 // A bank sends the car back mirrored; a plank fence hit hard enough lets it through.

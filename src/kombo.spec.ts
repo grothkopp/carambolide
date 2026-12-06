@@ -11,10 +11,12 @@ async function open(page: Page, id: string) {
   await page.waitForTimeout(1500);
 }
 
-// From the tee of Dust Bowl this flick wrecks the barricade and banks through the first switchback.
-for (const viewport of [
-  { width: 320, height: 568 },
-  { width: 1280, height: 800 },
+// From the tee of Dust Bowl this flick wrecks the barricade and takes the banked turn at the first switchback.
+// `weit` is the range the flick is pulled for: touchShot scales a pull by the window's width, which a wide window's
+// 270 px cap on a full pull turns into a stronger flick.
+for (const { weit, ...viewport } of [
+  { width: 320, height: 568, weit: 240 },
+  { width: 1280, height: 800, weit: 165 },
 ])
   test(`Ein Schnipper durch Bande und Schrott wird zur Kombo (${viewport.width} px)`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -23,10 +25,15 @@ for (const viewport of [
     const combo = page.locator("#kombo"),
       total = page.locator("#bahnpunkte");
     await expect(total).toHaveText("0");
+    // Strong enough for the banked turn, short of the loop on the next diagonal.
+    const ziel = await page.evaluate<{ x: number; y: number }>(`(() => {
+      const [a, b] = ${yard}.bahn.punkte, l = Math.hypot(b.x - a.x, b.y - a.y);
+      return { x: a.x + ((b.x - a.x) / l) * ${weit}, y: a.y + ((b.y - a.y) / l) * ${weit} };
+    })()`);
     await (
       await touchShot(page)
-    )(421, 578);
-    await expect(combo.locator(".tricks")).toContainText(/Bank|Carom/);
+    )(ziel.x, ziel.y);
+    await expect(combo.locator(".tricks")).toContainText("Banked Turn");
     await expect(combo.locator(".tricks")).toContainText("Crunch");
     const landed = await page.evaluate<number>(`${yard}.fx.combo.total`);
     expect(landed).toBeGreaterThanOrEqual(300);

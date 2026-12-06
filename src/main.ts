@@ -2,7 +2,7 @@ import { setText } from "./sprache";
 import type { Anlauf } from "./anfahrten";
 import { abschlag } from "./kurseinrichtung";
 import { bindYard, resizeYard, startGame } from "./hofstart";
-import { createDrag, isNearCar, pullVector, type DragAnchor } from "./steuerung";
+import { abbruchVorbei, createDrag, isNearCar, pullVector, ringAm, type DragAnchor } from "./steuerung";
 import { Holztransport } from "./holztransport";
 import { Pendelsteg } from "./pendelsteg";
 import { Eisbrecher } from "./eisbrecher";
@@ -147,9 +147,7 @@ class Yard extends Phaser.Scene {
     return power;
   }
 
-  move = (e: PointerEvent) => {
-    if (this.pointer === e.pointerId) this.aim(e.clientX, e.clientY);
-  };
+  move = (e: PointerEvent) => this.pointer === e.pointerId && this.aim(e.clientX, e.clientY);
 
   end = (e: PointerEvent) => {
     if (this.pointer !== e.pointerId) return;
@@ -170,19 +168,19 @@ class Yard extends Phaser.Scene {
       this.view.cancelAim();
     }
     this.pointer = null;
+    abbruchVorbei(this.drag);
     this.arrow.setVisible(false);
     this.sight.setVisible(false);
   };
 
-  cancel = (e: PointerEvent) => {
-    if (this.pointer === e.pointerId) this.abort();
-  };
+  cancel = (e: PointerEvent) => this.pointer === e.pointerId && this.abort();
 
   abort = () => {
     if (this.pointer === null) return;
     this.view.cancelAim();
     this.car.rotation = this.drag.heading;
     this.pointer = null;
+    abbruchVorbei(this.drag);
     this.arrow.setVisible(false);
     this.sight.setVisible(false);
   };
@@ -194,7 +192,7 @@ class Yard extends Phaser.Scene {
       tickMechanisms(this, delta);
     }
     const grabRing = !this.pullAnywhere() && this.speed === 0 && !this.finished;
-    this.fx.tick(delta, this.car, this.arrow.visible, this.strokes, grabRing);
+    this.fx.tick(delta, this.car, this.arrow.visible, this.strokes, ringAm(this.drag, grabRing));
     if (this.sight.visible) drawSightline(this.sight, this.car, this.view.power, this.objects);
     if (this.arrow.visible) drawPowerArrow(this.arrow, this.car, this.view.power, this.view);
     if (!held) this.drive(delta);

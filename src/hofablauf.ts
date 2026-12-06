@@ -19,7 +19,8 @@ import type { Blechspuren } from "./blechspuren";
 import type { ScrapHeap } from "./schrott";
 import type { SandTracks } from "./fahrspuren";
 import type { ReliefSprite } from "./relief";
-import { ausgang, DAUER, kunstfahrt } from "./skatepark";
+import { ausgang, type Fall, type Kunst } from "./skatepark";
+import { dauer, kunstfahrt } from "./kunstfahrt";
 import { wagenbild } from "./anlaufwagen";
 
 export type YardParts = {
@@ -179,20 +180,38 @@ function einfahrt(p: YardParts, next: ReturnType<typeof travel>) {
   p.beat.hold(900);
 }
 
-// A skatepark trick: the car comes out at the element's exit at once; while the world holds, a stand-in takes the
-// way with height and roll, and the car stays hidden until the first step after.
+// What the car does at a skatepark element other than its trick: a hop scores a jump, a fall is a bail that
+// dents the car, rolling back out of the loop scores nothing.
+const FEHLGANG = {
+  rolle: "Zu wenig Schwung für die Rolle · Abflug",
+  looping: "Zu langsam für den Looping · Abflug",
+} as const;
+function fehlgang(p: YardParts, k: Kunst, f: Fall) {
+  if (f === "hopser") p.fx.combo.trick("sprung");
+  if (f === "zurueck") setText(p.note, "Zu langsam für den Looping · rollt zurück");
+  if (f !== "sturz" || k.art === "steilkurve") return;
+  p.fx.combo.bail();
+  p.wear.dent(0.45);
+  p.view.kick(0, 1, 0.5);
+  setText(p.note, FEHLGANG[k.art]);
+}
+
+// A skatepark element: the car comes out where its trick or its fall puts it at once; while the world holds, a
+// stand-in takes the way with height and roll, and the car stays hidden until the first step after.
 function kunststueck(p: YardParts, next: ReturnType<typeof travel>) {
-  const k = next.contact?.object.kunst;
-  if (!k) return;
+  const k = next.contact?.object.kunst,
+    f = "fall" in next ? next.fall : undefined;
+  if (!k || !f) return;
   const von = { x: p.car.x, y: p.car.y },
-    aus = ausgang(k, von, { x: Math.cos(p.car.rotation), y: Math.sin(p.car.rotation) });
+    aus = ausgang(k, von, { x: Math.cos(p.car.rotation), y: Math.sin(p.car.rotation) }, f);
   p.car.setPosition(aus.x, aus.y).setRotation(aus.richtung);
-  p.fx.combo.trick(k.art);
+  if (f === "kunst") p.fx.combo.trick(k.art);
+  else fehlgang(p, k, f);
   p.audio.fx("jump");
-  p.beat.hold(DAUER[k.art]);
+  p.beat.hold(dauer(k.art, f));
   if (!p.beat.pausing) return;
   p.car.setSink(1);
-  kunstfahrt(p.car.scene, wagenbild(p.car.scene), k, [von, aus]);
+  kunstfahrt(p.car.scene, wagenbild(p.car.scene), k, [von, aus, f]);
 }
 
 function abkuerzen(p: YardParts, next: ReturnType<typeof travel>) {

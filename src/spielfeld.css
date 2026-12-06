@@ -242,29 +242,75 @@ summary span {
   font-weight: 650;
 }
 #autoradio {
-  --titel: clamp(70px, 24vw, 220px);
+  --titel: clamp(110px, 24vw, 220px);
   position: absolute;
   right: var(--rechts);
   bottom: var(--unten);
   display: flex;
   align-items: center;
-  padding-left: 10px;
+  padding: 3px 4px;
   border: 2px solid var(--tinte);
-  border-radius: 6px;
-  background: #302937f2;
+  border-radius: 10px;
+  background: linear-gradient(#4d4453, #2c2532 70%);
   color: #fff4d7;
-  box-shadow: 2px 3px 0 #302431bd;
+  box-shadow:
+    inset 0 1px 0 #ffffff33,
+    2px 3px 0 #302431bd;
 }
 #autoradio[hidden] {
   display: none;
 }
-.radio-titel {
-  max-width: var(--titel);
+/* An old radio's LCD in the middle: backlit green, dark block letters running slowly through it. */
+.radio-anzeige {
+  position: relative;
+  width: var(--titel);
+  height: 32px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  border: 2px solid #19161d;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(90deg, #0000 0 2px, #2a361d14 2px 3px), linear-gradient(#b9cf86, #93b25f);
+  box-shadow: inset 0 2px 5px #0000008c;
+}
+.radio-titel {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  color: #1f2b16;
+  font:
+    700 14px/1 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  letter-spacing: 0.12em;
+  text-shadow: 1px 1px 0 #2a361d33;
+  text-transform: uppercase;
   white-space: nowrap;
-  font-size: clamp(12px, 1.7vw, 15px);
-  font-weight: 650;
+  animation: laufschrift var(--lauf, 12s) linear infinite;
+}
+@keyframes laufschrift {
+  from {
+    transform: translate(var(--titel), -50%);
+  }
+  to {
+    transform: translate(-100%, -50%);
+  }
+}
+#autoradio:has(.radio-musik[aria-pressed="false"]) .radio-anzeige {
+  filter: brightness(0.62) saturate(0.4);
+}
+#autoradio:has(.radio-musik[aria-pressed="false"]) .radio-titel {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .radio-titel {
+    right: 4px;
+    left: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: translateY(-50%);
+    animation: none;
+  }
 }
 #autoradio button {
   display: grid;
@@ -286,17 +332,26 @@ summary span {
 }
 /* The notes on the left wrap before they reach the radio. */
 body:has(#autoradio:not([hidden])) .funk {
-  max-width: calc(100% - var(--links) - var(--rechts) - clamp(70px, 24vw, 220px) - 150px);
+  max-width: calc(100% - var(--links) - var(--rechts) - clamp(110px, 24vw, 220px) - 160px);
 }
+/* On a narrow phone the display sits above the buttons. */
 @media (max-width: 400px) {
-  .radio-titel {
-    display: none;
-  }
   #autoradio {
-    padding-left: 0;
+    --titel: 128px;
+    flex-wrap: wrap;
+    width: 148px;
+    padding-top: 6px;
+  }
+  .radio-anzeige {
+    order: -1;
+    height: 26px;
+    margin: 0 4px;
+  }
+  .radio-titel {
+    font-size: 12px;
   }
   body:has(#autoradio:not([hidden])) .funk {
-    max-width: calc(100% - var(--links) - var(--rechts) - 146px);
+    max-width: calc(100% - var(--links) - var(--rechts) - 160px);
   }
 }
 #auftrag:not(:empty) {

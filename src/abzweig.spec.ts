@@ -24,7 +24,10 @@ test("Wurzelbogen: Über die breite Straße sind es fünf Schnipper bis zum Hof"
   expect(await spieleAnfahrt(page, true, breiterWeg)).toBe(5);
 });
 
-test("Wurzelbogen: Die Sackgasse hat Schrott als Köder und endet an einer Bande", async ({ page }) => {
+// Six pieces of scrap down the dead end: one flick through them spells KAPUTT and gives the flick back.
+test("Wurzelbogen: Ein Schnipper in die Sackgasse buchstabiert KAPUTT und endet an einer Bande", async ({
+  page,
+}) => {
   await open(page);
   const gasse = await page.evaluate<{ a: { x: number; y: number }; b: { x: number; y: number } }>(`(() => {
     const s = ${yard}, z = s.bahn.abzweige.find((z) => z.sackgasse);
@@ -38,6 +41,8 @@ test("Wurzelbogen: Die Sackgasse hat Schrott als Köder und endet an einer Bande
     await touchShot(page)
   )(gasse.a.x + u.x * 400, gasse.a.y + u.y * 400);
   await expect(page.locator("#kombo .tricks")).toContainText("Crunch");
+  await expect(page.locator("#shot-note")).toHaveText("KAPUTT! This flick is on the house.");
+  await expect(page.locator("#strokes")).toHaveText("0");
   await expect(page.locator("#kombo .tricks")).toContainText(/Bank|Carom|Carambolide/);
   // The car stays in the dead end: it never got past its closed end.
   const ende = await pose(page);

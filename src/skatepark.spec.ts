@@ -14,7 +14,7 @@ const ELEMENTE = [
 
 type Element = { ein: { x: number; y: number }; u: { x: number; y: number }; aus: { x: number; y: number } };
 
-// Sets the car 36 units before the element, heading in (the ramp sits 50 units into its leg), and returns it.
+// Sets the car 36 units before the element, heading in (the ramp sits 75 units into its leg), and returns it.
 async function vor(page: Page, i: number) {
   await page.goto("/examples/restwert/?bahn=staubtrichter");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
@@ -52,11 +52,65 @@ for (const [i, { art, name }] of ELEMENTE.entries()) {
     const start = await pose(page);
     await (
       await touchShot(page)
-    )(start.x + e.u.x * 52, start.y + e.u.y * 52);
+    )(start.x + e.u.x * 40, start.y + e.u.y * 40);
     await expect(page.locator("#kombo .tricks")).not.toContainText(name);
     if (art !== "steilkurve") expect(voraus(e, await pose(page))).toBeLessThan(1);
   });
 }
+
+// Too little speed goes wrong in the element's own way (Stefan, 6 December 2026). A flick of `weit` from 36 units
+// before the entry meets it at sqrt((weit - 24) / 548) of top speed: its nose reaches the entry 24 units on.
+async function schnipp(page: Page, i: number, weit: number) {
+  const e = await vor(page, i);
+  const start = await pose(page);
+  await (
+    await touchShot(page)
+  )(start.x + e.u.x * weit, start.y + e.u.y * weit);
+  await page.waitForFunction(`${yard}.speed === 0`);
+  return e;
+}
+
+test("looping: halb so schnell fällt der Wagen von oben, ein Bail, und steht vor der Einfahrt", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const e = await schnipp(page, 2, 126);
+  await expect(page.locator("#shot-note")).toHaveText("Too slow for the loop · bail");
+  await expect(page.locator("#kombo .tricks")).not.toContainText("Loop");
+  expect(voraus(e, await pose(page))).toBeLessThan(1);
+  expect(errors).toEqual([]);
+});
+
+test("looping: zu langsam rollt der Wagen rückwärts heraus und schaut weiter hinein", async ({ page }) => {
+  const e = await schnipp(page, 2, 61);
+  await expect(page.locator("#shot-note")).toHaveText("Too slow for the loop · rolling back");
+  const ende = await pose(page);
+  expect(voraus(e, ende)).toBeLessThan(-20);
+  expect(
+    Math.abs(
+      Math.atan2(
+        Math.sin(ende.angle - Math.atan2(e.u.y, e.u.x)),
+        Math.cos(ende.angle - Math.atan2(e.u.y, e.u.x)),
+      ),
+    ),
+  ).toBeLessThan(0.05);
+});
+
+test("rolle: mit zu wenig Schwung überschlägt sich der Wagen hinter der Rampe, ein Bail", async ({
+  page,
+}) => {
+  const e = await schnipp(page, 1, 151);
+  await expect(page.locator("#shot-note")).toHaveText("Not enough speed for the roll · bail");
+  await expect(page.locator("#kombo .tricks")).not.toContainText("Barrel Roll");
+  expect(voraus(e, await pose(page))).toBeGreaterThan(20);
+});
+
+test("rolle: noch langsamer ist es ein Hopser über die Kante", async ({ page }) => {
+  const e = await schnipp(page, 1, 81);
+  await expect(page.locator("#kombo .tricks")).toContainText("Air");
+  await expect(page.locator("#kombo .tricks")).not.toContainText("Barrel Roll");
+  expect(voraus(e, await pose(page))).toBeGreaterThan(20);
+});
 
 // Autopilot: Dust Bowl's authored line takes all three elements on its way to the yard.
 test("Die Referenzlinie des Staubtrichters nimmt Steilkurve, Rampe und Looping mit", async ({ page }) => {
