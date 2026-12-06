@@ -39,11 +39,14 @@ test("Das Radio nennt den Song, springt vor und zurück und schaltet die Musik g
   await open(page);
   await expect(radio(page)).toBeVisible();
   await expect(radio(page).locator(".radio-titel")).toHaveText("Schrottplatz Blues");
+  await expect(radio(page).locator(".radio-nummer")).toHaveText("01");
   await radio(page).getByRole("button", { name: "Next song" }).click();
   await expect(radio(page).locator(".radio-titel")).toHaveText("Kaputt");
+  await expect(radio(page).locator(".radio-nummer")).toHaveText("02");
   await radio(page).getByRole("button", { name: "Previous song" }).click();
   await radio(page).getByRole("button", { name: "Previous song" }).click();
   await expect(radio(page).locator(".radio-titel")).toHaveText("Abschlepper");
+  await expect(radio(page).locator(".radio-nummer")).toHaveText("03");
   const musik = radio(page).getByRole("button", { name: "Music" });
   await expect(musik).toHaveAttribute("aria-pressed", "true");
   await musik.click();

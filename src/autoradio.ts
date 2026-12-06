@@ -44,6 +44,7 @@ class Autoradio {
   private readonly box = document.querySelector<HTMLElement>("#autoradio")!;
   private readonly anzeige = this.box.querySelector<HTMLElement>(".radio-anzeige")!;
   private readonly titel = this.box.querySelector<HTMLElement>(".radio-titel")!;
+  private readonly nummer = this.box.querySelector<HTMLElement>(".radio-nummer")!;
   private readonly musik = this.box.querySelector<HTMLButtonElement>(".radio-musik")!;
   private readonly menue = document.querySelector<HTMLButtonElement>("#musik");
   private readonly audio = new Audio();
@@ -123,6 +124,8 @@ class Autoradio {
     for (const schalter of [this.musik, this.menue]) schalter?.setAttribute("aria-pressed", String(this.an));
     if (this.menue) setText(this.menue, this.an ? "Musik an" : "Musik aus");
     if (!song) return;
+    // The track number, two digits, so the place in the tracklist shows (Stefan, 6 December 2026).
+    this.nummer.textContent = String(this.nr + 1).padStart(2, "0");
     if (this.titel.textContent !== song.titel) {
       this.titel.textContent = song.titel;
       // The title runs through the display at the same pace, however long it is.

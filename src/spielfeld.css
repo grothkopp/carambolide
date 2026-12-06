@@ -296,6 +296,23 @@ summary span {
     transform: translate(-100%, -50%);
   }
 }
+/* The track number stands still at the left of the display; the title runs on under it. */
+.radio-nummer {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  display: grid;
+  place-items: center;
+  padding: 0 5px 0 6px;
+  border-right: 1px solid #2a361d59;
+  background: linear-gradient(#b9cf86, #93b25f);
+  color: #1f2b16;
+  font:
+    700 14px/1 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+}
 #autoradio:has(.radio-musik[aria-pressed="false"]) .radio-anzeige {
   filter: brightness(0.62) saturate(0.4);
 }
@@ -305,7 +322,7 @@ summary span {
 @media (prefers-reduced-motion: reduce) {
   .radio-titel {
     right: 4px;
-    left: 4px;
+    left: 36px;
     overflow: hidden;
     text-overflow: ellipsis;
     transform: translateY(-50%);
