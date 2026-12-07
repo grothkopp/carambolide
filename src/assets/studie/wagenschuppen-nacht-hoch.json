@@ -1,5 +1,6 @@
 {
-  "karte": { "x": -358, "y": -370, "schritt": [2012, 1950], "spalten": 2, "zeilen": 3 },
+  "licht": "nacht",
+  "karte": { "x": -358, "y": -370, "dichte": 4.0, "schritt": [2012, 1950], "spalten": 2, "zeilen": 3 },
   "vorn": [
     { "sx": 0, "sy": 0, "w": 174, "h": 94, "x": 136.25, "y": 134.0, "fuss": 150 },
     { "sx": 176, "sy": 0, "w": 190, "h": 70, "x": 82.5, "y": 69.25, "fuss": 80 },

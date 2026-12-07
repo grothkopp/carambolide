@@ -81,7 +81,7 @@ def fensterblatt(layout, gemalt, prefix):
     dichte = notiz["karte"].get("dichte", 4)
     x0, y0 = kurs["rect"]["x"] - UEBER, kurs["rect"]["y"] - UEBER
     a = np.asarray(Image.open(gemalt).convert("RGB")).astype(np.float32) / 255
-    breit = 4 * dichte + 2
+    breit = round(4 * dichte) + 2  # whole pixels, also where the notes give the density as 4.0
     hoch = math.ceil(1.24 * HOCH / M * dichte) + 2
     alle = []
     for nr, fx, oben, unten, an in fenster(kurs):
