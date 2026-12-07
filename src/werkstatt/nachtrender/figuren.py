@@ -1104,18 +1104,43 @@ def stadt():
     farben = [("#e08d3c", "#f5bc64"), ("#2e7d7b", "#62b4ab"), ("#d4c3a3", "#f1e6cf"), ("#b84c3d", "#dc775c")]
 
     def van(o, i):
+        """A box van heading south (world -y): a low cab with a bonnet and a raked windscreen at the front, a taller
+        cargo box behind it with ribs and a vent on its roof, bumpers, mirrors and a stripe in the roof's colour,
+        its edges rounded so they catch the light (Stefan, 7 December 2026: render the vans that pass by)."""
         koerper, dach = farben[i]
-        w, l, h = 17 * u, 31 * u, 2.4
-        kiste(o, (0, 0, 0.35 + h / 2), (w, l, h - 0.1), mat(f"van{i}", farbe(koerper), 0.4, lack=0.5))
-        kiste(o, (0, 0.18 * l, h + 0.3), (w * 0.86, l * 0.6, 0.06), mat(f"dach{i}", farbe(dach), 0.5))
-        # The cab's windscreen at the front, which faces south: world -y.
-        kiste(o, (0, -l / 2 - 0.01, 0.35 + h * 0.68), (w * 0.84, 0.04, h * 0.34), glas)
+        lack, streifen = mat(f"van{i}", farbe(koerper), 0.4, lack=0.5), mat(f"dach{i}", farbe(dach), 0.45, lack=0.3)
+        w, l = 17 * u, 31 * u
+        box_l, box_h, cab_h = l * 0.7, 2.7, 1.95
+        y_box = l / 2 - box_l / 2  # the box at the back (north, world +y)
+        teile = [
+            kiste(o, (0, y_box, 0.45 + box_h / 2), (w, box_l, box_h), lack),
+            kiste(o, (0, -l / 2 + l * 0.16, 0.45 + cab_h / 2), (w * 0.97, l * 0.32, cab_h), lack),
+            kiste(o, (0, -l / 2 + l * 0.05, 0.45 + 0.55), (w * 0.95, l * 0.1, 1.1), lack),
+        ]
+        for t in teile:
+            m = t.modifiers.new("kante", "BEVEL")
+            m.width, m.segments = 0.08, 3
+        # The raked windscreen over the bonnet, and the side windows of the cab.
+        kiste(o, (0, -l / 2 + l * 0.115, 0.45 + 1.45), (w * 0.86, 0.06, 0.95), glas, (math.radians(-28), 0, 0))
         for sx in (-1, 1):
-            kiste(o, (sx * w * 0.32, -l / 2 - 0.02, 0.9), (0.4, 0.05, 0.16), mat("scheinwerfer", (1.0, 0.92, 0.65), 0.3, leuchtet=18.0))
-            kiste(o, (sx * w * 0.32, l / 2 + 0.02, 0.9), (0.4, 0.05, 0.14), mat("ruecklicht", (1.0, 0.05, 0.02), 0.3, leuchtet=10.0))
+            kiste(o, (sx * (w * 0.485 + 0.01), -l / 2 + l * 0.2, 0.45 + 1.45), (0.04, l * 0.14, 0.7), glas)
+            kiste(o, (sx * (w / 2 + 0.25), -l / 2 + l * 0.13, 0.45 + 1.3), (0.5, 0.08, 0.3), mat("spiegel", (0.02, 0.02, 0.025), 0.4))
+            kiste(o, (sx * (w / 2 + 0.02), y_box, 0.45 + box_h * 0.55), (0.04, box_l * 0.92, 0.32), streifen)
+        # The roof: ribs across the box and a vent, the cab's roof in the stripe's colour.
+        for k in range(5):
+            kiste(o, (0, y_box - box_l / 2 + (k + 0.5) * box_l / 5, 0.45 + box_h + 0.04), (w * 0.94, 0.12, 0.08), streifen)
+        kiste(o, (0, y_box + box_l * 0.15, 0.45 + box_h + 0.16), (w * 0.3, w * 0.3, 0.2), mat("luefter", (0.35, 0.36, 0.38), 0.4, metall=0.6))
+        kiste(o, (0, -l / 2 + l * 0.17, 0.45 + cab_h + 0.03), (w * 0.9, l * 0.2, 0.05), streifen)
+        # Bumpers and lights; the back doors' seam.
+        for y_, mass in ((-l / 2 - 0.06, (w * 0.98, 0.18, 0.3)), (l / 2 + 0.06, (w * 0.98, 0.18, 0.3))):
+            kiste(o, (0, y_, 0.55), mass, gummi)
+        kiste(o, (0, l / 2 + 0.02, 0.45 + box_h / 2), (0.05, 0.03, box_h * 0.9), gummi)
+        for sx in (-1, 1):
+            kiste(o, (sx * w * 0.33, -l / 2 - 0.03, 0.95), (0.42, 0.05, 0.22), mat("scheinwerfer", (1.0, 0.92, 0.65), 0.3, leuchtet=18.0))
+            kiste(o, (sx * w * 0.38, l / 2 + 0.03, 1.0), (0.3, 0.05, 0.4), mat("ruecklicht", (1.0, 0.05, 0.02), 0.3, leuchtet=10.0))
             for sy in (-0.3, 0.3):
                 rad(o, (sx * (w / 2 - 0.05), sy * l, 0.42))
-        kiste(o, (0, 0, 0.25), (w * 0.9, l * 0.9, 0.2), gummi)
+        kiste(o, (0, 0, 0.3), (w * 0.9, l * 0.9, 0.2), gummi)
 
     def drehgestelle(o, l):
         for sy in (-0.32, 0.32):

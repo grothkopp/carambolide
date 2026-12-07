@@ -19,8 +19,12 @@ type Mode = "none" | "verkehr" | "depot" | "zug" | "baugrube";
 type CarPose = { x: number; y: number; rotation: number };
 
 const VAN_SPAN = 188;
-const VAN_STEP = 94;
-const VAN_COUNT = 13;
+// The gap from each van to the next, going round as one line: two to four vans close behind one another, then a gap
+// of its own length, a pattern unlike the train's (Stefan, 7 December 2026: a few cars close together, then a gap).
+// The line is 7 VAN_SPAN long, so it comes round whole.
+const AUTOS = [46, 46, 190, 134, 46, 240, 46, 46, 46, 150, 46, 160, 120];
+const AUTO_LANG = AUTOS.reduce((a, b) => a + b);
+const AUTO_AB = AUTOS.map((_, i) => AUTOS.slice(0, i).reduce((a, b) => a + b, 0));
 const TRAIN_CYCLE = 256;
 // The freight train's wagons in order, a boxcar (true) or a flatcar (false), `WAGEN` units apart, going round as one
 // long train: a flatcar comes after three, two, four or five boxcars, so a jump wants a look up the line first
@@ -42,11 +46,13 @@ export class Stadthof {
   private laneX = 154;
   private period = 4200;
   private elapsed = 0;
+  // How long the traffic or train takes to come round whole, so the clock wraps without a jump.
+  private umlauf = 1;
   private pitHalfW = 26;
   private pitHalfH = 26;
   private bridge = 0;
   private lowering = false;
-  private readonly vanYs = Array.from({ length: VAN_COUNT }, () => 0);
+  private readonly vanYs = AUTOS.map(() => 0);
   private readonly boxYs = ZUG.filter((hoch) => hoch).map(() => 0);
   private readonly flatYs = ZUG.filter((hoch) => !hoch).map(() => 0);
   private readonly pitBox = { x: 0, base: 0, w: 0, h: 0 };
@@ -89,12 +95,14 @@ export class Stadthof {
     if ("verkehr" in course) {
       this.laneX = course.verkehr[0];
       this.period = course.verkehr[1];
+      this.umlauf = (this.period * AUTO_LANG) / VAN_SPAN;
       return "verkehr";
     }
     if ("depot" in course) return "depot";
     if ("zug" in course) {
       this.laneX = 157;
       this.period = 6800;
+      this.umlauf = (this.period * ZUG.length * WAGEN) / TRAIN_CYCLE;
       return "zug";
     }
     if ("baugrube" in course) {
@@ -124,7 +132,7 @@ export class Stadthof {
       this.drawOverlay();
       return done;
     }
-    this.elapsed = (this.elapsed + delta) % (this.period * 2);
+    this.elapsed = (this.elapsed + delta) % this.umlauf;
     this.syncPositions();
     if (this.mode === "zug") this.tracks.invalidate();
     this.drawOverlay();
@@ -141,9 +149,12 @@ export class Stadthof {
   }
 
   private syncPositions() {
-    const vanPhase = wrap((this.elapsed / this.period) * VAN_SPAN, VAN_STEP);
-    const vanMid = Math.floor(VAN_COUNT / 2);
-    for (let i = 0; i < VAN_COUNT; i++) this.vanYs[i] = this.base + vanPhase + (i - vanMid) * VAN_STEP;
+    if (this.mode === "verkehr") {
+      const vanPhase = (this.elapsed / this.period) * VAN_SPAN + AUTO_LANG / 2;
+      for (let i = 0; i < AUTOS.length; i++)
+        this.vanYs[i] = this.base + wrap(vanPhase + AUTO_AB[i], AUTO_LANG) - AUTO_LANG / 2;
+    }
+    if (this.mode !== "zug") return;
     const lang = ZUG.length * WAGEN,
       trainPhase = (this.elapsed / this.period) * TRAIN_CYCLE;
     let box = 0,
@@ -169,7 +180,7 @@ export class Stadthof {
 
   private vanHazard(car: CarPose) {
     if (Math.abs(car.x - this.laneX) > 15) return "";
-    for (let i = 0; i < VAN_COUNT; i++) {
+    for (let i = 0; i < AUTOS.length; i++) {
       if (Math.abs(car.y - this.vanYs[i]) <= 22) return "Lieferwagen getroffen · Lücke abpassen";
     }
     return "";
@@ -193,7 +204,7 @@ export class Stadthof {
     const reach = carReach(Math.sin(car.rotation), Math.cos(car.rotation));
     if (this.mode === "zug")
       return this.boxcarAt(car.y, 26 + reach) ? "Hoher Güterwagen · Flachwagen abwarten" : "";
-    for (let i = 0; i < VAN_COUNT; i++)
+    for (let i = 0; i < AUTOS.length; i++)
       if (Math.abs(car.y - this.vanYs[i]) < 17 + reach) return "Lieferwagen getroffen · Lücke abpassen";
     return "";
   }
@@ -221,10 +232,8 @@ export class Stadthof {
   fahrzeuge(out: Model[]) {
     const ein = (mesh: string, x: number, y: number) => out.push({ mesh, x, y, size: 1, angle: 0 });
     const im = (y: number) => y > -520 && y < this.height + 520;
-    if (this.mode === "verkehr") {
-      const shift = Math.floor(((this.elapsed / this.period) * VAN_SPAN) / VAN_STEP);
-      this.vanYs.forEach((y, i) => im(y) && ein("van" + ((((i - shift) % 4) + 4) % 4), this.laneX, y));
-    } else if (this.mode === "zug") {
+    if (this.mode === "verkehr") this.vanYs.forEach((y, i) => im(y) && ein("van" + (i % 4), this.laneX, y));
+    else if (this.mode === "zug") {
       for (const y of this.boxYs) if (im(y)) ein("boxcar", this.laneX, y);
       // A flatcar and the bridge stand at their north end, so a car on them sorts over them (`figuren.py stadt`).
       for (const y of this.flatYs) if (im(y)) ein("flatcar", this.laneX, y - 24);
@@ -252,10 +261,8 @@ export class Stadthof {
     this.g.clear();
     this.low.clear();
     if (this.nacht) return this.mode === "zug" && drawWarnLamps(this.g, this.zugLampen());
-    if (this.mode === "verkehr") {
-      const shift = Math.floor(((this.elapsed / this.period) * VAN_SPAN) / VAN_STEP);
-      drawVans(this.g, this.laneX, this.height, this.vanYs, shift);
-    } else if (this.mode === "zug") {
+    if (this.mode === "verkehr") drawVans(this.g, this.laneX, this.height, this.vanYs);
+    else if (this.mode === "zug") {
       drawOuterFlatcars(this.low, this.laneX, this.height, this.flatYs);
       drawBoxcars(this.g, this.zugLampen(), this.boxYs);
     } else if (this.mode === "baugrube" && this.bridge < 1) {

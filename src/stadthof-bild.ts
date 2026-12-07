@@ -97,12 +97,11 @@ export function paintPitFloor(
   ctx.fillRect(x - w - 1, base + 16, span, 2.5);
 }
 
-export function drawVans(g: Phaser.GameObjects.Graphics, x: number, height: number, ys: number[], shift = 0) {
+export function drawVans(g: Phaser.GameObjects.Graphics, x: number, height: number, ys: number[]) {
   for (let i = 0; i < ys.length; i++) {
     const vy = ys[i];
     if (vy < -520 || vy > height + 520) continue;
-    const [body, roof] =
-      VAN_COLORS[(((i - shift) % VAN_COLORS.length) + VAN_COLORS.length) % VAN_COLORS.length];
+    const [body, roof] = VAN_COLORS[i % VAN_COLORS.length];
     g.fillStyle(0xffeaad, 0.14).fillTriangle(x - 6, vy + 14, x - 18, vy + 52, x + 2, vy + 52);
     g.fillStyle(0xffeaad, 0.14).fillTriangle(x + 6, vy + 14, x - 2, vy + 52, x + 18, vy + 52);
     g.fillStyle(0xff5242, 0.24).fillCircle(x - 5, vy - 17, 6);

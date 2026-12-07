@@ -44,7 +44,7 @@ test("Solange die Welt anhält, stehen auch die Lieferwagen", async ({ page }) =
     page.evaluate<number>(`new Promise((done) => {
       const s = ${yard}, from = s.city.elapsed;
       s.beat.hold(${hold});
-      setTimeout(() => done((s.city.elapsed - from + 2 * s.city.period) % (2 * s.city.period)), 250);
+      setTimeout(() => done((s.city.elapsed - from + s.city.umlauf) % s.city.umlauf), 250);
     })`);
   expect(await moved(0)).toBeGreaterThan(150);
   expect(await moved(1000)).toBe(0);

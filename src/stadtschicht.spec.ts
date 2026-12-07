@@ -161,3 +161,41 @@ test("Flachwagen: Flache Wagen kommen unregelmäßig zwischen mehreren hohen", a
   expect(Math.min(...hohe)).toBeGreaterThanOrEqual(2);
   expect(new Set(hohe).size).toBeGreaterThan(1);
 });
+
+// The vans come in a few close behind one another, then a gap of its own length (Stefan, 7 December 2026).
+test("Lieferfenster: Lieferwagen fahren in Pulks mit unterschiedlich langen Lücken", async ({ page }) => {
+  await page.goto("/examples/restwert/?bahn=lieferfenster");
+  await imZielhof(page);
+  const abstaende = await page.evaluate<number[]>(`(() => {
+    const ys = [...${yard}.city.vanYs].sort((a, b) => a - b);
+    return ys.slice(1).map((y, i) => Math.round(y - ys[i]));
+  })()`);
+  const pulk = abstaende.filter((d) => d < 60),
+    luecken = abstaende.filter((d) => d >= 60);
+  expect(pulk.length).toBeGreaterThan(3);
+  expect(new Set(luecken).size).toBeGreaterThan(3);
+});
+
+// Round after round, no van or wagon jumps on the screen: the line wraps only far off the course.
+for (const bahn of ["lieferfenster", "flachwagen"])
+  test(`${bahn}: Verkehr läuft ohne Sprung durch den Umlauf`, async ({ page }) => {
+    await page.goto(`/examples/restwert/?bahn=${bahn}`);
+    await imZielhof(page);
+    const sprung = await page.evaluate<number>(`(() => {
+      const s = ${yard}, c = s.city, lage = () => [...c.vanYs, ...c.boxYs, ...c.flatYs];
+      const sichtbar = (y) => y > -400 && y < s.ground.height + 400;
+      c.elapsed = 0;
+      c.tick(0);
+      let vorher = lage(), groesster = 0;
+      for (let n = 0; n < 2000; n++) {
+        c.tick(40);
+        const jetzt = lage();
+        jetzt.forEach((y, i) => {
+          if (sichtbar(y) || sichtbar(vorher[i])) groesster = Math.max(groesster, Math.abs(y - vorher[i]));
+        });
+        vorher = jetzt;
+      }
+      return groesster;
+    })()`);
+    expect(sprung).toBeLessThan(5);
+  });
