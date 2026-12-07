@@ -11,7 +11,9 @@ export function readPullAnywhere(): boolean {
   }
 }
 
-// `raus` once the finger has left the cancel zone around where it pressed, `abbruch` while it is back inside it.
+// `raus` once the finger has left the cancel zone around where it pressed, `abbruch` while it is back inside it,
+// `seit` when it last came back in. `letzt` is the last pull outside the zone (t, dx, dy), `vorher` that pull as it
+// stood when the hand came back into the zone.
 export type DragAnchor = {
   x: number;
   y: number;
@@ -19,10 +21,23 @@ export type DragAnchor = {
   framed: boolean;
   raus: boolean;
   abbruch: boolean;
+  seit: number;
+  letzt: number[];
+  vorher: number[];
 };
 
 export function createDrag(x: number, y: number, heading: number, framed: boolean): DragAnchor {
-  return { x, y, heading, framed, raus: false, abbruch: false };
+  return {
+    x,
+    y,
+    heading,
+    framed,
+    raus: false,
+    abbruch: false,
+    seit: -1e9,
+    letzt: [0, 0, 0],
+    vorher: [0, 0, 0],
+  };
 }
 
 // A finger that went out and comes back within ABBRUCH CSS px of where it pressed, about a fingertip, cancels the
@@ -36,7 +51,25 @@ function abbruchPruefen(drag: DragAnchor, clientX: number, clientY: number) {
   const abbruch = drag.raus && weg <= ABBRUCH,
     note = notiz();
   if (abbruch !== drag.abbruch && note) setText(note, abbruch ? "Loslassen bricht ab" : "");
+  if (abbruch && !drag.abbruch) {
+    drag.seit = performance.now();
+    drag.vorher[0] = drag.letzt[0];
+    drag.vorher[1] = drag.letzt[1];
+    drag.vorher[2] = drag.letzt[2];
+  }
   drag.abbruch = abbruch;
+}
+
+// A mouse flick often lets go as the hand swings forward, like a slingshot: the last moves before the release run
+// back through the cancel zone (Stefan, 7 December 2026: on the desktop a flick sometimes snapped back and did not
+// go). A mouse released within SCHWUNG ms of swinging into that zone takes the pull it had just before; a hand that
+// rested there still cancels. A finger lifts without that swing, so a touch keeps the plain rule.
+const SCHWUNG = 140;
+function ausholung(drag: DragAnchor, dx: number, dy: number) {
+  const jetzt = performance.now();
+  if (jetzt - drag.seit < SCHWUNG && drag.seit - drag.vorher[0] < SCHWUNG)
+    return { dx: drag.vorher[1], dy: drag.vorher[2] };
+  return drag.abbruch ? { dx: 0, dy: 0 } : { dx, dy };
 }
 
 // After the finger lets go or the gesture breaks off: no cancel pending, and its note gone.
@@ -51,7 +84,25 @@ export const ringAm = (drag: DragAnchor, griff: boolean) => (drag.abbruch ? "abb
 
 // The pull is the finger's own travel from where it pressed, so a finger that holds still holds its aim.
 // In a view the player framed, an edge can leave less room than a full pull: the travel then counts for more.
-export function pullVector(drag: DragAnchor, clientX: number, clientY: number, canvas: HTMLCanvasElement) {
+// `schleuder`: a mouse letting go, which may swing forward as it does (`ausholung`).
+export function pullVector(
+  drag: DragAnchor,
+  clientX: number,
+  clientY: number,
+  canvas: HTMLCanvasElement,
+  schleuder = false,
+) {
+  const pull = gezogen(drag, clientX, clientY, canvas);
+  if (schleuder) return ausholung(drag, pull.dx, pull.dy);
+  if (!drag.abbruch) {
+    drag.letzt[0] = performance.now();
+    drag.letzt[1] = pull.dx;
+    drag.letzt[2] = pull.dy;
+  }
+  return pull;
+}
+
+function gezogen(drag: DragAnchor, clientX: number, clientY: number, canvas: HTMLCanvasElement) {
   abbruchPruefen(drag, clientX, clientY);
   if (drag.abbruch) return { dx: 0, dy: 0 };
   const dx = drag.x - clientX,

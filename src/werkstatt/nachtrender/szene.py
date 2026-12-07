@@ -1158,6 +1158,7 @@ lampen.fertig("laternen")
 # ---------- the game's own models ----------
 netze = {}
 VORN = []  # what can stand in front of the car: cut out of the picture again as its own layer
+BOEGEN = {"wurzelbogen"}  # what the car drives under
 WIND = []  # the windsocks' poles: where each stands and how large its model is
 
 
@@ -1741,7 +1742,10 @@ def vorn_schicht():
             continue
         if x0 + b - a > breit:
             x0, y0, zeile = 0, y0 + zeile + 2, 0
-        stuecke.append({"sx": x0, "sy": y0, "w": b - a, "h": d - c, "x": r["x"] + a / DICHTE, "y": r["y"] + c / DICHTE, "fuss": m["y"], "von": (a, c)})
+        # An arch the car drives under stands on its southern foot, so the whole of it lies over the car (Stefan,
+        # 7 December 2026: on Root Arch the car was under half of it and over the other half).
+        fuss = max(-e.y * STAUCH / M for e in ecken) if m["mesh"] in BOEGEN else m["y"]
+        stuecke.append({"sx": x0, "sy": y0, "w": b - a, "h": d - c, "x": r["x"] + a / DICHTE, "y": r["y"] + c / DICHTE, "fuss": round(fuss, 2), "von": (a, c)})
         x0, zeile = x0 + b - a + 2, max(zeile, d - c)
     hoch = max(1, y0 + zeile)  # a course without yard models still gets its (empty) sheet
     blatt = np.zeros((hoch, breit, 4), dtype=np.float32)

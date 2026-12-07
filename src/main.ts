@@ -138,8 +138,8 @@ class Yard extends Phaser.Scene {
     this.game.canvas.setPointerCapture(e.pointerId);
   };
 
-  private aim(clientX: number, clientY: number) {
-    const pull = pullVector(this.drag, clientX, clientY, this.game.canvas);
+  private aim(clientX: number, clientY: number, schleuder = false) {
+    const pull = pullVector(this.drag, clientX, clientY, this.game.canvas, schleuder);
     const { angle, power } = pullAim(this.game.canvas, pull.dx, pull.dy);
     this.view.aim(power);
     this.arrow.setVisible(power > 0);
@@ -153,7 +153,7 @@ class Yard extends Phaser.Scene {
 
   end = (e: PointerEvent) => {
     if (this.pointer !== e.pointerId) return;
-    const power = this.aim(e.clientX, e.clientY);
+    const power = this.aim(e.clientX, e.clientY, e.pointerType === "mouse");
     // With constant drag the stopping distance grows with the square of launch speed.
     this.speed = launchSpeed(power);
     if (this.speed > 0) {

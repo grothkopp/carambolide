@@ -18,7 +18,14 @@ const WAGEN: Teil = { x: 0, y: 0, feld: WAGENFELD, zahl: 64, spalten: 1, mass: 7
   TAU = 2 * Math.PI;
 
 // What lies flat on the ground and carries the car: on the ground it sorts under everything that stands.
-const FLACH = new Set(["iceFloe", "ferryDeck", "groundDock180-deck", "groundDock240-deck", "quarryGravel"]);
+const FLACH = new Set([
+  "iceFloe",
+  "ferryDeck",
+  "groundDock180-deck",
+  "groundDock240-deck",
+  "quarryGravel",
+  "haengebruecke",
+]);
 
 const ORT = [0, 0];
 
@@ -48,9 +55,10 @@ const EINZELN = ["nacht", "tag", "nachmittag", "dschungel"] as const;
 export const tiefe = (y: number) => 3 + (y + 1000) / 20000;
 // Where a model sorts: what stands on something, as the car on the tow truck's deck, lies over it. A flat piece that
 // is pitched up stands, by the ground point its frame names: Loading Yard's raised deck leans on the bus in front of
-// it, and under the bus it lay in the bus's shadow and could not be made out (Stefan, 7 December 2026).
+// it, and under the bus it lay in the bus's shadow and could not be made out (Stefan, 7 December 2026). Canopy
+// Winch's bridge, lowered, lies under the car that crosses it, though it hangs high (`z`): the car drove under it.
 const rang = (m: Model, t: Teil) =>
-  FLACH.has(m.mesh) && !m.z && !m.pitch ? 2.96 : tiefe(m.y + (t.ab?.[1] ?? 0)) + (m.z ?? 0) * 1e-5;
+  FLACH.has(m.mesh) && !m.pitch ? 2.96 : tiefe(m.y + (t.ab?.[1] ?? 0)) + (m.z ?? 0) * 1e-5;
 
 // How much of a lamp's light reaches a ground point, 1 right under it: the lit street's own falloff.
 function schein(x: number, y: number, lichter: readonly Licht[]) {

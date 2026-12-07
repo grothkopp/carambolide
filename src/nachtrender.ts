@@ -39,6 +39,7 @@ const ERSETZT = [
   ],
   // Past the picture's edge: the night, or by day the snow, the sand or the forest in the tone the painted maps hold
   // at their rims.
+  SCHEINWERFER = 3.4,
   RAND = { nacht: "#06080c", tag: "#8a99af", nachmittag: "#cc966b", dschungel: "#51521e" };
 
 // The sprites' sheets a picture needs before it shows, in its light, and with them the rendered stand-ins for what
@@ -117,7 +118,8 @@ class Nachtrender {
   private readonly sandwind: Sandwind;
   private karte: Bild[] = [];
   private versteckt: Bild[] = [];
-  private kegel?: Bild;
+  // One fan of light per headlight (Stefan, 7 December 2026: the one fan from the car's middle looked wrong).
+  private kegel: Bild[] = [];
   private glut?: Bild;
   private tag = false;
 
@@ -228,11 +230,14 @@ class Nachtrender {
     this.versteckt = scene.children.list.filter((o) => ERSETZT.includes(o.name)) as Bild[];
     for (const altes of this.versteckt) altes.setVisible(false);
     lichter(scene);
-    this.kegel ??= scene.add
-      .image(0, 0, "nachtkegel")
-      .setOrigin(0, 0.5)
-      .setDepth(2.9)
-      .setBlendMode(Phaser.BlendModes.ADD);
+    if (!this.kegel.length)
+      this.kegel = [0, 1].map(() =>
+        scene.add
+          .image(0, 0, "nachtkegel")
+          .setOrigin(0, 0.5)
+          .setDepth(2.9)
+          .setBlendMode(Phaser.BlendModes.ADD),
+      );
     this.glut ??= scene.add.image(0, 0, "nachtruecklicht").setDepth(2.9).setBlendMode(Phaser.BlendModes.ADD);
   };
 
@@ -254,16 +259,21 @@ class Nachtrender {
     const { wagen } = this.figuren,
       // By day the car's light does not show on the ground.
       an = this.karte.length > 0 && wagen.da && !this.tag;
-    this.kegel?.setVisible(an);
+    for (const k of this.kegel) k.setVisible(an);
     this.glut?.setVisible(an);
     if (!this.karte.length) return;
     this.ton.neue();
     if (!an) return;
     const dx = Math.cos(wagen.winkel),
-      dy = -0.78 * Math.sin(wagen.winkel);
-    this.kegel!.setPosition(wagen.x + dx * 13, wagen.y + dy * 13)
-      .setRotation(Math.atan2(dy, dx))
-      .setScale(0.5 * Math.hypot(dx, dy), 0.42);
+      dy = -0.78 * Math.sin(wagen.winkel),
+      // Across the car, to its headlights, 3.4 units either side of its middle.
+      qx = -Math.sin(wagen.winkel) * SCHEINWERFER,
+      qy = -0.78 * Math.cos(wagen.winkel) * SCHEINWERFER;
+    for (const [i, k] of this.kegel.entries())
+      k.setPosition(wagen.x + dx * 12 + (i ? qx : -qx), wagen.y + dy * 12 + (i ? qy : -qy))
+        .setRotation(Math.atan2(dy, dx))
+        .setScale(0.5 * Math.hypot(dx, dy), 0.17)
+        .setAlpha(0.9);
     this.glut!.setPosition(wagen.x - dx * 17, wagen.y - dy * 17).setScale(0.55);
   };
 }

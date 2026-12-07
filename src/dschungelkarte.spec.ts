@@ -42,5 +42,29 @@ test("Der Dschungel liegt im Mittagslicht, mit Fähre, Sperrstamm und Brücke al
   await expect.poll(async () => (await tag()).bilder).toContain("haengebruecke:0");
   await page.evaluate(`${yard}.wood.release()`);
   await expect.poll(async () => (await tag()).bilder).toContain("haengebruecke:7");
+  // Down, it lies under the car that crosses it (Stefan, 7 December 2026: the car drove under it).
+  const tiefe = (name: string) =>
+    page.evaluate<number>(
+      `Math.min(...${yard}.children.list.filter((o) => o.name === "nachtfigur" && o.visible && String(o.frame.name).startsWith("${name}")).map((o) => o.depth))`,
+    );
+  await page.evaluate(`(() => { const s = ${yard}; s.car.setPosition(170, s.ground.height * 0.6 - 10); })()`);
+  // Once the car is drawn there: on the bridge, 10 units north of its middle line.
+  await expect.poll(() => tiefe("__BASE")).toBeCloseTo(3 + (240 * 0.6 - 10 + 1000) / 20000, 5);
+  await expect.poll(async () => (await tiefe("__BASE")) - (await tiefe("haengebruecke"))).toBeGreaterThan(0);
+  // Root Arch's arch lies over the car wherever it drives through, its south side too (Stefan, 7 December 2026: the car
+  // was under half of the arch and over the other half).
+  await page.goto("/examples/restwert/?bahn=wurzelbogen");
+  await page.waitForFunction(bereit);
+  await expect
+    .poll(() => page.evaluate(`${yard}.children.list.some((o) => o.name === "nachtvorn")`))
+    .toBe(true);
+  // The arch's piece: the only one there 80 units high.
+  const bogen = () =>
+    page.evaluate<number>(
+      `Math.max(...${yard}.children.list.filter((o) => o.name === "nachtvorn" && o.x <= 156 && o.x + o.displayWidth >= 156 && o.displayHeight > 80).map((o) => o.depth))`,
+    );
+  await page.evaluate(`(() => { const s = ${yard}; s.car.setPosition(160, s.ground.height * 0.6 + 15); })()`);
+  await expect.poll(() => tiefe("__BASE")).toBeCloseTo(3 + (240 * 0.6 + 15 + 1000) / 20000, 5);
+  expect(await bogen()).toBeGreaterThan(await tiefe("__BASE"));
   expect(errors).toEqual([]);
 });
