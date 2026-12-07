@@ -24,3 +24,18 @@ test("desert and city block the first leg, jungle and ice overgrow it", () => {
     expect(schneise(bahn).length > 10, id).toBe(!hart);
   }
 });
+
+// The barricade across the first leg keeps off a skatepark element and its landing (Stefan, 7 December 2026: on
+// Tipper Works it lay on the ramp).
+test.each([180, 240])(
+  "Tipper Works: die Sperre liegt nicht auf der Rampe und ihrer Landung (%i)",
+  (height) => {
+    const bahn = anlauf("kippwerk", height),
+      e = bahn.skatepark.find((el) => el.art === "rolle")!,
+      bis = Math.hypot(e.kunst.aus.x - e.ein.x, e.kunst.aus.y - e.ein.y);
+    for (const p of sperre(bahn)) {
+      const entlang = (p.x - e.ein.x) * e.u.x + (p.y - e.ein.y) * e.u.y;
+      expect(entlang < -6 || entlang > bis + 6).toBe(true);
+    }
+  },
+);

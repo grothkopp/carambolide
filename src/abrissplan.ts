@@ -28,10 +28,23 @@ export const korridor = (bahn: Anlauf) => [...bahn.links, ...[...bahn.rechts].re
 const frei = (p: Punkt, rand: Punkt[]) =>
   [-6, 6].every((d) => innen({ x: p.x + d, y: p.y }, rand) && innen({ x: p.x, y: p.y + d }, rand));
 
+// Where along the first leg the barricade stands: clear of a skatepark element on that leg and of its landing, past
+// it where the leg has room, else before it (Stefan, 7 December 2026: on Tipper Works it lay on the ramp).
+function sperrStelle(bahn: Anlauf, s: ReturnType<typeof strecke>, vor: number) {
+  for (const e of bahn.skatepark) {
+    const ab = (e.ein.x - s.a.x) * s.dx + (e.ein.y - s.a.y) * s.dy,
+      quer = Math.abs((e.ein.y - s.a.y) * s.dx - (e.ein.x - s.a.x) * s.dy),
+      bis = ab + Math.hypot(e.kunst.aus.x - e.ein.x, e.kunst.aus.y - e.ein.y) + 12;
+    if (quer > 1 || vor < ab - 12 || vor > bis) continue;
+    return bis + 8 < s.laenge - 12 ? bis + 8 : Math.max(10, ab - 16);
+  }
+  return vor;
+}
+
 export function sperre(bahn: Anlauf): SmallProp[] {
   if (bahn.biom !== "wueste" && bahn.biom !== "stadt") return [];
   const s = strecke(bahn, 0),
-    weit = Math.max(34, 0.32 * s.laenge);
+    weit = sperrStelle(bahn, s, Math.max(34, 0.32 * s.laenge));
   return SPERRGUT[bahn.biom].map((mesh, i) => {
     const quer = (i - 2.5) * 0.15 * bahn.breite,
       vor = weit + (i % 2 ? 2.5 : -1.5);
