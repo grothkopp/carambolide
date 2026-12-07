@@ -45,9 +45,9 @@ export const TREFFER = {
 type Treffer = keyof typeof TREFFER;
 
 // The engine: an idle burble at rest from the first sound on, rising with the pull and the roll. At 0.13 the idle
-// lay 10 to 15 dB under the radio and went unheard (Stefan, 6 December 2026). The V8 recording itself lay almost
-// wholly under 150 Hz, which a phone's speaker does not play: `motor.wav` carries overtones from 280 Hz up, made
-// from the recording by overdriving it (CREDITS.md).
+// lay 10 to 15 dB under the radio and went unheard (Stefan, 6 December 2026). The V8 recording lies almost wholly
+// under 150 Hz, which a phone's speaker hardly plays; a version with overtones from 280 Hz up was in the game until
+// Stefan wanted the bare recording back, to try it with the effects' own volume (7 December 2026).
 const LEERLAUF = 0.3,
   DREHZAHL = 1.2,
   LAUTER = 0.38;
