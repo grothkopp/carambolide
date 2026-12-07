@@ -535,6 +535,9 @@ MAT = {
     "asphalt": nasser_boden("asphalt", (0.05, 0.047, 0.045), (0.022, 0.021, 0.022), (0.5, 0.62)),
     "pflaster": nasser_boden("pflaster", (0.13, 0.12, 0.108), (0.065, 0.06, 0.056), (0.54, 0.66), platten=2.4),
     "beton": stoff("beton", (0.22, 0.21, 0.2), 0.55),
+    # The skatepark's light poured concrete and the ramp's sun-dried plank deck.
+    "skatebeton": stoff("skatebeton", (0.56, 0.53, 0.48), 0.6, schmutz=0.25),
+    "rampenholz": stoff("rampenholz", (0.36, 0.22, 0.11), 0.7, schmutz=0.4),
     # Loading Yard's dock: a pale deck over darker walls, so it reads as a block and not as a plate on the road.
     "dockdeck": stoff("dockdeck", (0.42, 0.41, 0.38), 0.7, schmutz=0.3),
     "dockwand": stoff("dockwand", (0.16, 0.155, 0.15), 0.8, schmutz=0.4),
@@ -1582,6 +1585,155 @@ if EIS:
     gelaende("schneefeld", "ufer", schneefeld)
 if WUESTE:
     gelaende("sandfeld", "kies", sandfeld)
+
+
+# ---------- the skatepark ----------
+# The desert's skatepark elements (`skatepark.ts`), built from the game's own measures, so the stunt the game draws
+# over them follows their faces (Stefan, 7 December 2026: render them and split the loop in two, so the car is
+# covered where it should be). A height of h units rises 0.9 h up the screen, as the game draws it (`skatestift.ts`).
+def hz(h):
+    return 0.9 * h * M / HOCH
+
+
+def band(bm, reihe_a, reihe_b):
+    """Quads between two rows of points (x, y, h in units)."""
+    for (a1, a2), (b1, b2) in zip(zip(reihe_a, reihe_a[1:]), zip(reihe_b, reihe_b[1:])):
+        bm.faces.new([bm.verts.new(P(p[0], p[1], hz(p[2]))) for p in (a1, a2, b2, b1)])
+
+
+def looping(e, breite):
+    """A track once round a circle between two concrete pads, as `loopingBild` draws it. The pieces whose driving face
+    looks away from the viewer (`loopLicht` under DECKT) are a part of their own, cut out of the picture again and laid
+    over the car, which goes behind them; the rest lies in the picture."""
+    u, ein = e["u"], e["ein"]
+    q = {"x": -u["y"], "y": u["x"]}
+    r, a0, v, w, laenge = 19, 23, 12, 10, 46
+    rand = breite / 2 - 4
+    boden = lambda a, c: (ein["x"] + u["x"] * a + q["x"] * c, ein["y"] + u["y"] * a + q["y"] * c)
+    stellen = [(a, -v, 0.0, 1.0, 0.0) for a in range(-2, a0, 5)]
+    for i in range(41):
+        phi = i / 40 * 2 * math.pi
+        stellen.append((a0 + r * math.sin(phi), -v + 2 * v * i / 40, r * (1 - math.cos(phi)), math.cos(phi) - math.sin(phi) * u["y"], phi))
+    stellen += [(a, v, 0.0, 1.0, 0.0) for a in range(a0 + 5, laenge + 5, 5)]
+    hinten, vorn_, schienen = bmesh.new(), bmesh.new(), Kiste()
+    for s0, s1 in zip(stellen, stellen[1:]):
+        # The track and, a little outward from the circle's middle, its underside: a band with a thickness.
+        def kante(s, c, dick):
+            a, cc, h, _, phi = s
+            if h > 0 or dick:
+                a, h = a - math.sin(phi) * dick, h + math.cos(phi) * dick - (dick if h == 0 else 0)
+            return (*boden(a, cc + c), max(0.0, h))
+        ziel = vorn_ if (s0[3] + s1[3]) / 2 < 0.5 else hinten
+        for dick in (0.0, -1.2):
+            band(ziel, [kante(s0, -w, dick), kante(s0, w, dick)], [kante(s1, -w, dick), kante(s1, w, dick)])
+        for c in (-w, w):
+            band(ziel, [kante(s0, c, 0.0), kante(s0, c, -1.2)], [kante(s1, c, 0.0), kante(s1, c, -1.2)])
+    teile = [objekt("looping", hinten, "skatebeton")]
+    if vorn_.faces:
+        o = objekt("loopvorn", vorn_, "skatebeton")
+        # It lies over whatever stands on the loop's ground, so its foot is the loop's southmost corner.
+        fuss = max(boden(a, c)[1] for a in (-10, laenge + 12) for c in (-rand, rand))
+        VORN.append((o, {"mesh": "looping", "y": fuss}))
+        teile.append(o)
+    for o in teile:
+        bmesh_flach = o.data
+        bmesh_flach.polygons.foreach_set("use_smooth", np.zeros(len(bmesh_flach.polygons), bool))
+    # Concrete pads across the whole road where the track starts and where it ends.
+    pads = Kiste()
+    for von, bis in ((-10, a0 - r + 2), (a0 + r - 2, laenge + 12)):
+        m_ = boden((von + bis) / 2, 0)
+        pads.box("skatebeton", m_, (u["x"], u["y"]), bis - von, 2 * rand, 0.0, 0.12, fase=0.05)
+    # Steel posts under the loop's sides, two at its front and two at its back.
+    for phi in (math.pi / 2, 3 * math.pi / 2):
+        for seite in (-1, 1):
+            a, c = a0 + r * math.sin(phi), -v + v * phi / math.pi + seite * (w + 1.5)
+            schienen.box("stahl", boden(a, c), (u["x"], u["y"]), 2.2, 2.2, 0.0, hz(r))
+    pads.fertig("loopplatten")
+    schienen.fertig("looppfosten")
+
+
+def rampe(e, breite):
+    """The corkscrew ramp of `rampeBild`: a plank deck level with the road where the car drives on, its edge that
+    faces the viewer rising high above the other towards the lip, standing on its sides and its lip face. As in the
+    game's drawing, height also leans it to the left (SCHRAEG in `skatestift.ts`), so its twist and its high side show
+    on a leg that runs up the screen, and the stunt's car flies along its face."""
+    u, ein = e["u"], e["ein"]
+    q = {"x": -u["y"], "y": u["x"]}
+    laenge, hoch_, halb = 34, 26, breite / 2 - 5
+    hohe = 1 if q["x"] * 0.35 + q["y"] > 0 else -1
+    hoehe = lambda s, t: hoch_ * s ** 1.4 * ((hohe * t + 1) / 2) + 1.5 * s
+    boden = lambda s, t, h=0.0: (ein["x"] + u["x"] * s * laenge + q["x"] * t * halb - 0.35 * h, ein["y"] + u["y"] * s * laenge + q["y"] * t * halb)
+    oben = lambda s, t, dz=0.0: (*boden(s, t, hoehe(s, t)), hoehe(s, t) + dz)
+    deck, unter, seiten = bmesh.new(), bmesh.new(), bmesh.new()
+    ss = [i / 14 for i in range(15)]
+    tt = [-1 + i / 4 for i in range(9)]
+    # Planks across the way with a dark seam between them, over a dark plate.
+    for s0, s1 in zip(ss, ss[1:]):
+        s1_ = s0 + (s1 - s0) * 0.86
+        band(deck, [oben(s0, t, 0.25) for t in tt], [oben(s1_, t, 0.25) for t in tt])
+    band(unter, [oben(s, -1) for s in ss], [oben(s, 1) for s in ss])
+    for t in (-1, 1):
+        band(seiten, [(*boden(s, t), 0.0) for s in ss], [oben(s, t) for s in ss])
+    band(seiten, [(*boden(1, t), 0.0) for t in tt], [oben(1, t) for t in tt])
+    objekt("rampendeck", deck, "rampenholz")
+    objekt("rampenunterbau", unter, "beton")
+    objekt("rampenseiten", seiten, "rampenholz")
+    # Steel edges at the lip and where the car drives on, a strip along each, a hair above the deck.
+    kanten, d = bmesh.new(), 1.4 / laenge
+    for s0, s1 in ((0.0, d), (1.0 - d, 1.0)):
+        band(kanten, [oben(s0, t, 0.35) for t in tt], [oben(s1, t, 0.35) for t in tt])
+    objekt("rampenkanten", kanten, "stahl")
+
+
+def steilkurve(e, bahn_):
+    """The banked turn of `steilkurveBild`: the corner's outer bank, curved, a concrete face sloping down from its
+    coping onto the road, raised along a curve so it reads as a bowl, with a steel coping and its back wall."""
+    k, u = e["ecke"], e["u"]
+    aus = e["kunst"]["aus"]
+    l_ab = math.hypot(aus["x"] - k["x"], aus["y"] - k["y"])
+    ab = {"x": (aus["x"] - k["x"]) / l_ab, "y": (aus["y"] - k["y"]) / l_ab}
+    breite = bahn_["breite"]
+    aussen = bahn_["links"] if u["x"] * ab["y"] - u["y"] * ab["x"] > 0 else bahn_["rechts"]
+    nah = [p for p in aussen if math.hypot(p["x"] - k["x"], p["y"] - k["y"]) < breite * 0.8]
+    pts = [(nah[0]["x"] - u["x"] * breite * 0.6, nah[0]["y"] - u["y"] * breite * 0.6), (nah[0]["x"], nah[0]["y"]), (nah[-1]["x"], nah[-1]["y"]), (nah[-1]["x"] + ab["x"] * breite * 0.6, nah[-1]["y"] + ab["y"] * breite * 0.6)]
+    for _ in range(3):
+        neu_ = [pts[0]]
+        for a, b in zip(pts, pts[1:]):
+            neu_ += [(0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]), (0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1])]
+        pts = neu_ + [pts[-1]]
+    n = len(pts) - 1
+    fuss = []
+    for i, p in enumerate(pts):
+        a, b = pts[max(0, i - 1)], pts[min(n, i + 1)]
+        tl = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
+        tx, ty = (b[0] - a[0]) / tl, (b[1] - a[1]) / tl
+        innen = 1 if (k["x"] - p[0]) * -ty + (k["y"] - p[1]) * tx > 0 else -1
+        dicke = math.sin(math.pi * i / n) ** 0.6
+        fuss.append((p[0] - ty * innen * 17 * dicke, p[1] + tx * innen * 17 * dicke, 8 * dicke))
+    lagen = [i / 8 for i in range(9)]
+    flaeche_ = bmesh.new()
+    reihen = [[(f[0] + (p[0] - f[0]) * t, f[1] + (p[1] - f[1]) * t, f[2] * t * t) for p, f in zip(pts, fuss)] for t in lagen]
+    for r0, r1 in zip(reihen, reihen[1:]):
+        band(flaeche_, r0, r1)
+    rueck = bmesh.new()
+    band(rueck, [(p[0], p[1], f[2]) for p, f in zip(pts, fuss)], [(p[0], p[1], 0.0) for p in pts])
+    objekt("steilkurve", flaeche_, "skatebeton")
+    objekt("steilkurvenwand", rueck, "skatebeton")
+    kante = Kiste()
+    for (p0, f0), (p1, f1) in zip(zip(pts, fuss), zip(pts[1:], fuss[1:])):
+        hm = hz((f0[2] + f1[2]) / 2)
+        kante.box("stahl", ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2), (p1[0] - p0[0], p1[1] - p0[1]), math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + 0.3, 1.6, hm, hm + 0.12)
+    kante.fertig("steilkurvenkante")
+
+
+SKATEPARK = bool(WUESTE and bahn.get("skatepark"))
+for e in bahn.get("skatepark") or [] if WUESTE else []:
+    if e["art"] == "looping":
+        looping(e, bahn["breite"])
+    elif e["art"] == "rolle":
+        rampe(e, bahn["breite"])
+    else:
+        steilkurve(e, bahn)
 if DSCHUNGEL:
     gelaende("waldboden", "pfad", waldfeld)
 # For looking at a style: the car at its tee, in its teal.
@@ -1780,7 +1932,7 @@ def vorn_schicht():
     aus.save()
     # Where the picture's top left lies in the game; `bahn.mjs` adds how it is cut into tiles. The game knows the
     # desert's day as `nachmittag`, the light its maps are rendered in.
-    json.dump({"licht": ("nachmittag" if WUESTE else "dschungel" if DSCHUNGEL else "tag") if TAG else "nacht", "karte": {"x": r["x"], "y": r["y"], "dichte": DICHTE}, "vorn": stuecke, "lichter": LICHTER, **({"wind": WIND} if WIND else {}), **({"dach": DACH} if DACH and EIS else {})}, open(OUT.replace(".png", "-vorn.json"), "w"))
+    json.dump({"licht": ("nachmittag" if WUESTE else "dschungel" if DSCHUNGEL else "tag") if TAG else "nacht", "karte": {"x": r["x"], "y": r["y"], "dichte": DICHTE}, "vorn": stuecke, "lichter": LICHTER, **({"wind": WIND} if WIND else {}), **({"dach": DACH} if DACH and EIS else {}), **({"skatepark": True} if SKATEPARK else {})}, open(OUT.replace(".png", "-vorn.json"), "w"))
     print("vorn", len(stuecke), breit, hoch)
 
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { collectErrors } from "./spieltest";
+import { collectErrors, geladen, tierabstand } from "./spieltest";
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 const yard = "window.game.scene.getScenes(true)[0]";
@@ -7,8 +7,8 @@ const bereit = "window.game?.scene.getScenes(true)[0]?.view?.height";
 
 // The desert stands in its afternoon (Stefan, 7 December 2026: light L2 of the vault's
 // `Work/Grafikstudie/Wuestenwelt`): its sprites come from the sheets rendered under that sun, and what moves in its
-// yards shows as a sprite, the loading yard's deck and the tipper's skip by their pitch. The skatepark elements,
-// which no picture holds, are still the game's own, on a layer around them.
+// yards shows as a sprite, the loading yard's deck and the tipper's skip by their pitch. The skatepark elements stand
+// in the picture (Stefan, 7 December 2026), so the game paints no layer of its own for them.
 test("Die Wüste liegt im Nachmittagslicht, mit Bus, Rampe und Kipper als Bildern", async ({ page }) => {
   const tag = () =>
     page.evaluate<{ blaetter: string[]; kegel: boolean; bilder: string[]; skatepark: boolean }>(`(() => {
@@ -42,7 +42,7 @@ test("Die Wüste liegt im Nachmittagslicht, mit Bus, Rampe und Kipper als Bilder
   await expect
     .poll(async () => (await tag()).bilder)
     .toEqual(expect.arrayContaining(["tipperBed:0", "quarryGravel:0", expect.stringMatching(/^chock:/)]));
-  expect((await tag()).skatepark).toBe(true);
+  expect((await tag()).skatepark).toBe(false);
   await page.evaluate(`${yard}.pit.release()`);
   await expect.poll(async () => (await tag()).bilder).toContain("tipperBed:5");
   expect(errors).toEqual([]);
@@ -92,4 +92,40 @@ test("Ohne WebGL bleibt das Bild des Spiels, mit seinen Requisiten", async ({ pa
     })()`),
   ).toEqual({ kacheln: 0, waende: true, requisiten: true });
   expect(errors).toEqual([]);
+});
+
+// The desert's lizards, vultures and tumbleweeds are rendered pictures while the painted map shows (Stefan,
+// 7 December 2026), and with the game's own picture the drawn ones.
+test("Eidechse, Geier und Steppenläufer sind gerenderte Bilder, solange die gemalte Karte liegt", async ({
+  page,
+}) => {
+  const tiere = () =>
+    tierabstand(page, "nachmittagkleintiere", ["echse0", "echse1", "geier0", "geier1", "ballen0"]);
+  await page.goto("/examples/restwert/?bahn=staubtrichter");
+  await page.waitForFunction(bereit);
+  await expect.poll(async () => geladen(await tiere())).toBeLessThan(1);
+  await page.goto("/examples/restwert/?bahn=staubtrichter&grafik=comic");
+  await page.waitForFunction(bereit);
+  expect(await tiere()).toBe(-1);
+});
+
+// The loop's near half is a cut-out piece over the stunt's car (depth 3.05), so the car goes behind it (Stefan,
+// 7 December 2026: split the loop in two, so the car is covered where it should be).
+test("Der vordere Bogen des Loopings liegt über dem Wagen im Stunt", async ({ page }) => {
+  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.waitForFunction(bereit);
+  const bogen = () =>
+    page.evaluate<number[]>(`(() => {
+      const s = ${yard}, e = s.bahn.skatepark[0], x = e.ein.x + e.u.x * 23, y = e.ein.y + e.u.y * 23 - 20;
+      return s.children.list
+        .filter((o) => o.name === "nachtvorn" && o.x <= x && o.x + o.displayWidth >= x && o.y <= y && o.y + o.displayHeight >= y)
+        .map((o) => o.depth);
+    })()`);
+  await expect.poll(async () => (await bogen()).length).toBeGreaterThan(0);
+  expect(Math.max(...(await bogen()))).toBeGreaterThan(3.05);
+  expect(
+    await page.evaluate(
+      `${yard}.children.list.some((o) => (o.name === "anlauf-oben" || o.name === "anlauf-skatepark") && o.visible)`,
+    ),
+  ).toBe(false);
 });

@@ -200,7 +200,7 @@ class Nachtrender {
     this.figuren.setzeLicht(licht(id));
     this.legen(id);
     // The painted sprites take the night's tint only at night; by day only their rendered stand-ins come in.
-    this.ton.an(this.tag);
+    this.ton.an(licht(id));
     kegel.an = false;
     ersatz.zeichnen = this.figuren.zeichnen;
     scene.cameras.main.setBackgroundColor(RAND[licht(id)]);

@@ -17,6 +17,10 @@ one, a wheel and a handlebar in the air. One sheet, the lamp at half strength: t
 taubenflug0, taubenflug1, fleder0, fleder1, zeitung0, 16 units at 6 px), built here: on a painted map the drawn ones
 looked flat (Stefan, 7 December 2026). One sheet like the scooters, `kleintiere-nacht`.
 `schneemann`: the ice world's row of breakables, built here like the scooters, by day only (with `tag`).
+`wuestentiere`: the desert's roadside animals for a painted map in the frames of the game's own sheet
+(`kleintierbild.ts`: echse0, echse1, geier0, geier1, ballen0, 16 units at 6 px), with `nachmittag` only: the game's
+lizard, a vulture built here with its wings spread and raised, and a tumbleweed of dry twigs (Stefan, 7 December
+2026: render the lizards, birds and rolling brush too). No shadow on the ground, which the game draws itself.
 `reihe`: the row of breakables of the jungle (with `dschungel`: young palms) or the desert (with `nachmittag`: ribbed
 column cacti), built here like the snowmen, in the layout of the game's drawn row (`reihenbild.ts`): the whole
 plant, what is left of it, and two pieces in the air, as `reihe-<light>` (Stefan, 7 December 2026: the drawn palms
@@ -488,6 +492,73 @@ def schneemann():
     aus.file_format = "PNG"
     aus.save()
     print("schneemann", breit, hoch)
+
+
+def wuestentiere():
+    """The desert's roadside animals (`wuestentiere` in the docstring above), as `kleintiere-nachmittag`."""
+    import random
+    d, f = 6, 16
+    breit, hoch = 5 * f * d, f * d
+    s, lampe, _ = szene(breit, hoch, d)
+    for o in s.objects:
+        if o.type == "MESH" and o.is_shadow_catcher:
+            o.hide_render = True
+    me = spielmesh.netz(MODELLE, "lizard")
+    for m in spielmesh.stoffe():
+        me.materials.append(m)
+    lang = max(v.co.x for v in me.vertices) - min(v.co.x for v in me.vertices)
+    for k in range(2):  # facing east like the drawn one, its body swung one way and the other
+        o = bpy.data.objects.new(f"echse{k}", me)
+        o.location = ort((k + 0.5) * f * d, 0.55 * f * d, breit, hoch, d)
+        o.scale = (12 * M / lang,) * 3
+        o.rotation_euler = (0, 0, 0.18 if k else -0.18)
+        s.collection.objects.link(o)
+    stoff = {
+        "feder": spielmesh.stoff("feder", 0.7, farbe=(0.07, 0.045, 0.03)),
+        "schwinge": spielmesh.stoff("schwinge", 0.7, farbe=(0.12, 0.08, 0.05)),
+        "spitze": spielmesh.stoff("spitze", 0.7, farbe=(0.03, 0.025, 0.02)),
+        "kopf": spielmesh.stoff("kopf", 0.6, farbe=(0.55, 0.28, 0.22)),
+        "kragen": spielmesh.stoff("kragen", 0.8, farbe=(0.55, 0.5, 0.42)),
+        "zweig": spielmesh.stoff("zweig", 0.85, farbe=(0.36, 0.24, 0.12)),
+    }
+
+    def leer(name, eltern=None, ort_=(0, 0, 0), drehung=(0, 0, 0)):
+        o = bpy.data.objects.new(name, None)
+        o.parent, o.location, o.rotation_euler = eltern, ort_, drehung
+        s.collection.objects.link(o)
+        return o
+
+    def kugel(eltern, ort_, mass, mat):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1, location=ort_)
+        o = bpy.context.object
+        o.scale, o.parent = mass, eltern
+        o.data.materials.append(stoff[mat])
+        bpy.ops.object.shade_smooth()
+
+    for k in range(2):  # a vulture from above: broad dark wings, pale ruff, bare reddish head; spread, then raised
+        vogel = leer(f"geier{k}", None, ort((k + 2.5) * f * d, 0.5 * f * d, breit, hoch, d), (PHI, 0, 0))
+        vogel.scale = (M,) * 3
+        kugel(vogel, (0, 0, 0), (2.3, 0.95, 0.8), "feder")
+        kugel(vogel, (1.9, 0, 0.25), (0.75, 0.8, 0.6), "kragen")
+        kugel(vogel, (2.8, 0, 0.35), (0.5, 0.42, 0.42), "kopf")
+        kugel(vogel, (-2.6, 0, 0), (1.0, 0.9, 0.15), "feder")
+        for seite in (-1, 1):
+            gelenk = leer("gelenk", vogel, (0.2, seite * 0.7, 0.3), (seite * (0.85 if k else 0.08), 0, seite * 0.1))
+            kugel(gelenk, (0, seite * 3.0, 0), (1.4, 3.0, 0.13), "schwinge")
+            for n in range(4):  # the fingered tip
+                kugel(gelenk, (0.9 - n * 0.6, seite * (5.9 + 0.25 * n), 0.02), (0.28, 0.9, 0.1), "spitze")
+    # The tumbleweed: rings of thin twig in every direction around one middle.
+    wurf = random.Random(7)
+    ballen = leer("ballen0", None, ort(4.5 * f * d, 0.55 * f * d, breit, hoch, d) + Vector((0, 0, 4.5 * M)))
+    ballen.scale = (M,) * 3
+    for n in range(34):
+        bpy.ops.mesh.primitive_torus_add(major_radius=3.2 + 1.4 * wurf.random(), minor_radius=0.09, major_segments=40, minor_segments=5,
+                                         rotation=(wurf.uniform(0, math.pi), wurf.uniform(0, math.pi), wurf.uniform(0, math.pi)))
+        o = bpy.context.object
+        o.parent = ballen
+        o.data.materials.append(stoff["zweig"])
+    rendern(s, lampe, f"{AUS}/kleintiere", [(k * f * d, 0, f * d) for k in range(5)])
+    print("wuestentiere")
 
 
 def reihe():
@@ -1310,6 +1381,9 @@ if NUR == "schnee":
     raise SystemExit
 if NUR == "reihe":
     reihe()
+    raise SystemExit
+if NUR == "wuestentiere":
+    wuestentiere()
     raise SystemExit
 if NUR == "blech":
     blech()

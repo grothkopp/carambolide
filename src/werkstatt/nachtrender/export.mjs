@@ -112,7 +112,7 @@ const data = await page.evaluate(`(async () => {
   });
   return JSON.parse(JSON.stringify({
     id, height, torY, rect: r,
-    bahn: { punkte: bahn.punkte, links: bahn.links, rechts: bahn.rechts, breite: bahn.breite, tor: bahn.tor, abkuerzung: bahn.abkuerzung, abzweige: bahn.abzweige },
+    bahn: { punkte: bahn.punkte, links: bahn.links, rechts: bahn.rechts, breite: bahn.breite, tor: bahn.tor, abkuerzung: bahn.abkuerzung, abzweige: bahn.abzweige, skatepark: bahn.skatepark },
     waende, stuecke: bandenplan(waende.filter((w) => !w.bruch && !w.unsichtbar), info),
     bauten, parker, lampen: stadt ? sw.laternenOrte(info) : [],
     biom: bahn.biom, lauf, requisiten, grate, wuestenland, baeume,

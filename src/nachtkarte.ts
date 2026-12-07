@@ -14,6 +14,8 @@ export type Notiz = {
   // The light it is rendered in: the city's night, the ice world's clear winter day, the desert's afternoon or the
   // jungle's noon.
   licht?: "nacht" | "tag" | "nachmittag" | "dschungel";
+  // The skatepark's elements stand in the picture, the loop's near half among its cut-out pieces.
+  skatepark?: boolean;
   // `dichte`: its px per unit where that is not DICHTE (a painted map, `werkstatt/nachtrender/malen.py`, has 3).
   karte: {
     x: number;

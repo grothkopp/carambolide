@@ -3,6 +3,7 @@ import reiheStadt from "./assets/studie/reihe-stadt.webp";
 import reiheDschungel from "./assets/studie/reihe-dschungel.webp";
 import reiheEis from "./assets/studie/reihe-eis.webp";
 import reiheWueste from "./assets/studie/reihe-wueste.webp";
+import tiereWueste from "./assets/studie/kleintiere-nachmittag.webp";
 import tiereStadt from "./assets/studie/kleintiere-nacht.webp";
 import tiereEis from "./assets/studie/kleintiere-tag.webp";
 import huegelEis from "./assets/studie/huegel-tag.webp";
@@ -27,10 +28,11 @@ export const DAZU: Record<Licht, [string, string][]> = {
   ],
   nachmittag: [
     ["sandwind", sandwind],
-    ["tagreihe-wueste", reiheWueste],
+    ["nachmittagreihe-wueste", reiheWueste],
+    ["nachmittagkleintiere", tiereWueste],
   ],
   dschungel: [
     ["dschungelbusch", buschDschungel],
-    ["tagreihe-dschungel", reiheDschungel],
+    ["dschungelreihe-dschungel", reiheDschungel],
   ],
 };

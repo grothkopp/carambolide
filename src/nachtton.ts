@@ -6,20 +6,23 @@ import type Phaser from "phaser";
 // with a rendered stand-in (`nachtreihe-stadt`, the city's e-scooters from `werkstatt/nachtrender/figuren.py`, which
 // looked flat beside the rendered props, Stefan, 6 December 2026) takes that instead, in its layout, and so do the
 // city's pigeons, bats and newspaper (`nachtkleintiere`), which looked flat on the painted map. By day nothing
-// is darkened; only the day's stand-ins come in (`tagreihe-eis`, the ice world's snowmen, `tagreihe-wueste` and
-// `tagreihe-dschungel`, the desert's cacti and the jungle's palms, and `tagkleintiere`, the ice world's hare and
-// gull), and smoke brings its own day picture; fallen parts are rendered pictures in every light (`blechteile.ts`),
+// is darkened; only the day's stand-ins come in, each named for its light (`tagreihe-eis`, the ice world's snowmen,
+// `nachmittagreihe-wueste` and `dschungelreihe-dschungel`, the desert's cacti and the jungle's palms,
+// `tagkleintiere`, the ice world's hare and gull, and `nachmittagkleintiere`, the desert's lizard, vulture and
+// tumbleweed), and smoke brings its own day picture; fallen parts are rendered pictures in every light (`blechteile.ts`),
 // so their painted sheet is darkened only where one fell before the picture showed.
 // A stand-in that holds only some of a sheet's frames: a strip of squares, these frames in this order.
 const FELDER: Record<string, string[]> = {
   tagkleintiere: ["hase0", "hase1", "moewe0", "moewe1"],
+  nachmittagkleintiere: ["echse0", "echse1", "geier0", "geier1", "ballen0"],
   nachtkleintiere: ["taube0", "taube1", "taubenflug0", "taubenflug1", "fleder0", "fleder1", "zeitung0"],
 };
 const TON = "rgba(7, 11, 26, 0.6)",
   GEMALT = /^(kleintiere|kaputtreihe-|blechteile-|qualm)/,
   echt = new Map<string, { von: HTMLCanvasElement; kopie: HTMLCanvasElement }>(),
   offen: string[] = [];
-let tag = false;
+// The light of the picture that shows: its stand-ins are named for it.
+let licht = "nacht";
 
 function flaeche(scene: Phaser.Scene, key: string) {
   const bild = scene.textures.exists(key) && scene.textures.get(key).getSourceImage();
@@ -30,8 +33,8 @@ function abdunkeln(scene: Phaser.Scene, key: string) {
   const canvas = flaeche(scene, key);
   // A texture made anew under the same key is another canvas, and still light.
   if (!canvas || echt.get(key)?.von === canvas) return;
-  const statt = (tag ? "tag" : "nacht") + key.replace("kaputt", "");
-  if (tag && !scene.textures.exists(statt)) return;
+  const statt = licht + key.replace("kaputt", "");
+  if (licht !== "nacht" && !scene.textures.exists(statt)) return;
   const kopie = document.createElement("canvas");
   kopie.width = canvas.width;
   kopie.height = canvas.height;
@@ -70,10 +73,10 @@ export function nachtton(scene: Phaser.Scene) {
   scene.textures.on("addtexture", merke);
   scene.events.once("shutdown", () => scene.textures.off("addtexture", merke));
   return {
-    // `beiTag`: the picture is a day's, so nothing darkens.
-    an(beiTag = false) {
-      if (beiTag !== tag) this.aus();
-      tag = beiTag;
+    // `bild`: the light of the picture; by day nothing darkens.
+    an(bild = "nacht") {
+      if (bild !== licht) this.aus();
+      licht = bild;
       for (const key of scene.textures.getTextureKeys()) if (GEMALT.test(key)) abdunkeln(scene, key);
     },
     aus() {

@@ -22,6 +22,7 @@ import fein2 from "./assets/anfahrtsbild-requisiten-4-2.webp";
 import wagenFein from "./assets/anfahrtsbild-wagen-4.webp";
 import { durchfahrtbild } from "./abkuerzung";
 import { ersatz } from "./ersatzbild";
+import { kartenId, notiz } from "./nachtkarte";
 import { skateparkBild } from "./skateparkbild";
 import blechFein from "./assets/anfahrtsbild-blech-4.webp";
 import rolle from "./assets/anfahrtsbild-rolle.webp";
@@ -88,7 +89,8 @@ export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, ba
   bisher?.abbauen();
   // A stand-in's picture covers all of this: painting it too cost the load and showed for a moment before it.
   if (!ersatz.bild?.(id, height)) return malen(scene, id, height, bahn, waende);
-  const eigen = nurAufbauten(scene, bahn);
+  // Where the picture holds the skatepark too (Stefan, 7 December 2026: render it), the game paints none of it.
+  const eigen = notiz(kartenId(id, height))?.skatepark ? [] : nurAufbauten(scene, bahn);
   function abbauen() {
     scene.events.off("shutdown", abbauen);
     for (const obj of eigen) obj?.destroy();
