@@ -5,7 +5,7 @@ import type Phaser from "phaser";
 type Klang = {
   muted: boolean;
   engine: Phaser.Sound.WebAudioSound | null;
-  radio: { audio: HTMLAudioElement };
+  radio: { audio: HTMLAudioElement; pegel: number };
 };
 
 export function tonPruefen(scene: Phaser.Scene) {
@@ -28,7 +28,7 @@ export function tonPruefen(scene: Phaser.Scene) {
       `Web Audio   ${sound.context?.state ?? "keiner"}  gesperrt ${sound.locked}  stumm ${sound.mute}`,
       `Ton-Schalter ${klang.muted ? "aus" : "an"}  Lautstaerke ${sound.volume}`,
       `Motor       ${e ? (e.isPlaying ? "laeuft" : "steht") : "fehlt"}  vol ${e?.volume.toFixed(2)}  rate ${e?.rate.toFixed(2)}`,
-      `Radio       ${r.paused ? "pausiert" : "spielt"}  vol ${r.volume}  t ${r.currentTime.toFixed(0)}`,
+      `Radio       ${r.paused ? "pausiert" : "spielt"}  vol ${klang.radio.pegel.toFixed(2)}  t ${r.currentTime.toFixed(0)}`,
       `Beruehrungen ${gesten}  sichtbar ${document.visibilityState}  Fokus ${document.hasFocus()}`,
     ].join("\n");
   };

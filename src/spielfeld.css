@@ -594,7 +594,8 @@ body:has(#autoradio:not([hidden])) .funk {
   font: inherit;
   font-weight: 700;
 }
-.sprachauswahl {
+.sprachauswahl,
+.lautstaerke {
   padding: 4px 10px;
   color: var(--papier);
   display: flex;
@@ -1053,4 +1054,10 @@ body:has(#autoradio:not([hidden])) .funk {
     translate: 0 0;
     padding: 80px 0 40px;
   }
+}
+.lautstaerke input {
+  flex: 0 1 140px;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--gold, #ffcf61);
 }

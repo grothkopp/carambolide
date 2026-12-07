@@ -1,6 +1,7 @@
 import { setText } from "./sprache";
 import { autoradio } from "./autoradio";
 import { playFx } from "./effektklang";
+import { folgen, reglerBinden } from "./lautstaerke";
 import type Phaser from "phaser";
 import kies from "./assets/audio/kies.wav";
 import bande from "./assets/audio/bande.wav";
@@ -74,9 +75,16 @@ export class YardAudio {
       // The control still works for the open page if storage is unavailable.
     }
     this.render();
+    // The effects' slider is the sound manager's master volume; the music's acts on the radio.
+    const regler = new AbortController(),
+      sound = scene.sound as Phaser.Sound.WebAudioSoundManager;
+    this.radio.verbinden(sound.context);
+    folgen(({ effekte }) => (scene.sound.volume = effekte), regler.signal);
+    reglerBinden(regler.signal);
     this.button.addEventListener("click", this.toggle);
     this.kombo?.addEventListener("kasse", this.kasse);
     scene.events.once("shutdown", () => {
+      regler.abort();
       this.button.removeEventListener("click", this.toggle);
       this.kombo?.removeEventListener("kasse", this.kasse);
       this.engine?.destroy();
@@ -142,7 +150,8 @@ export class YardAudio {
     const ctx = (this.scene.sound as { context?: AudioContext }).context;
     if (!ctx || ctx.state !== "running") return;
     try {
-      playFx(ctx, kind, step);
+      // Through the sound manager's master, so the effects' slider and the sound switch reach them too.
+      playFx(ctx, kind, step, (this.scene.sound as Phaser.Sound.WebAudioSoundManager).destination);
     } catch {
       // Ignore blocked Web Audio playback.
     }

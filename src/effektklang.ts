@@ -17,7 +17,7 @@ function kasse(tone: Ton, tricks: number) {
   tone("sine", [3136, 3136], [n * 0.05, 0.32], 0.035);
 }
 
-function tonfolge(ctx: AudioContext): Ton {
+function tonfolge(ctx: AudioContext, ziel: AudioNode): Ton {
   const now = ctx.currentTime;
   return (type, freq, time, vol = 0.08) => {
     const osc = ctx.createOscillator(),
@@ -28,14 +28,14 @@ function tonfolge(ctx: AudioContext): Ton {
     gain.gain.setValueAtTime(0.001, now + time[0]);
     gain.gain.linearRampToValueAtTime(vol, now + time[0] + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.001, now + time[0] + time[1]);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(ziel);
     osc.start(now + time[0]);
     osc.stop(now + time[0] + time[1] + 0.02);
   };
 }
 
-export function playFx(ctx: AudioContext, kind: string, step: number) {
-  const tone = tonfolge(ctx);
+export function playFx(ctx: AudioContext, kind: string, step: number, ziel: AudioNode = ctx.destination) {
+  const tone = tonfolge(ctx, ziel);
   if (kind === "kombo") kasse(tone, step);
   else akzent(tone, kind, step);
 }

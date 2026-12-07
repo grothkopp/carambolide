@@ -1,5 +1,6 @@
 import { setText } from "./sprache";
 import plan from "./radio.json" with { type: "json" };
+import { folgen } from "./lautstaerke";
 
 // The car radio at the bottom edge: it plays the songs in assets/radio one after another, names the one playing on
 // its display, skips both ways and switches the music on and off apart from the game sound, on the radio and in the
@@ -49,6 +50,9 @@ class Autoradio {
   private readonly musik = this.box.querySelector<HTMLButtonElement>(".radio-musik")!;
   private readonly menue = document.querySelector<HTMLButtonElement>("#musik");
   private readonly audio = new Audio();
+  // The music's slider acts on this gain once the game's Web Audio is there (`verbinden`): iOS ignores an audio
+  // element's own volume and played the radio at 1 instead of 0.5 (Stefan, 6 and 7 December 2026).
+  private regler?: GainNode;
   private songs: Song[] = [];
   private nr = 0;
   private an: boolean;
@@ -59,7 +63,10 @@ class Autoradio {
 
   constructor() {
     ({ an: this.an, titel: this.gemerkt, zeit: this.ab } = lesen());
-    this.audio.volume = 0.5;
+    folgen(({ musik }) => {
+      if (this.regler) this.regler.gain.value = musik;
+      else this.audio.volume = musik;
+    });
     this.audio.addEventListener("ended", () => this.springe(1));
     this.audio.addEventListener("loadedmetadata", () => {
       if (this.ab < this.audio.duration - 1) this.audio.currentTime = this.ab;
@@ -82,6 +89,25 @@ class Autoradio {
       },
       { once: true },
     );
+  }
+
+  // How loud the music plays, through the gain where there is one.
+  get pegel() {
+    return this.regler ? this.regler.gain.value : this.audio.volume;
+  }
+
+  // Leads the radio through the game's Web Audio, where its volume holds on every device.
+  verbinden(ctx: AudioContext | undefined) {
+    if (this.regler || !ctx) return;
+    try {
+      const quelle = ctx.createMediaElementSource(this.audio);
+      this.regler = ctx.createGain();
+      this.regler.gain.value = this.audio.volume;
+      quelle.connect(this.regler).connect(ctx.destination);
+      this.audio.volume = 1;
+    } catch {
+      // The element's own volume stays the music's.
+    }
   }
 
   laden(songs: Song[]) {
