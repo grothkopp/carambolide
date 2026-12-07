@@ -43,7 +43,7 @@ test.describe("auf dem kleinsten Handy", () => {
   test("Die Zughilfe schiebt die Tafel nicht über den ersten Halt", async ({ page }) => {
     await page.goto("/examples/restwert/");
     await expect(page.locator("#bahninfo .zughilfe")).toBeVisible();
-    const label = (await page.locator('[data-course="hof"] span').boundingBox())!;
+    const label = (await page.locator('[data-course="hof"]').boundingBox())!;
     const panel = (await page.locator("#bahninfo").boundingBox())!;
     expect(label.y + label.height).toBeLessThanOrEqual(panel.y);
   });

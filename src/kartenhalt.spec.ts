@@ -4,8 +4,7 @@ import { selectWorld } from "./spieltest";
 test.use({ hasTouch: true });
 test("Alle sichtbaren Halte lassen sich auch am Rand ihres Kreises einzeln antippen", async ({ page }) => {
   await page.goto("/examples/restwert/");
-  await page.getByRole("button", { name: "Welten", exact: true }).tap();
-  const atlas = page.locator("#weltatlas");
+  const atlas = page.locator("#clubhaus");
   const stops = atlas.getByRole("group").getByRole("button");
   for (const [width, height] of [
     [320, 568],

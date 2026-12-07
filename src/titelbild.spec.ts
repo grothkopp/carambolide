@@ -71,10 +71,10 @@ for (const [width, height] of [
     expect(new URL(fonts[0]).origin).toBe(new URL(page.url()).origin);
 
     const title = (await page.locator("#clubtitel").boundingBox())!,
-      worlds = (await page.locator("#atlas-oeffnen").boundingBox())!,
+      language = (await page.locator(".clubkopf select").boundingBox())!,
       head = (await page.locator(".clubkopf").boundingBox())!;
     expect(title.x).toBeGreaterThanOrEqual(0);
     expect(title.y).toBeGreaterThanOrEqual(0);
-    expect(title.x + title.width).toBeLessThan(worlds.x);
+    expect(title.x + title.width).toBeLessThan(language.x);
     expect(title.y + title.height).toBeLessThanOrEqual(head.y + head.height);
   });

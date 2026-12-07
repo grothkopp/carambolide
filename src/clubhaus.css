@@ -168,108 +168,12 @@
   grid-template-columns: minmax(0, 1fr) clamp(208px, 30vw, 370px);
   min-height: 0;
 }
-.karte {
-  position: relative;
-  min-height: 0;
-  line-height: 0;
-}
-.karte picture,
-.landschaft {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.halt {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 44px;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  color: #fff4d5;
-  font:
-    750 clamp(12px, 1.8vw, 16px)/1 system-ui,
-    sans-serif;
-}
-.halt b {
-  display: grid;
-  place-items: center;
-  border: 3px solid #fff3d4;
-  border-radius: 50%;
-  box-shadow: 0 2px 0 2px #312332;
-  background: #244549;
-  width: 32px;
-  height: 32px;
-  font-size: 16px;
-  z-index: 1;
-}
-.halt span {
-  position: absolute;
-  top: calc(50% + 15px);
-  border: 1px solid #ffebcf;
-  background: #292432;
-  padding: 4px 8px;
-  white-space: nowrap;
-  box-shadow: 2px 2px #372936;
-}
-.halt[aria-pressed="true"] b,
-.halt[aria-pressed="true"] span {
-  background: #ffcf61;
-  color: #26222e;
-}
-.halt.gesperrt b {
-  border-style: dashed;
-  border-color: #b7a999;
-  background: #423946;
-  color: #cfc3b3;
-}
-.halt.gesperrt b::after {
-  content: "";
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 2px solid #292432;
-  background: #d9c6a9;
-}
-.halt.gesperrt:not([aria-pressed="true"]) span {
-  color: #c7bba9;
-}
-.halt:is(:hover, :focus-visible) b {
-  outline: 3px solid #24494e;
-  outline-offset: 3px;
-}
-.halt[data-course="hof"] {
-  left: 34%;
-  top: 71%;
-}
-.halt[data-course="prallhof"] {
-  left: 65%;
-  top: 40%;
-}
 #bahninfo {
   overflow-y: auto;
   border-left: 2px solid #594d59;
   display: flex;
   flex-direction: column;
   justify-content: safe center;
-}
-.panorama {
-  width: 100%;
-  height: clamp(64px, 12vh, 110px);
-  object-fit: cover;
-  object-position: center;
-}
-/* A course past the board's three stops: the world map around it fills the frame. */
-.weiter .panorama {
-  object-fit: cover;
 }
 .kartendaten {
   padding: clamp(12px, 2vw, 24px);
@@ -461,33 +365,12 @@
     justify-content: flex-start;
     font-size: 0.8rem;
   }
-  .clubkopf #atlas-oeffnen,
   .clubkopf select {
     grid-row: 1 / 3;
     padding-inline: 8px;
   }
   .clublayout {
-    display: block;
-  }
-  .karte {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: max(100%, 56.25dvh);
-    aspect-ratio: 9/16;
-  }
-  .landschaft {
-    display: block;
-    aspect-ratio: 9/16;
-  }
-  .halt[data-course="hof"] {
-    left: 43%;
-    top: 51%;
-  }
-  .halt[data-course="prallhof"] {
-    left: 67%;
-    top: 26%;
+    flex: 1;
   }
   #bahninfo {
     display: block;
@@ -496,18 +379,6 @@
     border: 2px solid #665767;
     border-top: 3px solid #ffca60;
     background: #302b37;
-  }
-  .panorama {
-    position: absolute;
-    top: 8px;
-    right: 12px;
-    width: 72px;
-    height: 45px;
-    object-fit: contain;
-  }
-  #bahninfo h3,
-  .rekord {
-    padding-right: 78px;
   }
   .kartendaten {
     padding: 7px 12px;
@@ -534,10 +405,6 @@
   }
 }
 @media (max-width: 360px) and (orientation: portrait) {
-  /* Its longer names and jobs would push the panel over stop 1. */
-  .weiter .auftragstext {
-    display: none;
-  }
   /* On the practice yard the pull line takes the job line's place; the course repeats the job. */
   #bahninfo:has(.zughilfe:not([hidden])) .auftragstext {
     display: none;
@@ -546,22 +413,33 @@
     margin: 3px 0;
     font-size: 14px;
   }
-  #bahninfo.weiter h3 {
-    font-size: 22px;
-  }
-  .clubkopf #atlas-oeffnen,
   .clubkopf select {
     padding-inline: 5px;
     font-size: 0.875rem;
   }
 }
-/* Up to 560 px high in landscape the panel ran past the window and cut the start buttons off (blind review,
-   6 December 2026): the paint shop folds to its swatch there too, and the course picture goes. */
+/* Upright, the course panel lies under the map of the worlds. */
+@media (orientation: portrait) {
+  .clublayout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  #bahninfo {
+    max-height: 52dvh;
+    border-left: 0;
+    border-top: 3px solid #ffca60;
+  }
+}
+/* A low window keeps the panel to what it held before the map of the worlds joined it: the course's tip and the
+   world's life would push the stars under the start buttons. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .panorama {
+  #bahninfo .weltlinie,
+  #bahninfo .weltleben {
     display: none;
   }
 }
+/* Up to 560 px high in landscape the panel ran past the window and cut the start buttons off (blind review,
+   6 December 2026): the paint shop folds to its swatch there too. */
 @media (max-width: 640px) and (orientation: portrait), (max-height: 560px) and (orientation: landscape) {
   .wertung {
     position: relative;
@@ -602,12 +480,9 @@
   }
 }
 @media (orientation: landscape) and (max-height: 430px) {
-  .weiter .auftragstext {
+  /* The world and its stars stand over the map already. */
+  #bahninfo .weltort {
     display: none;
-  }
-  .weiter #abschlag {
-    justify-content: center;
-    padding: 0 3px;
   }
   .clubplatte {
     width: 100%;
@@ -620,9 +495,6 @@
   }
   .clublayout {
     grid-template-columns: minmax(0, 1fr) clamp(195px, 34vw, 260px);
-  }
-  .panorama {
-    display: none;
   }
   .kartendaten {
     padding: 8px 12px;
@@ -660,64 +532,6 @@
   .zughilfe {
     margin: 4px 0 6px;
   }
-}
-.halt[data-course="verladeplatz"] {
-  left: 36%;
-  top: 38%;
-}
-#atlas-oeffnen,
-.atlas-kopf button,
-.atlas-hauptmenue {
-  border: 2px solid #412f38;
-  border-radius: 5px;
-  background: #ffce68;
-  color: #2b2631;
-  min-height: 44px;
-  padding: 5px 12px;
-  font-weight: 750;
-}
-#weltatlas {
-  inset: 0;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  color: #fff1d2;
-  background: #292633;
-  overflow: hidden;
-}
-#weltatlas[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-#weltatlas::backdrop {
-  background: #23232d;
-}
-.atlas-kopf {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px
-    max(12px, env(safe-area-inset-left));
-  background: #214448;
-  border-bottom: 3px solid #ffca60;
-}
-.atlas-kopf h2 {
-  margin: 0 auto 0 0;
-  font: italic 850 clamp(1.05rem, 3vw, 2rem)/1 system-ui;
-}
-.atlas-hauptmenue {
-  background: #214448;
-  border-color: #9cbbaf;
-  color: #fff4d5;
-}
-.atlas-blatt {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(195px, 30vw, 350px);
-  min-height: 0;
 }
 .kartenbuehne {
   display: grid;
@@ -977,90 +791,30 @@
 .weltkarte button.gesperrt[aria-pressed="true"] {
   color: #302534;
 }
-.weltinfo {
-  display: flex;
-  flex-direction: column;
-  justify-content: safe center;
-  align-items: flex-start;
-  gap: 6px;
-  overflow-y: auto;
-  padding: clamp(12px, 2vw, 24px);
-  border-left: 2px solid #594d59;
-  background: #302b37;
-}
 .weltort {
-  color: #ffcf61;
-  font-size: 0.875rem;
-}
-.weltinfo h3 {
-  margin: 0;
-  font: italic 850 clamp(1.3rem, 3vw, 2.4rem)/1.05 system-ui;
-}
-.weltinfo p {
-  margin: 0.35em 0;
-  line-height: 1.35;
-}
-.atlas-wertung {
   display: block;
-  font-size: 0.875rem;
+  margin-bottom: 4px;
   color: #ffcf61;
-}
-.atlas-wertung:empty {
-  display: none;
-}
-.atlas-start:disabled {
-  background: #ccc1ab;
-  color: #49434a;
-}
-.weltleben {
   font-size: 0.875rem;
+}
+.weltlinie {
+  margin: -4px 0 10px;
+  font-size: 13px;
+  line-height: 1.35;
   color: #ddcdb0;
 }
-@media (orientation: portrait) {
-  .atlas-blatt {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-  .weltinfo {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 8px;
-    row-gap: 2px;
-    border: 0;
-    border-top: 3px solid #ffca60;
-    padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
-      max(12px, env(safe-area-inset-left));
-  }
-  .weltinfo h3,
-  .atlas-wertung {
-    grid-column: 1;
-  }
-  .atlas-hauptmenue {
-    grid-column: 2;
-    grid-row: 1 / 4;
-  }
-  .weltinfo .weltlinie {
-    grid-column: 1 / -1;
-    font-size: 0.875rem;
-    margin: 3px 0 0;
-  }
-  .weltinfo .weltleben {
-    display: none;
-  }
+.weltleben {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #ddcdb0;
 }
 @media (max-width: 640px) and (orientation: portrait) {
-  .atlas-kopf {
-    padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 4px
-      max(6px, env(safe-area-inset-left));
-    gap: 4px;
+  .weltleben {
+    display: none;
   }
-  .atlas-kopf h2 {
-    font-size: clamp(0.9rem, 3.9vw, 1.1rem);
-  }
-  .atlas-kopf button {
-    font-size: clamp(0.875rem, 3.8vw, 1rem);
-    padding-inline: 8px;
+  /* The course's tip goes: under the job line it took the map's room on a phone. */
+  .weltlinie {
+    display: none;
   }
   .welt-pfeile {
     padding: 2px 6px;
@@ -1069,9 +823,5 @@
   .welt-pfeil {
     min-height: 44px;
     padding: 2px 7px;
-  }
-  .halt[data-course="verladeplatz"] {
-    left: 32%;
-    top: 33%;
   }
 }

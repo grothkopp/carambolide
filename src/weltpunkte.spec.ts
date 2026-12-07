@@ -8,8 +8,7 @@ test("Auf 320 px ist jeder Weltpunkt 44 × 44 groß und wechselt per Tipp in sei
 }) => {
   const errors = collectErrors(page);
   await page.goto("/examples/restwert/");
-  await page.getByRole("button", { name: "Worlds", exact: true }).tap();
-  const atlas = page.locator("#weltatlas");
+  const atlas = page.locator("#clubhaus");
   await expect(atlas).toBeVisible();
   const dots = atlas.locator(".welt-punkt");
   await expect(dots).toHaveCount(4);

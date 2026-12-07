@@ -273,7 +273,6 @@
       <div class="clubplatte">
         <div class="clubkopf">
           <h2 tabindex="-1" id="clubtitel">Carambolide</h2>
-          <button type="button" id="atlas-oeffnen" data-de="Welten">Worlds</button>
           <select data-language aria-label="Language" data-de-label="Sprache">
             <option value="en" lang="en">English</option>
             <option value="de" lang="de">Deutsch</option>
@@ -281,37 +280,33 @@
           <span class="punktestand"><span class="gesamt"></span> <span class="trickzahl"></span></span>
         </div>
         <div class="clublayout">
-          <div
-            class="karte"
-            role="group"
-            aria-label="Choose a course on the map"
-            data-de-label="Bahn auf der Karte wählen"
-          >
-            <picture>
-              <source
-                media="(max-width: 640px) and (orientation: portrait)"
-                srcset="./assets/clubkarte-hoch.webp"
-              />
-              <img
-                class="landschaft"
-                src="./assets/clubkarte.webp"
-                alt="A desert road connects the workshop and the wrecked bus."
-                data-de-alt="Eine Wüstenstraße verbindet die Werkstatt unten links mit dem Buswrack oben rechts."
-              />
-            </picture>
-            <button type="button" class="halt" data-course="hof" aria-controls="bahninfo">
-              <b aria-hidden="true">1</b><span data-de="Übungshof">Practice Yard</span>
-            </button>
-            <button type="button" class="halt" data-course="prallhof" aria-controls="bahninfo">
-              <b aria-hidden="true">2</b><span data-de="Prallhof">Ricochet Yard</span>
-            </button>
-            <button type="button" class="halt" data-course="verladeplatz" aria-controls="bahninfo">
-              <b aria-hidden="true">3</b><span data-de="Verladeplatz">Loading Bay</span>
-            </button>
+          <div class="kartenbuehne">
+            <nav class="welt-pfeile" aria-label="Switch worlds" data-de-label="Welten wechseln">
+              <button type="button" class="welt-pfeil welt-links">
+                <b aria-hidden="true">‹</b><span></span>
+              </button>
+              <div class="welt-mitte">
+                <span class="welt-titel"></span>
+                <div class="welt-punkte"></div>
+              </div>
+              <button type="button" class="welt-pfeil welt-rechts">
+                <span></span><b aria-hidden="true">›</b>
+              </button>
+            </nav>
+            <div class="kartenfenster">
+              <div
+                class="weltkarte"
+                role="group"
+                aria-label="Choose a course on the map"
+                data-de-label="Bahn auf der Karte wählen"
+              >
+                <img alt="" />
+              </div>
+            </div>
           </div>
           <section id="bahninfo" aria-live="polite">
-            <img class="panorama" alt="" />
             <div class="kartendaten">
+              <strong class="weltort"></strong>
               <h3></h3>
               <span class="rekord"></span>
               <span class="carambolage-rekord"></span>
@@ -319,6 +314,7 @@
               <p class="zughilfe" data-de="Zieh vom Wagen zurück und lass los." hidden>
                 Pull back from the car and let go.
               </p>
+              <p class="weltlinie"></p>
               <div class="wertung">
                 <div class="sterne">
                   <span class="stern"
@@ -348,57 +344,10 @@
                   <span data-de="Clubrunde">Club round</span> <small data-de="3 Bahnen">3 courses</small>
                 </button>
               </div>
+              <p class="weltleben"></p>
             </div>
           </section>
         </div>
-      </div>
-    </dialog>
-    <dialog id="weltatlas" aria-labelledby="atlas-titel">
-      <header class="atlas-kopf">
-        <h2 id="atlas-titel" data-de="Weltkarten">World maps</h2>
-        <button type="button" class="atlas-start atlas-zurueck" data-de="Bahn spielen">Play course</button>
-      </header>
-      <div class="atlas-blatt">
-        <div class="kartenbuehne">
-          <nav class="welt-pfeile" aria-label="Switch worlds" data-de-label="Welten wechseln">
-            <button type="button" class="welt-pfeil welt-links">
-              <b aria-hidden="true">‹</b><span></span>
-            </button>
-            <div class="welt-mitte">
-              <span class="welt-titel"></span>
-              <div class="welt-punkte"></div>
-            </div>
-            <button type="button" class="welt-pfeil welt-rechts">
-              <span></span><b aria-hidden="true">›</b>
-            </button>
-          </nav>
-          <div class="kartenfenster">
-            <div
-              class="weltkarte"
-              role="group"
-              aria-label="Courses in this world"
-              data-de-label="Bahnen der Welt"
-            >
-              <img alt="" />
-            </div>
-          </div>
-        </div>
-        <section class="weltinfo" aria-live="polite">
-          <strong class="weltort"></strong>
-          <h3></h3>
-          <button
-            type="button"
-            class="atlas-hauptmenue"
-            aria-label="Back to main menu"
-            data-de-label="Zurück zur Bahntafel"
-            data-de="Hauptmenü"
-          >
-            Main menu
-          </button>
-          <span class="atlas-wertung"></span>
-          <p class="weltlinie"></p>
-          <p class="weltleben"></p>
-        </section>
       </div>
     </dialog>
     <script type="module" src="./main.ts"></script>

@@ -16,12 +16,11 @@ for (const trip of trips) {
     await unlockAll(page);
     await page.goto("/examples/restwert/");
     await imZielhof(page);
-    await page.getByRole("button", { name: "Welten", exact: true }).tap();
-    const atlas = page.locator("#weltatlas");
+    const atlas = page.locator("#clubhaus");
     await selectWorld(atlas, "Eis");
     await atlas.getByRole("button", { name: trip.name, exact: true }).tap();
-    await expect(atlas.locator(".atlas-start")).toBeEnabled({ timeout: 2000 });
-    await atlas.locator(".atlas-start").tap();
+    await expect(atlas.locator("#abschlag")).toBeEnabled({ timeout: 2000 });
+    await atlas.locator("#abschlag").tap();
     await expect(page.locator("#bahn")).toHaveText(trip.name);
     const h = (await pose(page)).y - trip.start;
     const flick = await touchShot(page);
@@ -33,7 +32,7 @@ for (const trip of trips) {
     await expect(page.locator("#auftrag")).toHaveText("X geräumt.");
     await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).tap();
     await expect(atlas.locator("h3")).toHaveText(trip.name);
-    await expect(atlas.locator(".atlas-wertung")).toContainText(/Bestwert [\d.]+/);
+    await expect(atlas.locator(".rekord")).toContainText(/Bestwert [\d.]+/);
     expect(errors).toEqual([]);
   });
 }

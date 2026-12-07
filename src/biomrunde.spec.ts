@@ -33,8 +33,7 @@ for (const trip of trips) {
     await unlockFor(page, trip.id);
     await page.goto("/examples/restwert/");
     await imZielhof(page);
-    await page.getByRole("button", { name: "Welten", exact: true }).tap();
-    const atlas = page.locator("#weltatlas");
+    const atlas = page.locator("#clubhaus");
     await selectWorld(atlas, trip.world);
     await atlas.getByRole("button", { name: "Bahn spielen" }).tap({ timeout: 2500 });
     await expect(page).toHaveURL(new RegExp("bahn=" + trip.id));
@@ -49,8 +48,7 @@ for (const trip of trips) {
     await page.getByRole("button", { name: "Zur Bahntafel", exact: true }).tap();
     await expect(atlas).toBeVisible();
     await expect(atlas.locator("h3")).toHaveText(trip.name);
-    await expect(atlas.locator(".atlas-wertung")).toContainText(/Bestwert [\d.]+/);
-    await atlas.getByRole("button", { name: "Zurück zur Bahntafel" }).tap();
+    await expect(atlas.locator(".rekord")).toContainText(/Bestwert [\d.]+/);
     await expect(page.locator(".gesamt")).toContainText(`${trip.total} / ${Object.keys(courses).length * 3}`);
     expect(errors).toEqual([]);
   });

@@ -118,7 +118,7 @@ export class Bahnwahl {
       } else if (target) select(target);
       else {
         const last = toMenu();
-        this.club.open(true, last);
+        this.club.open(last);
       }
     };
     const stay = (e: Event) => e.preventDefault();

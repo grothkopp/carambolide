@@ -6,8 +6,7 @@ test.use({ viewport: { width: 667, height: 375 }, hasTouch: true });
 test("Im Querformat zählt die Weltkarte ihre verdeckten Halte oben und unten", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto("/examples/restwert/");
-  await page.getByRole("button", { name: "Welten", exact: true }).tap();
-  const atlas = page.getByRole("dialog", { name: "Weltkarten" });
+  const atlas = page.getByRole("dialog", { name: "Carambolide" });
   const sichtbar = () =>
     atlas.locator(".kartenfenster").evaluate((fenster) => {
       const r = fenster.getBoundingClientRect();

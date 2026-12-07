@@ -36,7 +36,7 @@ test("Nach der zwanzigsten Bahn rollt der Abspann statt der Ergebniskarte", asyn
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(line);
   await board.getByRole("button", { name: "Back to Worlds" }).click();
   await expect(credits).toBeHidden();
-  await expect(page.locator("#weltatlas")).toBeVisible();
+  await expect(page.locator("#clubhaus")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

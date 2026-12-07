@@ -15,12 +15,11 @@ for (const canvas of [false, true]) {
       await unlockFor(page, "seilfaehre");
       await page.goto("/examples/restwert/");
       await imZielhof(page);
-      await page.getByRole("button", { name: "Welten", exact: true }).tap();
-      const atlas = page.locator("#weltatlas");
+      const atlas = page.locator("#clubhaus");
       await selectWorld(atlas, "Dschungel");
       await atlas.getByRole("button", { name: "Seilfähre", exact: true }).tap();
-      await expect(atlas.locator(".atlas-start")).toBeEnabled({ timeout: 2000 });
-      await atlas.locator(".atlas-start").tap();
+      await expect(atlas.locator("#abschlag")).toBeEnabled({ timeout: 2000 });
+      await atlas.locator("#abschlag").tap();
       const initial = await pose(page);
       const h = initial.y + 24;
       const flick = await touchShot(page);

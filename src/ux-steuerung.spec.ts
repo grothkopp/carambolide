@@ -7,9 +7,8 @@ test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion:
 test("Weltatlas wechselt per Pfeile, Wischgeste und Tastatur ohne Dropdown", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto("/examples/restwert/");
-  await page.getByRole("button", { name: "Welten", exact: true }).tap();
-  const atlas = page.locator("#weltatlas");
-  await expect(atlas.getByRole("combobox")).toHaveCount(0);
+  const atlas = page.locator("#clubhaus");
+  await expect(atlas.locator(".kartenbuehne").getByRole("combobox")).toHaveCount(0);
   await expect(atlas.locator(".welt-titel")).toHaveText("Wüste");
   await expect(atlas.locator(".welt-links")).toBeHidden();
   await expect(atlas.locator(".welt-rechts")).toContainText("Dschungel");
@@ -106,15 +105,10 @@ test("Level schalten sich erst nach Abschluss der vorherigen Bahn frei", async (
   await expect(board.locator("#abschlag")).toHaveText("Gesperrt");
   await expect(board.locator(".rekord")).toHaveText("Gesperrt · erst Übungshof");
 
-  await page.locator("#atlas-oeffnen").tap();
-  const atlas = page.locator("#weltatlas");
-  await atlas.getByRole("button", { name: "Prallhof", exact: true }).tap();
-  await expect(atlas.locator(".atlas-start")).toBeDisabled();
-  await expect(atlas.locator(".atlas-start")).toHaveText("Erst Übungshof abschließen");
-
+  const atlas = board;
   await atlas.getByRole("button", { name: "Übungshof", exact: true }).tap();
-  await expect(atlas.locator(".atlas-start")).toBeEnabled();
-  await atlas.locator(".atlas-start").tap();
+  await expect(atlas.locator("#abschlag")).toBeEnabled();
+  await atlas.locator("#abschlag").tap();
   await imZielhof(page);
   const tee = await pose(page);
   await (
@@ -123,9 +117,9 @@ test("Level schalten sich erst nach Abschluss der vorherigen Bahn frei", async (
   await expect(page.locator("#ergebnis")).toBeVisible();
   await page.locator("#club-ergebnis").tap();
   await atlas.getByRole("button", { name: "Prallhof", exact: true }).tap();
-  await expect(atlas.locator(".atlas-start")).toBeEnabled();
+  await expect(atlas.locator("#abschlag")).toBeEnabled();
   await atlas.getByRole("button", { name: "Verladeplatz", exact: true }).tap();
-  await expect(atlas.locator(".atlas-start")).toBeDisabled();
+  await expect(atlas.locator("#abschlag")).toBeDisabled();
 });
 
 test("Nach der letzten Bahn erscheint das Finale und führt ins Menü statt im Kreis", async ({ page }) => {
@@ -143,9 +137,9 @@ test("Nach der letzten Bahn erscheint das Finale und führt ins Menü statt im K
   await credits.getByRole("button", { name: "Überspringen" }).tap();
   await expect(credits.locator(".abspann-tafel")).toContainText("Alle Bahnen geschafft!");
   await credits.getByRole("button", { name: "Zurück zu den Welten" }).tap();
-  await expect(page.locator("#weltatlas")).toBeVisible();
-  await expect(page.locator("#weltatlas .welt-titel")).toHaveText("Stadt");
-  await expect(page.locator("#weltatlas h3")).toHaveText("Unter der Hochbahn");
+  await expect(page.locator("#clubhaus")).toBeVisible();
+  await expect(page.locator("#clubhaus .welt-titel")).toHaveText("Stadt");
+  await expect(page.locator("#clubhaus h3")).toHaveText("Unter der Hochbahn");
   expect(errors).toEqual([]);
 });
 
@@ -216,8 +210,7 @@ test.describe("auf dem kleinsten Handy", () => {
   // review, 6 December 2026).
   test("Im Atlas ist kein Weltname abgeschnitten und die Sternzahl bleibt zusammen", async ({ page }) => {
     await page.goto("/examples/restwert/");
-    await page.getByRole("button", { name: "Welten", exact: true }).tap();
-    const atlas = page.locator("#weltatlas");
+    const atlas = page.locator("#clubhaus");
     await atlas.locator(".welt-rechts").tap();
     await expect(atlas.locator(".welt-links")).toContainText("Wüste");
     for (const pfeil of [".welt-links", ".welt-rechts"]) {
@@ -239,6 +232,8 @@ test.describe("auf dem kleinsten Handy", () => {
       await page.goto("/examples/restwert/");
       const board = page.locator("#clubhaus");
       await expect(board.locator("#abschlag")).toBeEnabled();
+      // The map's stops come with the menu's script.
+      await expect(board.locator('[data-course="prallhof"]')).toHaveCount(1);
       const lage = () =>
         board.evaluate((b) => {
           const hell = (farbe: string) => {
@@ -250,12 +245,16 @@ test.describe("auf dem kleinsten Handy", () => {
               );
             return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
           };
-          const schild = getComputedStyle(b.querySelector('[data-course="prallhof"] span')!),
-            [dunkel, licht] = [hell(schild.color), hell(schild.backgroundColor)].sort((x, y) => x - y);
+          // A stop's number on its disc, which the button draws as its `::before`.
+          const halt = b.querySelector('[data-course="prallhof"]')!,
+            [dunkel, licht] = [
+              hell(getComputedStyle(halt).color),
+              hell(getComputedStyle(halt, "::before").backgroundColor),
+            ].sort((x, y) => x - y);
           return {
             kontrast: (licht + 0.05) / (dunkel + 0.05),
             tafel: b.querySelector("#bahninfo")!.getBoundingClientRect().top,
-            ersterHalt: b.querySelector('[data-course="hof"] span')!.getBoundingClientRect().bottom,
+            ersterHalt: b.querySelector('[data-course="hof"]')!.getBoundingClientRect().bottom,
           };
         });
       await expect.poll(async () => (await lage()).tafel).toBeGreaterThan(0);
