@@ -106,6 +106,7 @@ What the things in render.png are:
 - a long sloping frame on legs: a quarry conveyor belt; a lorry chassis without a body: a tipper lorry whose skip is off;
 - a round dark hollow with terraced sides: a pit dug into the ground, a funnel of loose dark sand or a quarry cut, keep its rings; a pale whirl in it: a dust devil;
 - a raised grey slab with yellow edge stripes: a concrete loading dock with a ditch in front of it;
+- a pale flat plate with yellow cross bars lying in the road, with a narrow block in yellow and black stripes at its west end: the landing plate of a jump ramp, flat steel on the road, and the steel trestle the ramp is hinged on; keep both exactly, paint them as worn steel with hazard paint, and paint no ramp, bus or wall on or beside them;
 - yellow corner marks with a P, or a dark plate with them: a parking bay stencilled in yellow, keep it exactly as it is;
 - anything else: paint it as the real thing it most plainly is, weathered: rust, faded paint, dust, dry grey wood.
 

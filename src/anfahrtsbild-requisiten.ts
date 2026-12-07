@@ -81,7 +81,8 @@ function abstand(p: Punkt, a: Punkt, b: Punkt) {
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
 
-function frei(o: Objekt, b: Anlauf, height: number, andere: Objekt[]) {
+// Whether a model may stand at `o`: off the field, the roads, the shortcut and the models placed before it.
+export function frei(o: Objekt, b: Anlauf, height: number, andere: Objekt[]) {
   // The atlas pivot sits under the canopy, so check the crown and the foot separately.
   const krone = { x: o.x, y: o.y - o.radius * 0.47 },
     r = o.radius + 2;
@@ -92,6 +93,10 @@ function frei(o: Objekt, b: Anlauf, height: number, andere: Objekt[]) {
   )
     return false;
   for (const s of strecken(b)) if (streckenAbstand(krone, s.a, s.b) < r + s.halb) return false;
+  // Nor on a shortcut: Loading Yard had a bus on its passage, and the painted map drove through it (Stefan,
+  // 7 December 2026).
+  const kurz = b.abkuerzung;
+  if (kurz && [krone, o].some((p) => abstand(p, kurz.von, kurz.bis) < r + kurz.breite / 2)) return false;
   return andere.every((a) => Math.hypot(a.x - o.x, a.y - o.y) > (a.radius + o.radius) * 0.86);
 }
 

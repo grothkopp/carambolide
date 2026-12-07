@@ -46,8 +46,11 @@ const EINZELN = ["nacht", "tag", "nachmittag", "dschungel"] as const;
 
 // Where a thing standing at ground height y sorts among the others; the fan of the headlights lies at 2.9.
 export const tiefe = (y: number) => 3 + (y + 1000) / 20000;
-// Where a model sorts: what stands on something, as the car on the tow truck's deck, lies over it.
-const rang = (m: Model) => (FLACH.has(m.mesh) && !m.z ? 2.96 : tiefe(m.y) + (m.z ?? 0) * 1e-5);
+// Where a model sorts: what stands on something, as the car on the tow truck's deck, lies over it. A flat piece that
+// is pitched up stands, by the ground point its frame names: Loading Yard's raised deck leans on the bus in front of
+// it, and under the bus it lay in the bus's shadow and could not be made out (Stefan, 7 December 2026).
+const rang = (m: Model, t: Teil) =>
+  FLACH.has(m.mesh) && !m.z && !m.pitch ? 2.96 : tiefe(m.y + (t.ab?.[1] ?? 0)) + (m.z ?? 0) * 1e-5;
 
 // How much of a lamp's light reaches a ground point, 1 right under it: the lit street's own falloff.
 function schein(x: number, y: number, lichter: readonly Licht[]) {
@@ -137,7 +140,7 @@ export class Nachtfiguren {
       x = m.x + ab[0],
       y = m.y + ab[1] - 0.74 * (m.z ?? 0),
       skala = m.size / t.mass / DICHTE,
-      tief = rang(m);
+      tief = rang(m, t);
     for (let i = 0; i < 2; i++) {
       const bild = paar[i];
       if (bild.texture.key !== keys[i] || bild.frame.name !== frame) bild.setTexture(keys[i], frame);

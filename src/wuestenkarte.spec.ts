@@ -48,6 +48,27 @@ test("Die Wüste liegt im Nachmittagslicht, mit Bus, Rampe und Kipper als Bilder
   expect(errors).toEqual([]);
 });
 
+// The raised deck leans on the bus in front of it, so it reads as a ramp propped on the bus (Stefan, 7 December 2026:
+// under the bus it lay in the bus's shadow and could not be made out); once it has fallen it lies under everything.
+test("Die aufgestellte Rampe steht vor dem Bus, die gefallene liegt unter allem", async ({ page }) => {
+  const tiefe = () =>
+    page.evaluate<{ bus: number; deck: number; deckbild: string }>(`(() => {
+      const figuren = ${yard}.children.list.filter((o) => o.name === "nachtfigur" && o.visible),
+        bild = (name) => figuren.find((o) => String(o.frame.name).startsWith(name + ":"));
+      const bus = bild("bus"), deck = bild("groundDock240-deck");
+      return { bus: bus?.depth ?? -1, deck: deck?.depth ?? -1, deckbild: String(deck?.frame.name) };
+    })()`);
+  await page.goto("/examples/restwert/?bahn=verladeplatz");
+  await page.waitForFunction(bereit);
+  await expect.poll(async () => (await tiefe()).deck).toBeGreaterThan(0);
+  const oben = await tiefe();
+  expect(oben.deck).toBeGreaterThan(oben.bus);
+  await page.evaluate(`${yard}.jump.latch.moving = true`);
+  await expect.poll(async () => (await tiefe()).deckbild).toBe("groundDock240-deck:5");
+  const unten = await tiefe();
+  expect(unten.deck).toBeLessThan(unten.bus);
+});
+
 // Without WebGL the comic layer never runs, and the sprites of a rendered picture are drawn from its models: the
 // drums and tyres of a course would stand in the way unseen. So such a browser keeps the game's own picture.
 test("Ohne WebGL bleibt das Bild des Spiels, mit seinen Requisiten", async ({ page }) => {

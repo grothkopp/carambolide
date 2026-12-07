@@ -535,6 +535,9 @@ MAT = {
     "asphalt": nasser_boden("asphalt", (0.05, 0.047, 0.045), (0.022, 0.021, 0.022), (0.5, 0.62)),
     "pflaster": nasser_boden("pflaster", (0.13, 0.12, 0.108), (0.065, 0.06, 0.056), (0.54, 0.66), platten=2.4),
     "beton": stoff("beton", (0.22, 0.21, 0.2), 0.55),
+    # Loading Yard's dock: a pale deck over darker walls, so it reads as a block and not as a plate on the road.
+    "dockdeck": stoff("dockdeck", (0.42, 0.41, 0.38), 0.7, schmutz=0.3),
+    "dockwand": stoff("dockwand", (0.16, 0.155, 0.15), 0.8, schmutz=0.4),
     "rot": stoff("rot", (0.5, 0.05, 0.03), 0.38, schmutz=0.3),
     "weiss": stoff("weiss", (0.62, 0.6, 0.56), 0.38, schmutz=0.3),
     "stahl": stoff("stahl", (0.5, 0.52, 0.54), 0.4, metall=0.55, schmutz=0.25),
@@ -1202,20 +1205,39 @@ if WUESTE:
     piste_ = set() if BEFESTIGT else {(0xCE, 0x93, 0x67), (0xEC, 0xB8, 0x85), (0xF1, 0xC4, 0x8E), (0xD9, 0xA2, 0x76)}
     # The shoulder under a paved yard's road is swept gravel on the sand, as along the road that leads there.
     rand_ = {(0xDB, 0x95, 0x6C), (0xB3, 0x82, 0x6D)}
+    # Loading Yard's dock is one dark navy block with pale blue bars on its deck, top and walls alike, and from above
+    # it read as a flat grooved plate in the road (Stefan, 7 December 2026): its deck and walls take materials of their
+    # own by which way a face looks, and the bars are painted hazard yellow.
+    dock_, balken_ = {(0x37, 0x31, 0x48)}, {(0xA7, 0xC7, 0xD0)}
     for teil_, stoffe_, kies_ in (
         (lambda r, g, b: (r, g, b) in grau, [MAT["trockenasphalt"]] * 6, 0),
         (lambda r, g, b: (r, g, b) in piste_, [MAT["piste"]] * 6, 0),
         (lambda r, g, b: (r, g, b) in rand_, [MAT[BODEN]] * 6, 0.55),
-        (lambda r, g, b: (r, g, b) not in grau | grund_ | piste_ | rand_, BODENSTOFFE, 0),
+        (lambda r, g, b: (r, g, b) in dock_, [MAT["dockdeck"], MAT["dockwand"]], "dock"),
+        (lambda r, g, b: (r, g, b) in balken_, [MAT["gelb"]] * 6, 0),
+        (lambda r, g, b: (r, g, b) not in grau | grund_ | piste_ | rand_ | dock_ | balken_, BODENSTOFFE, 0),
     ):
         me = spielmesh.netz(MODELLE, kurs["course"]["ground"] + str(h), teil=teil_)
-        if kies_:
+        if kies_ == "dock":
+            for f in me.polygons:
+                f.material_index = 0 if f.normal.z > 0.6 else 1
+        elif kies_:
             me.color_attributes.new(name="kies", type="FLOAT_COLOR", domain="POINT").data.foreach_set("color", [kies_] * 4 * len(me.vertices))
         for stoff_ in stoffe_:
             me.materials.append(stoff_)
         o = bpy.data.objects.new("hofboden", me)
         o.location, o.scale = P(0, 0), (6 * M,) * 3
         col.objects.link(o)
+if WUESTE and "ramp" in kurs["course"] and kurs["course"]["ground"] == "groundDock":
+    # The trestle the jump ramp is hinged on: in the floor model only a wall facing west, which the camera does not
+    # see, so the ramp's high end stood on nothing. A steel block as high as the lip, its top and south face in
+    # yellow and black hazard stripes.
+    ra, yb, bock = kurs["course"]["ramp"], h * 0.6, Kiste()
+    oben = (ra["rise"] / 0.74 + 1.38) * M
+    for i in range(7):
+        y0 = yb - ra["lane"] + i * ra["lane"] * 2 / 7
+        bock.box("gelb" if i % 2 == 0 else "dunkelstahl", (ra["lip"] - 2.5, y0 + ra["lane"] / 7), (1, 0), 5, ra["lane"] * 2 / 7, 0.0, oben)
+    bock.fertig("schanzenbock")
 for m in kurs.get("kulisse", []):
     # The bus that holds the loading yard's deck up moves, so it is a sprite (`figuren.py wueste`).
     if not (WUESTE and m["mesh"] == "bus" and "ramp" in kurs["course"]):
