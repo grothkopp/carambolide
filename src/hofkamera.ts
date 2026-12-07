@@ -160,6 +160,9 @@ export class Hofkamera {
     this.update(0, 0);
   }
 
+  // The closest and the widest view the map allows.
+  readonly zoomGrenzen = (): [number, number] => [this.limitWidth(0), this.limitWidth(Infinity)];
+
   private limitWidth(width: number) {
     return cam.limitCameraWidth(width, fieldHeight(this.scene), this.screenW, this.screenH, this.bounds);
   }

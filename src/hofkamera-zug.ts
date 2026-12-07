@@ -45,6 +45,18 @@ export function routePoint(route: Point[], distances: number[], t: number): Poin
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
 }
 
+// On the desktop the wheel stops two notches short of the widest view and three short of the closest (Stefan,
+// 7 December 2026). A notch is 100 px of a wheel's `deltaY`, a factor e^0.2 on the view's width (`zoomWheel` in
+// kartenblick.ts). A wheel never moves the view against its own way: a view already past a limit stays where it is.
+export const RAST = Math.exp(0.2);
+export function radBreite(width: number, vorher: number, [eng, weit]: [number, number]) {
+  const aussen = weit / RAST ** 2,
+    innen = Math.min(eng * RAST ** 3, aussen);
+  return width > vorher
+    ? Math.min(width, Math.max(vorher, aussen))
+    : Math.max(width, Math.min(vorher, innen));
+}
+
 export function limitCameraWidth(
   width: number,
   fieldH: number,

@@ -1,8 +1,10 @@
+import { GROSS } from "./bildraum";
 import type { Hofkamera } from "./hofkamera";
+import { radBreite } from "./hofkamera-zug";
 
 type Contact = { x: number; y: number };
 type Grip = Contact & { span: number };
-type Camera = Pick<Hofkamera, "anchor" | "inspect" | "skip">;
+type Camera = Pick<Hofkamera, "anchor" | "inspect" | "skip" | "zoomGrenzen">;
 // A finger rarely lifts where it landed: a press that moves less than this is a tap, never a pan.
 const SLACK = 8;
 export type PanOptions = {
@@ -76,12 +78,14 @@ function zoomWheel(canvas: HTMLCanvasElement, camera: Camera, abortAim: () => vo
   const rect = canvas.getBoundingClientRect();
   const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
   const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
-  const step = e.deltaY * scale * (e.ctrlKey ? 0.01 : 0.002);
-  camera.inspect(
-    camera.anchor(at),
-    { x: at.x - e.deltaX * scale, y: at.y },
-    Math.exp(-Math.max(-2, Math.min(2, step))),
-  );
+  const step = e.deltaY * scale * (e.ctrlKey ? 0.01 : 0.002),
+    anchor = camera.anchor(at),
+    faktor = Math.exp(-Math.max(-2, Math.min(2, step)));
+  // On the desktop the wheel stops short of the map's limits (`radBreite`).
+  const width = GROSS
+    ? radBreite(anchor.width / faktor, anchor.width, camera.zoomGrenzen())
+    : anchor.width / faktor;
+  camera.inspect(anchor, { x: at.x - e.deltaX * scale, y: at.y }, anchor.width / width);
 }
 
 export function bindPan(canvas: HTMLCanvasElement, camera: Camera, abortAim: () => void, opts: PanOptions) {
