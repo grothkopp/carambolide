@@ -2,6 +2,7 @@ import type { Anlauf } from "./anfahrten";
 import type { Bahnwahl } from "./bahnwahl";
 import { nachtrender } from "./nachtrender";
 import { tonPruefen } from "./tonpruefung";
+import { zugPruefen } from "./zugpruefung";
 import type { Hofkamera } from "./hofkamera";
 import { bindPan } from "./kartenblick";
 import { setupLanguage } from "./sprache";
@@ -66,6 +67,7 @@ export function bindYard(scene: Phaser.Scene, controls: YardControls) {
   Object.assign(window, { game: scene.game });
   nachtrender(scene, () => controls.selection.courseId);
   tonPruefen(scene);
+  zugPruefen(scene);
   document.querySelector("main")!.inert = false;
   const canvas = scene.game.canvas;
   const listeners = new AbortController();

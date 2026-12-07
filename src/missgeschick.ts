@@ -20,6 +20,12 @@ export class Missgeschick {
     this.heading = heading;
   }
 
+  // Whether the car is still within the first units of the shot it took from its marked lie (`streifen` in
+  // fahrweg.ts).
+  frisch(car: { x: number; y: number }) {
+    return Math.hypot(car.x - this.x, car.y - this.y) < 4;
+  }
+
   // Returns the speed that keeps the shot open while the car goes under: no new pull, no pickup.
   strike(reason: string, water: boolean, traffic: boolean) {
     const { car, fx, audio, view, beat, note } = this.yard;

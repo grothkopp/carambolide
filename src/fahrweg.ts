@@ -48,6 +48,25 @@ function abprall(contact: Kontakt, dx: number, dy: number, impact: number) {
     event: "bank",
   };
 }
+// A car flicked at a slant into something solid it rests against, or meets within the first units of its shot
+// (aiming turns it in place, which can leave it a unit or two short), slides along it with the speed that runs along
+// its face, a little lifted off it; within 20° of head-on it stops as before (Stefan, 7 December 2026: on Logjam a
+// flick slanting at the log moved the car half a unit and still counted). Turns a step's `solid` into `streif`.
+const STREIF = Math.sin((20 * Math.PI) / 180);
+export function streifen(step: ReturnType<typeof travel>, speed: number) {
+  const k = step.contact;
+  if (!k) return;
+  const dot = step.dx * k.nx + step.dy * k.ny,
+    tx = step.dx - dot * k.nx,
+    ty = step.dy - dot * k.ny,
+    laengs = Math.hypot(tx, ty);
+  if (laengs < STREIF) return;
+  const rest = speed * laengs * 0.9;
+  step.speed = rest < 1 ? 0 : rest;
+  step.heading = Math.atan2(ty / laengs + 0.08 * k.ny, tx / laengs + 0.08 * k.nx);
+  step.event = "streif";
+}
+
 export function travel(car: Pose, speed: number, remaining: number, ground: Fahrgrund, objects: Fixture[]) {
   const drag = ground.dragAt(car.x, car.y);
   const stopAfter = speed / drag;

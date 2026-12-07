@@ -3,7 +3,7 @@ import { MAX_SPEED } from "./zugpfeil";
 import { caromHit } from "./carambolage";
 import { abrissHit, abrissLaunch } from "./abriss";
 import { kaputtHint, showKaputt } from "./abriss-anzeige";
-import type { travel } from "./fahrweg";
+import { streifen, type travel } from "./fahrweg";
 import type { Course, Fixture } from "./hofplan";
 import type { Holztransport } from "./holztransport";
 import type { Pendelsteg } from "./pendelsteg";
@@ -235,12 +235,14 @@ function abkuerzen(p: YardParts, next: ReturnType<typeof travel>) {
 }
 
 export function handleStep(p: YardParts, next: ReturnType<typeof travel>, speed: number, wasAir: boolean) {
+  if (next.event === "solid" && p.mishap.frisch(p.car)) streifen(next, speed);
   abkuerzen(p, next);
   if (!wasAir && p.car.altitude > 4) {
     p.audio.fx("jump");
     p.fx.combo.trick("sprung");
   }
   if (next.event === "bank") bank(p, next);
+  if (next.event === "streif") p.tracks.rebound(p.car, next.heading);
   if (next.event === "raised") setText(p.note, "Rampe oben · erst die Busflanke anstoßen");
   const bus = p.jump.latch.hit(next.contact);
   if (bus) {
