@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { tierabstand } from "./spieltest";
+import { geladen, tierabstand } from "./spieltest";
 
 // The city's maps are painted from the night render (Stefan, 7 December 2026: mood N8, a rainy night under sodium
 // lamps). What the game still drew itself stood out on them and is a rendered picture while the map shows.
@@ -24,7 +24,9 @@ test("Tauben, Fledermäuse und Zeitung der Stadt sind gerenderte Bilder, solange
   page,
 }) => {
   await offen(page);
-  await expect.poll(() => tierabstand(page, "nachtkleintiere", STADTTIERE)).toBeLessThan(1);
+  await expect
+    .poll(async () => geladen(await tierabstand(page, "nachtkleintiere", STADTTIERE)))
+    .toBeLessThan(1);
   await offen(page, "&grafik=comic");
   expect(await tierabstand(page, "nachtkleintiere", STADTTIERE)).toBe(-1);
 });

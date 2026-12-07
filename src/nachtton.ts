@@ -6,9 +6,10 @@ import type Phaser from "phaser";
 // with a rendered stand-in (`nachtreihe-stadt`, the city's e-scooters from `werkstatt/nachtrender/figuren.py`, which
 // looked flat beside the rendered props, Stefan, 6 December 2026) takes that instead, in its layout, and so do the
 // city's pigeons, bats and newspaper (`nachtkleintiere`), which looked flat on the painted map. By day nothing
-// is darkened; only the day's stand-ins come in (`tagreihe-eis`, the ice world's snowmen, and `tagkleintiere`, its
-// hare and gull), and smoke brings its own day picture; fallen parts are rendered pictures in every light
-// (`blechteile.ts`), so their painted sheet is darkened only where one fell before the picture showed.
+// is darkened; only the day's stand-ins come in (`tagreihe-eis`, the ice world's snowmen, `tagreihe-wueste` and
+// `tagreihe-dschungel`, the desert's cacti and the jungle's palms, and `tagkleintiere`, the ice world's hare and
+// gull), and smoke brings its own day picture; fallen parts are rendered pictures in every light (`blechteile.ts`),
+// so their painted sheet is darkened only where one fell before the picture showed.
 // A stand-in that holds only some of a sheet's frames: a strip of squares, these frames in this order.
 const FELDER: Record<string, string[]> = {
   tagkleintiere: ["hase0", "hase1", "moewe0", "moewe1"],

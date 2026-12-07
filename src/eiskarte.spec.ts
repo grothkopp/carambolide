@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { collectErrors, tierabstand } from "./spieltest";
+import { collectErrors, geladen, tierabstand } from "./spieltest";
 
 // The ice world's maps are painted from the rendered layout (Stefan, 6 December 2026), and what he asked to move on
 // them moves: the windsocks' cloth sways on the poles the picture holds, and ice drifts down the river. What the
@@ -51,7 +51,7 @@ const tiere = (page: Page) => tierabstand(page, "tagkleintiere", ["hase0", "hase
 
 test("Hase und Möwe sind gerenderte Bilder, solange die gemalte Karte liegt", async ({ page }) => {
   await offen(page);
-  await expect.poll(() => tiere(page)).toBeLessThan(1);
+  await expect.poll(async () => geladen(await tiere(page))).toBeLessThan(1);
   // With the game's own picture the rendered animals do not even load.
   await offen(page, "&grafik=comic");
   expect(await tiere(page)).toBe(-1);

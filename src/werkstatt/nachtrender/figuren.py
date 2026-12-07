@@ -17,6 +17,10 @@ one, a wheel and a handlebar in the air. One sheet, the lamp at half strength: t
 taubenflug0, taubenflug1, fleder0, fleder1, zeitung0, 16 units at 6 px), built here: on a painted map the drawn ones
 looked flat (Stefan, 7 December 2026). One sheet like the scooters, `kleintiere-nacht`.
 `schneemann`: the ice world's row of breakables, built here like the scooters, by day only (with `tag`).
+`reihe`: the row of breakables of the jungle (with `dschungel`: young palms) or the desert (with `nachmittag`: ribbed
+column cacti), built here like the snowmen, in the layout of the game's drawn row (`reihenbild.ts`): the whole
+plant, what is left of it, and two pieces in the air, as `reihe-<light>` (Stefan, 7 December 2026: the drawn palms
+on the jungle's road looked ugly, and the desert's cacti should be rendered too).
 `stadt`: what moves through the city yards (`stadthof.ts`), which the game has no models of either, built here: the
 delivery vans in their four paints, heading south, the boxcar and the flatcar, heading along the track, and the
 building pit's bridge, lowered and raised. One frame each, their ground point the middle of what they stand on;
@@ -484,6 +488,143 @@ def schneemann():
     aus.file_format = "PNG"
     aus.save()
     print("schneemann", breit, hoch)
+
+
+def reihe():
+    """The jungle's or the desert's row of breakables, by its light (`reihe` in the docstring above)."""
+    import bmesh, random
+    d, fb, fh = 12, 20, 24
+    breit, hoch = 4 * fb * d, fh * d
+    s, lampe, _ = szene(breit, hoch, d)
+    wurf = random.Random(23)
+    palme = LICHT == "dschungel"
+    stoff = {
+        "rinde": spielmesh.stoff("rinde", 0.85, farbe=(0.1, 0.05, 0.018)),
+        "narbe": spielmesh.stoff("narbe", 0.8, farbe=(0.42, 0.3, 0.14)),
+        "blatt0": spielmesh.stoff("blatt0", 0.6, farbe=(0.035, 0.13, 0.015)),
+        "blatt1": spielmesh.stoff("blatt1", 0.6, farbe=(0.07, 0.2, 0.02)),
+        "welk": spielmesh.stoff("welk", 0.7, farbe=(0.34, 0.25, 0.07)),
+        "kaktus": spielmesh.stoff("kaktus", 0.6, farbe=(0.1, 0.17, 0.04)),
+        "fleisch": spielmesh.stoff("fleisch", 0.7, farbe=(0.55, 0.6, 0.3)),
+    }
+
+    def koerper(eltern, name, bm, mat, glatt=True):
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(stoff[mat])
+        if glatt:
+            me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+        o = bpy.data.objects.new(name, me)
+        o.parent = eltern
+        s.collection.objects.link(o)
+        return o
+
+    def saeule(eltern, punkte, radien, mat, rippen=0, zacken=0.0):
+        """A tube along `punkte` (metres, in the frame's own space), `radien` per point; ribbed like a cactus with
+        `rippen`, its top torn with `zacken`, its top closed."""
+        bm = bmesh.new()
+        n = rippen * 2 if rippen else 10
+        ringe = []
+        for i, (p, r) in enumerate(zip(punkte, radien)):
+            ring = []
+            for k in range(n):
+                a = 2 * math.pi * k / n
+                rr = r * (0.84 if rippen and k % 2 else 1)
+                z = p[2] + (wurf.uniform(-zacken, zacken) if i == len(punkte) - 1 else 0)
+                ring.append(bm.verts.new((p[0] + math.cos(a) * rr, p[1] + math.sin(a) * rr, z)))
+            ringe.append(ring)
+        for a, b in zip(ringe, ringe[1:]):
+            for k in range(n):
+                bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+        oben = bm.verts.new(punkte[-1][:2] + (punkte[-1][2] + (0 if zacken else radien[-1] * 0.6),))
+        for k in range(n):
+            bm.faces.new((ringe[-1][k], ringe[-1][(k + 1) % n], oben))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return koerper(eltern, "saeule", bm, mat)
+
+    def wedel(eltern, fuss, richtung, lang, hebt, haengt, mat):
+        """A palm frond: a midrib rising from `fuss` along `richtung` (an angle about z) and arching down, with
+        narrow leaflets either side that grow shorter towards the tip and droop."""
+        bm = bmesh.new()
+        ux, uy = math.cos(richtung), math.sin(richtung)
+        schritte = 16
+        for i in range(1, schritte + 1):
+            t = i / schritte
+            p = Vector((fuss[0] + ux * lang * t, fuss[1] + uy * lang * t, fuss[2] + hebt * math.sin(math.pi * t * 0.75) - haengt * t * t))
+            blatt = lang * 0.36 * (1 - 0.75 * t) * (0.9 + 0.2 * wurf.random())
+            for seite in (-1, 1):
+                q = Vector((-uy * seite, ux * seite, 0))
+                spitze = p + q * blatt + Vector((ux, uy, 0)) * blatt * 0.45 + Vector((0, 0, -blatt * 0.45))
+                breit_ = Vector((ux, uy, 0)) * lang * 0.022
+                bm.faces.new((bm.verts.new(p - breit_), bm.verts.new(p + breit_), bm.verts.new(spitze)))
+        return koerper(eltern, "wedel", bm, mat, glatt=False)
+
+    def leer(name):
+        o = bpy.data.objects.new(name, None)
+        s.collection.objects.link(o)
+        return o
+
+    luft = lambda dz: Vector((0, 0, dz * M / math.sin(PHI)))
+    hoehe = lambda einheiten: einheiten * M / math.sin(PHI)  # metres that rise that many units up the screen
+    figuren = []
+    for k in range(4):
+        o = leer(f"reihe{k}")
+        figuren.append(o)
+        o.location = ort((k + 0.5) * fb * d, 20 * d, breit, hoch, d)
+        if palme:
+            h = hoehe(9.5)
+            if k == 0:  # a young palm, its trunk leaning a little, seven fronds
+                punkte = [(0.03 * t * t, 0.0, h * t) for t in (0, 0.25, 0.5, 0.75, 1)]
+                saeule(o, punkte, [0.13, 0.11, 0.1, 0.09, 0.085], "rinde")
+                for i in range(7):
+                    wedel(o, (0.03, 0, h), i * 2 * math.pi / 7 + 0.3, 0.95 + 0.15 * wurf.random(), 0.3, 0.65, f"blatt{i % 2}")
+                o.rotation_euler = (0, 0, math.radians(-10))
+            elif k == 1:  # snapped at knee height, splintered, one frond hanging from it
+                saeule(o, [(0, 0, 0), (0, 0, 0.4), (0.02, 0, 0.62)], [0.13, 0.11, 0.105], "rinde", zacken=0.09)
+                saeule(o, [(0.01, 0, 0.55), (0.02, 0, 0.66)], [0.08, 0.05], "narbe", zacken=0.05)
+                wedel(o, (0.05, 0, 0.12), -0.4, 1.0, 0.1, 0.0, "welk")
+            else:  # a frond, and a smaller one, whirling
+                wedel(o, (-0.55 if k == 2 else -0.4, 0, 0), 0.25 if k == 2 else -0.2, 1.1 if k == 2 else 0.8, 0.12, 0.1, f"blatt{k % 2}")
+                o.location += luft(5)
+        else:
+            h = hoehe(13)
+            if k == 0:  # a column cactus with two arms
+                saeule(o, [(0, 0, z) for z in (0, h * 0.3, h * 0.65, h)], [0.17, 0.18, 0.17, 0.15], "kaktus", rippen=10)
+                for seite, z0, lang_, hoch_ in ((-1, 0.36, 0.32, 0.55), (1, 0.52, 0.28, 0.42)):
+                    x0 = seite * 0.15
+                    saeule(o, [(x0, 0, h * z0), (x0 + seite * lang_ * 0.7, 0, h * z0 + 0.02), (x0 + seite * lang_, 0, h * z0 + 0.15), (x0 + seite * lang_, 0, h * (z0 + hoch_))], [0.1, 0.1, 0.1, 0.09], "kaktus", rippen=8)
+                o.rotation_euler = (0, 0, math.radians(20))
+            elif k == 1:  # the stump, its torn top showing the pale flesh
+                saeule(o, [(0, 0, 0), (0, 0, 0.3), (0, 0, 0.45)], [0.17, 0.18, 0.175], "kaktus", rippen=10, zacken=0.05)
+                saeule(o, [(0, 0, 0.4), (0, 0, 0.46)], [0.15, 0.13], "fleisch", zacken=0.03)
+            elif k == 2:  # an arm, still bent
+                saeule(o, [(-0.35, 0, 0), (0.1, 0, 0.0), (0.25, 0, 0.12), (0.25, 0, 0.6)], [0.1] * 4, "kaktus", rippen=8, zacken=0.03)
+                o.location += luft(5)
+                o.rotation_euler = (0, math.radians(25), 0)
+            else:  # a piece of the column, tumbling
+                saeule(o, [(-0.25, 0, 0), (0.25, 0, 0.05)], [0.14, 0.14], "kaktus", rippen=10, zacken=0.04)
+                o.location += luft(4)
+        if k >= 2:  # parts in the air throw no shadow on the ground
+            for c in o.children_recursive:
+                c.visible_shadow = False
+    # Each frame is rendered alone, so no shadow reaches into the next one.
+    blatt = np.zeros((hoch, breit, 4), dtype=np.float32)
+    for k, o in enumerate(figuren):
+        for i, andere in enumerate(figuren):
+            for c in andere.children_recursive:
+                c.hide_render = i != k
+        rendern(s, lampe, f"{AUS}/reihe{k}", [(k * fb * d, 0, fb * d, fh * d)])
+        bild = bpy.data.images.load(f"{AUS}/reihe{k}-{LICHT}.png")
+        blatt[:, k * fb * d:(k + 1) * fb * d] = np.array(bild.pixels[:], dtype=np.float32).reshape(hoch, breit, 4)[:, k * fb * d:(k + 1) * fb * d]
+        os.remove(f"{AUS}/reihe{k}-{LICHT}.png")
+    aus = bpy.data.images.new("reihe", breit, hoch, alpha=True)
+    aus.alpha_mode = "STRAIGHT"
+    aus.pixels[:] = blatt.ravel()
+    aus.filepath_raw = f"{AUS}/reihe-{LICHT}.png"
+    aus.file_format = "PNG"
+    aus.save()
+    print("reihe", LICHT, breit, hoch)
 
 
 def schnee():
@@ -1166,6 +1307,9 @@ if NUR == "schneemann":
     raise SystemExit
 if NUR == "schnee":
     schnee()
+    raise SystemExit
+if NUR == "reihe":
+    reihe()
     raise SystemExit
 if NUR == "blech":
     blech()

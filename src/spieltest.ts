@@ -163,6 +163,10 @@ export async function touchShot(page: Page) {
   };
 }
 
+// A distance from a stand-in check, where -1 says the stand-in is not loaded: as far as can be, so a check for
+// "near" fails on it (-1 had passed `toBeLessThan(1)`).
+export const geladen = (abstand: number) => (abstand < 0 ? Infinity : abstand);
+
 // How far the game's own sheet of roadside animals is from the rendered strip `statt`, in the frames the strip
 // holds: 0 when they are the strip's pictures, -1 when the strip is not loaded.
 export function tierabstand(page: Page, statt: string, felder: string[]) {

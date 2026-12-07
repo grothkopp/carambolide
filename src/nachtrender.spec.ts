@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { anlauf } from "./anfahrten";
 import { groundAngle } from "./bildraum";
-import { collectErrors, pose, touchShot } from "./spieltest";
+import { collectErrors, geladen, pose, touchShot } from "./spieltest";
 import { readFileSync } from "node:fs";
 
 // The rendered picture is the game's picture wherever a course has one (Stefan, 6 December 2026): its street and
@@ -137,7 +137,7 @@ const roller = (page: Page) =>
 
 test("Die Roller der Stadt sind gerenderte Bilder, solange die gerenderte Straße liegt", async ({ page }) => {
   await offen(page);
-  await expect.poll(() => roller(page)).toBeLessThan(1);
+  await expect.poll(async () => geladen(await roller(page))).toBeLessThan(1);
   // With the painted picture the rendered scooters do not even load.
   await offen(page, "&grafik=comic");
   expect(await roller(page)).toBe(-1);

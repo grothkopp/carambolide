@@ -7,8 +7,10 @@ import { imPolygon, type Wasserlauf } from "./wasserlauf";
 // carried along between the banks, turn a little, and fade out under the road, the yard's decks and a hall that
 // stands over the water. Between them faint streaks of light run with the current, a little faster than the ice,
 // so the water itself reads as moving where no plate is in view. Under reduced motion all of it lies still.
-const ZAHL = 64,
-  WELLEN = 56,
+// The jungle's river flows the same way (Stefan, 7 December 2026: it should flow slowly), with glints of the noon
+// sun in place of the streaks and a few leaves in place of the plates (`art` "dschungel", objects `treibgut`).
+export type Treibart = "eis" | "dschungel";
+const ANZAHL: Record<Treibart, [platten: number, striche: number]> = { eis: [64, 56], dschungel: [16, 72] },
   ARTEN = 8,
   STRICHE = 4,
   FELD = 40, // px of one plate's frame, at 4 px per unit
@@ -27,14 +29,46 @@ type Scholle = {
   strich: boolean;
 };
 
-// The plates, drawn once: an irregular slab, pale on top with a turquoise edge towards the viewer, over the glow
-// of what lies under water.
-function textur(scene: Phaser.Scene) {
-  if (scene.textures.exists("treibeis")) return;
-  const blatt = scene.textures.createCanvas("treibeis", FELD * (ARTEN + STRICHE), FELD)!,
-    g = blatt.context,
-    z = zufall("treibeis");
+// A leaf afloat: a pointed oval in one of the forest's greens or a dead one's brown, a paler midrib, a soft shadow
+// on the water to the lower right, where the noon sun throws the map's shadows.
+function blaetter(g: CanvasRenderingContext2D, z: () => number) {
+  const farben = ["#4f7d2a", "#6e9a34", "#8a7a2c", "#9a5c26", "#3f6a2e"];
   for (let n = 0; n < ARTEN; n++) {
+    const lang = 3.5 + z() * 3,
+      breit = lang * (0.36 + z() * 0.16),
+      mx = FELD * (n + 0.5),
+      my = FELD / 2,
+      form = (dx: number, dy: number) => {
+        g.beginPath();
+        g.moveTo(mx - lang + dx, my + dy);
+        g.quadraticCurveTo(mx + dx, my - breit * 1.4 + dy, mx + lang + dx, my + dy);
+        g.quadraticCurveTo(mx + dx, my + breit * 1.4 + dy, mx - lang + dx, my + dy);
+      };
+    g.fillStyle = "rgba(20, 30, 10, 0.32)";
+    form(0.9, 0.9);
+    g.fill();
+    g.fillStyle = farben[Math.floor(z() * farben.length)];
+    form(0, 0);
+    g.fill();
+    g.strokeStyle = "rgba(236, 228, 160, 0.5)";
+    g.lineWidth = 0.5;
+    g.beginPath();
+    g.moveTo(mx - lang * 0.9, my);
+    g.lineTo(mx + lang * 0.85, my);
+    g.stroke();
+  }
+}
+
+// The plates, drawn once: an irregular slab, pale on top with a turquoise edge towards the viewer, over the glow
+// of what lies under water. In the jungle leaves instead, and the streaks warm.
+function textur(scene: Phaser.Scene, art: Treibart) {
+  const name = art === "eis" ? "treibeis" : "treibgut";
+  if (scene.textures.exists(name)) return name;
+  const blatt = scene.textures.createCanvas(name, FELD * (ARTEN + STRICHE), FELD)!,
+    g = blatt.context,
+    z = zufall(name);
+  if (art === "dschungel") blaetter(g, z);
+  for (let n = 0; n < (art === "eis" ? ARTEN : 0); n++) {
     const ecken = 6 + Math.floor(z() * 4),
       radius = 4 + z() * 7,
       lang = 1 + z() * 0.7,
@@ -60,8 +94,8 @@ function textur(scene: Phaser.Scene) {
     g.fillStyle = "rgba(228, 216, 210, 0.55)";
     pfad(-0.8, 0.5, 0.6);
     g.fill();
-    blatt.add(n, 0, n * FELD, 0, FELD, FELD);
   }
+  for (let n = 0; n < ARTEN; n++) blatt.add(n, 0, n * FELD, 0, FELD, FELD);
   // The streaks: two or three thin bright lines along the frame's x, each bent a little.
   g.lineCap = "round";
   for (let n = ARTEN; n < ARTEN + STRICHE; n++) {
@@ -69,7 +103,7 @@ function textur(scene: Phaser.Scene) {
       const x = FELD * n + 5 + z() * 8,
         lang = 12 + z() * 14,
         y = FELD / 2 + (i - (zahl - 1) / 2) * (3 + z() * 3);
-      g.strokeStyle = `rgba(176, 226, 232, ${(0.22 + z() * 0.2).toFixed(2)})`;
+      g.strokeStyle = `rgba(${art === "eis" ? "176, 226, 232" : "255, 240, 196"}, ${(0.22 + z() * 0.2).toFixed(2)})`;
       g.lineWidth = 0.8 + z() * 0.8;
       g.beginPath();
       g.moveTo(x, y);
@@ -84,6 +118,7 @@ function textur(scene: Phaser.Scene) {
     blatt.add(n, 0, n * FELD, 0, FELD, FELD);
   }
   blatt.refresh();
+  return name;
 }
 
 export class Treibeis {
@@ -95,6 +130,8 @@ export class Treibeis {
   private dach: number[][] = [];
   private von = 0;
   private bis = 0;
+  private zahl = 0;
+  private platten = 0;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -104,7 +141,7 @@ export class Treibeis {
 
   // The river's stations that lie on the picture (`feld`): the plates drift from the first to the last of them
   // and start over. `dach`: what covers the water on screen besides the river's own bridges.
-  zeigen(lauf?: Wasserlauf, feld?: Feld, dach: number[][] = []) {
+  zeigen(lauf?: Wasserlauf, feld?: Feld, dach: number[][] = [], art: Treibart = "eis") {
     this.lauf = lauf;
     this.dach = dach;
     for (const s of this.schollen) s.bild.setVisible(false);
@@ -121,21 +158,24 @@ export class Treibeis {
     if (stationen.length < 2) return void (this.lauf = undefined);
     this.von = stationen[0];
     this.bis = stationen.at(-1)!;
-    textur(this.scene);
-    const z = zufall("treibeis" + n);
-    for (let i = 0; i < ZAHL + WELLEN; i++) this.streuen(i, z);
+    const name = textur(this.scene, art),
+      z = zufall(name + n);
+    [this.platten, this.zahl] = [ANZAHL[art][0], ANZAHL[art][0] + ANZAHL[art][1]];
+    // The objects are made once per scene and per kind: a course of the other world hides them.
+    for (const s of this.schollen.splice(0)) s.bild.destroy();
+    for (let i = 0; i < this.zahl; i++) this.streuen(i, z, name);
     this.treiben(0, 0);
   }
 
   // One plate, or past them one streak, somewhere along the river.
-  private streuen(i: number, z: () => number) {
-    const strich = i >= ZAHL,
+  private streuen(i: number, z: () => number, name: string) {
+    const strich = i >= this.platten,
       s = (this.schollen[i] ??= {
         // The streaks lie under the plates.
         bild: this.scene.add
-          .image(0, 0, "treibeis", 0)
+          .image(0, 0, name, 0)
           .setDepth(strich ? -1.31 : -1.3)
-          .setName("treibeis"),
+          .setName(name),
         s: 0,
         quer: 0,
         tempo: 1,
@@ -169,7 +209,7 @@ export class Treibeis {
     const ufer = lauf.ufer,
       letzter = ufer.length - 1,
       sek = this.still.matches ? 0 : dt / 1000;
-    for (let i = 0; i < ZAHL + WELLEN; i++) {
+    for (let i = 0; i < this.zahl; i++) {
       const s = this.schollen[i],
         k = Math.min(this.bis - 1, Math.floor(s.s)),
         f = s.s - k,

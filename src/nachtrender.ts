@@ -12,13 +12,7 @@ import { Sandwind } from "./sandwind";
 import { wasserlauf } from "./wasserlauf";
 import type { Anlauf } from "./anfahrten";
 import { kegel } from "./stadthof-bild";
-import reiheStadt from "./assets/studie/reihe-stadt.webp";
-import reiheEis from "./assets/studie/reihe-eis.webp";
-import tiereStadt from "./assets/studie/kleintiere-nacht.webp";
-import tiereEis from "./assets/studie/kleintiere-tag.webp";
-import huegelEis from "./assets/studie/huegel-tag.webp";
-import sandwind from "./assets/studie/sandwind.webp";
-import buschDschungel from "./assets/studie/busch-dschungel.webp";
+import { DAZU } from "./nachtdazu";
 
 // The rendered picture (Stefan, 6 December 2026: it ran smoothest on his phone, and the game moves over to it course
 // by course): the workshop (`werkstatt/nachtrender`) builds a course as a 3D scene in Blender from the game's own
@@ -42,24 +36,6 @@ const ERSETZT = [
   SCHEINWERFER = 3.4,
   RAND = { nacht: "#06080c", tag: "#8a99af", nachmittag: "#cc966b", dschungel: "#51521e" };
 
-// The sprites' sheets a picture needs before it shows, in its light, and with them the rendered stand-ins for what
-// the game paints in code (`nachtton.ts`: the city's scooters, pigeons, bats and newspaper by night, the ice world's
-// snowmen, hare and gull by day) and the mounds its snow drift is heaped from (`dickicht.ts`), and the jungle's bushes
-// its thicket is heaped from. Otherwise what the game paints in code in the desert and the jungle stays as it paints
-// it. The desert's sheet is the streamers of sand a gust blows over the map (`sandwind.ts`).
-const DAZU: Record<keyof typeof RAND, [string, string][]> = {
-  nacht: [
-    ["nachtreihe-stadt", reiheStadt],
-    ["nachtkleintiere", tiereStadt],
-  ],
-  tag: [
-    ["tagreihe-eis", reiheEis],
-    ["tagkleintiere", tiereEis],
-    ["eishuegel", huegelEis],
-  ],
-  nachmittag: [["sandwind", sandwind]],
-  dschungel: [["dschungelbusch", buschDschungel]],
-};
 const figuren = (id: string) => [...figurenblaetter(licht(id)), ...DAZU[licht(id)].map(([key]) => key)];
 
 function ladeAlles(load: Phaser.Loader.LoaderPlugin, id: string) {
@@ -167,8 +143,9 @@ class Nachtrender {
     // A lamp that flickers dims the sprites near it too.
     this.figuren.lichter = this.leben.zeigen(id) ?? lichter;
     this.sandwind.zeigen(sand);
-    // Ice drifts only on the ice world's rivers; the jungle's water flows plain under its painting.
-    if (licht(id) !== "tag") return;
+    // Ice drifts on the ice world's rivers, leaves and glints on the jungle's.
+    const art = licht(id) === "tag" ? "eis" : licht(id) === "dschungel" ? "dschungel" : undefined;
+    if (!art) return;
     const feld = {
       x: karte.x,
       y: karte.y,
@@ -176,7 +153,7 @@ class Nachtrender {
       h: (karte.zeilen * karte.schritt[1]) / dichte,
     };
     const bahn = (scene as unknown as { bahn: Anlauf }).bahn;
-    this.treibeis.zeigen(wasserlauf(this.kurs(), fieldHeight(scene), bahn), feld, dach);
+    this.treibeis.zeigen(wasserlauf(this.kurs(), fieldHeight(scene), bahn), feld, dach, art);
   }
 
   // The game's own picture again: what the last rendered one hid shows.
