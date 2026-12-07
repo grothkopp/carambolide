@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { zufall } from "./anfahrtsbild-gelaende";
 import { imPolygon, type Wasserlauf } from "./wasserlauf";
+import { welle } from "./flusswellen";
 
 // Ice drifting down the river of a painted ice map (Stefan, 6 December 2026: let the river flow, as a layer of its
 // own that moves slowly). The picture's water is still and clear; small plates of ice on a layer just above it are
@@ -8,9 +9,10 @@ import { imPolygon, type Wasserlauf } from "./wasserlauf";
 // stands over the water. Between them faint streaks of light run with the current, a little faster than the ice,
 // so the water itself reads as moving where no plate is in view. Under reduced motion all of it lies still.
 // The jungle's river flows the same way (Stefan, 7 December 2026: it should flow slowly), with glints of the noon
-// sun in place of the streaks and a few leaves in place of the plates (`art` "dschungel", objects `treibgut`).
+// sun in place of the streaks and a few leaves in place of the plates (`art` "dschungel", objects `treibgut`); its
+// streaks are soft broad waves (`flusswellen.ts`), sized to the river's width and slower than the ice's.
 export type Treibart = "eis" | "dschungel";
-const ANZAHL: Record<Treibart, [platten: number, striche: number]> = { eis: [64, 56], dschungel: [16, 72] },
+const ANZAHL: Record<Treibart, [platten: number, striche: number]> = { eis: [64, 56], dschungel: [16, 120] },
   ARTEN = 8,
   STRICHE = 4,
   FELD = 40, // px of one plate's frame, at 4 px per unit
@@ -99,7 +101,8 @@ function textur(scene: Phaser.Scene, art: Treibart) {
   // The streaks: two or three thin bright lines along the frame's x, each bent a little.
   g.lineCap = "round";
   for (let n = ARTEN; n < ARTEN + STRICHE; n++) {
-    for (let i = 0, zahl = 2 + Math.floor(z() * 2); i < zahl; i++) {
+    if (art === "dschungel") welle(g, z, FELD * n, FELD);
+    for (let i = 0, zahl = art === "eis" ? 2 + Math.floor(z() * 2) : 0; i < zahl; i++) {
       const x = FELD * n + 5 + z() * 8,
         lang = 12 + z() * 14,
         y = FELD / 2 + (i - (zahl - 1) / 2) * (3 + z() * 3);
@@ -132,6 +135,7 @@ export class Treibeis {
   private bis = 0;
   private zahl = 0;
   private platten = 0;
+  private art: Treibart = "eis";
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -160,7 +164,7 @@ export class Treibeis {
     this.bis = stationen.at(-1)!;
     const name = textur(this.scene, art),
       z = zufall(name + n);
-    [this.platten, this.zahl] = [ANZAHL[art][0], ANZAHL[art][0] + ANZAHL[art][1]];
+    [this.platten, this.zahl, this.art] = [ANZAHL[art][0], ANZAHL[art][0] + ANZAHL[art][1], art];
     // The objects are made once per scene and per kind: a course of the other world hides them.
     for (const s of this.schollen.splice(0)) s.bild.destroy();
     for (let i = 0; i < this.zahl; i++) this.streuen(i, z, name);
@@ -184,14 +188,25 @@ export class Treibeis {
       });
     s.s = this.von + z() * (this.bis - this.von);
     s.quer = (z() * 2 - 1) * BREITE;
-    s.tempo = strich ? 1.5 + z() * 0.7 : 0.7 + z() * 0.6;
+    const wellig = strich && this.art === "dschungel";
+    s.tempo = wellig ? 0.9 + z() * 0.4 : strich ? 1.5 + z() * 0.7 : 0.7 + z() * 0.6;
     s.dreh = strich ? 0 : (z() - 0.5) * 0.25;
     s.bild
       .setFrame(strich ? ARTEN + Math.floor(z() * STRICHE) : Math.floor(z() * ARTEN))
-      .setScale((strich ? 0.8 + z() * 0.6 : 0.45 + z() * 0.55) / 4)
+      .setScale(
+        welle ? this.wellenmass(s.s) * (0.8 + z() * 0.4) : (strich ? 0.8 + z() * 0.6 : 0.45 + z() * 0.55) / 4,
+      )
       .setRotation(z() * 6.28)
       .setAlpha(0)
       .setVisible(true);
+  }
+
+  // A wave's scale where it starts: as long as about 0.8 of the river is wide there, its frame being 10 units long.
+  private wellenmass(stelle: number) {
+    const ufer = this.lauf!.ufer,
+      k = Math.floor(stelle),
+      breit = Math.hypot(ufer[k].x - ufer[ufer.length - 1 - k].x, ufer[k].y - ufer[ufer.length - 1 - k].y);
+    return Math.max(0.15, Math.min(0.9, (breit * 0.8) / 10 / 4));
   }
 
   private verdeckt() {
