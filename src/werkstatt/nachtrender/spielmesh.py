@@ -21,6 +21,11 @@ def bibliotheken(ordner):
             v_ende = next((o for o in anfaenge if o > v_ab), kopf["vertices"])
             ecken = [struct.unpack_from("<hhhbbbBBB", roh, ecken_ab + k) for k in range(v_ab, v_ende, 12)]
             alle[name] = (ecken, struct.unpack_from(f"<{dreiecke}H", roh, index_ab + i_ab))
+    # The loading yard's floor ends with its deck, which the game drops as a model of its own (`comic-renderer.ts`).
+    for name in ("groundDock180", "groundDock240"):
+        if name in alle:
+            ecken, index = alle[name]
+            alle[name], alle[name + "-deck"] = (ecken, index[:-162]), (ecken, index[-162:])
     return alle
 
 

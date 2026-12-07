@@ -29,7 +29,7 @@ for (const [route, offset, rise] of [
 ] as const) {
   test(`Bereits gefahrene Spur bleibt beim Wandstopp stehen: ${route}`, async ({ page }, info) => {
     await page.setViewportSize({ width: 960, height: 600 });
-    await page.goto("/examples/restwert/?bahn=hof");
+    await page.goto("/examples/restwert/?bahn=hof&grafik=comic");
     await imZielhof(page);
     await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
     const box = (await page.locator("canvas").boundingBox())!;

@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { fieldHeight } from "./bildraum";
 import { ersatz } from "./ersatzbild";
 import { DICHTE, geladen, gerendert, kartenId, kartenIn, ladeKarte, licht, notiz } from "./nachtkarte";
-import { figurenblaetter, ladeFiguren, Nachtfiguren, tiefe } from "./nachtfiguren";
+import { figurenblaetter, ladeFiguren, Nachtfiguren, sonne, tiefe } from "./nachtfiguren";
 import { wagenVorab } from "./nachtwagen";
 import { nachtton } from "./nachtton";
 import { Windsaecke } from "./windsack";
@@ -32,19 +32,22 @@ const ERSETZT = [
     "stadt-fernkorridor",
     "kleinteile",
   ],
-  // Past the picture's edge: the night, or by day the snow in the tone the painted maps hold at their rims.
-  RAND = { nacht: "#06080c", tag: "#8a99af" };
+  // Past the picture's edge: the night, or by day the snow or the sand in the tone the painted maps hold at their
+  // rims.
+  RAND = { nacht: "#06080c", tag: "#8a99af", nachmittag: "#cc966b" };
 
 // The sprites' sheets a picture needs before it shows, in its light, and with them the rendered stand-ins for what
 // the game paints in code (`nachtton.ts`: the city's scooters by night, the ice world's snowmen, hare and gull by
-// day) and the mounds its snow drift is heaped from (`dickicht.ts`).
-const DAZU: Record<"nacht" | "tag", [string, string][]> = {
+// day) and the mounds its snow drift is heaped from (`dickicht.ts`). The desert has none: what the game paints
+// there in code stays as it paints it.
+const DAZU: Record<keyof typeof RAND, [string, string][]> = {
   nacht: [["nachtreihe-stadt", reiheStadt]],
   tag: [
     ["tagreihe-eis", reiheEis],
     ["tagkleintiere", tiereEis],
     ["eishuegel", huegelEis],
   ],
+  nachmittag: [],
 };
 const figuren = (id: string) => [...figurenblaetter(licht(id)), ...DAZU[licht(id)].map(([key]) => key)];
 
@@ -144,7 +147,7 @@ class Nachtrender {
       );
     }
     this.figuren.lichter = lichter;
-    this.wind.zeigen(wind);
+    this.wind.zeigen(wind, sonne(licht(id)));
     if (!this.tag) return;
     const feld = {
       x: karte.x,
@@ -194,7 +197,7 @@ class Nachtrender {
       this.ton.aus();
       return this.nachladen(id);
     }
-    this.tag = licht(id) === "tag";
+    this.tag = licht(id) !== "nacht";
     this.figuren.setzeLicht(licht(id));
     this.legen(id);
     // The painted sprites take the night's tint only at night; by day only their rendered stand-ins come in.

@@ -155,16 +155,17 @@ test("Mit grafik=comic und auf Bahnen ohne gerendertes Bild bleibt das Bild des 
     spuren: 0,
     wagen: null,
   });
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/examples/restwert/?bahn=palmenlager");
   await page.waitForFunction(bereit);
   await page.waitForTimeout(1500);
   expect(await bilder(page)).toMatchObject({ kacheln: 0, vorn: 0, comic: true, wagen: null });
 });
 
 const STADT = ["hinterhof", "lieferfenster", "wagenschuppen", "flachwagen", "hochbahn"],
-  EIS = ["raeumhof", "schlepperkaje", "schollenpost", "pressruecken", "eisbrecher"];
+  EIS = ["raeumhof", "schlepperkaje", "schollenpost", "pressruecken", "eisbrecher"],
+  WUESTE = ["hof", "prallhof", "verladeplatz", "staubtrichter", "kippwerk"];
 
-// Every city and ice course opens on its own picture, there with the first frame (Stefan, 6 December 2026: the comic street
+// Every city, ice and desert course opens on its own picture, there with the first frame (Stefan, 6 December 2026: the comic street
 // showed for a moment first), and the game paints none of its own.
 for (const [format, viewport] of [
   ["hoch", { width: 375, height: 667 }],
@@ -172,7 +173,7 @@ for (const [format, viewport] of [
 ] as const)
   test.describe(`im Format ${format}`, () => {
     test.use({ viewport });
-    for (const bahn of [...STADT, ...EIS])
+    for (const bahn of [...STADT, ...EIS, ...WUESTE])
       test(`liegt auf ${bahn} das Bild ab dem ersten Bild unter der Bahn`, async ({ page }) => {
         const errors = collectErrors(page),
           { karte } = JSON.parse(

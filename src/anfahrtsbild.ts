@@ -52,10 +52,9 @@ function ausschnitt(waende: Wand[]): Rechteck {
   return { x, y, w, h };
 }
 
-// What stands on the road: a shortcut's passage and the skatepark elements. A loop's pieces that cover the car go on
-// a layer of their own above it, around the loop.
+// The skatepark elements, which stand on the road. A loop's pieces that cover the car go on a layer of their own
+// above it, around the loop.
 function aufbauten(scene: Phaser.Scene, g: CanvasRenderingContext2D, bahn: Anlauf) {
-  durchfahrtbild(g, bahn.abkuerzung, bahn.biom);
   const loop = bahn.skatepark.find((e) => e.art === "looping"),
     oben =
       loop &&
@@ -65,13 +64,38 @@ function aufbauten(scene: Phaser.Scene, g: CanvasRenderingContext2D, bahn: Anlau
   return oben;
 }
 
+// A stand-in's picture holds everything but the skatepark elements, which are still the game's to paint, on a layer
+// just around them.
+function nurAufbauten(scene: Phaser.Scene, bahn: Anlauf) {
+  if (!bahn.skatepark.length) return [];
+  const enden = bahn.skatepark.flatMap((e) => [
+      e.ein,
+      { x: e.ein.x + e.u.x * e.laenge, y: e.ein.y + e.u.y * e.laenge },
+    ]),
+    x = Math.floor(Math.min(...enden.map((p) => p.x))) - 110,
+    y = Math.floor(Math.min(...enden.map((p) => p.y))) - 140,
+    w = Math.ceil(Math.max(...enden.map((p) => p.x))) - x + 110,
+    h = Math.ceil(Math.max(...enden.map((p) => p.y))) - y + 110,
+    unten = landschaft(scene, { x, y, w, h }, "anlauf-skatepark", 2.7),
+    oben = aufbauten(scene, unten.context, bahn);
+  unten.refresh();
+  return [unten, oben];
+}
+
 export function anfahrtsbild(scene: Phaser.Scene, id: string, height: number, bahn: Anlauf, waende: Wand[]) {
   const bisher = alt.get(scene);
   if (bisher?.id === id && bisher.height === height) return;
   bisher?.abbauen();
   // A stand-in's picture covers all of this: painting it too cost the load and showed for a moment before it.
-  if (ersatz.bild?.(id, height)) alt.set(scene, { id, height, abbauen: () => alt.delete(scene) });
-  else malen(scene, id, height, bahn, waende);
+  if (!ersatz.bild?.(id, height)) return malen(scene, id, height, bahn, waende);
+  const eigen = nurAufbauten(scene, bahn);
+  function abbauen() {
+    scene.events.off("shutdown", abbauen);
+    for (const obj of eigen) obj?.destroy();
+    alt.delete(scene);
+  }
+  alt.set(scene, { id, height, abbauen });
+  scene.events.once("shutdown", abbauen);
 }
 
 function malen(scene: Phaser.Scene, id: string, height: number, bahn: Anlauf, waende: Wand[]) {
@@ -114,6 +138,7 @@ function malen(scene: Phaser.Scene, id: string, height: number, bahn: Anlauf, wa
   // A shortcut's plank pieces are drawn live by `Bruchzaun`, so a hit can take them away.
   const fest = waende.filter((w) => !w.bruch && !w.unsichtbar);
   wandbild(mauer.context, fest, { ...info, biom: bahn.biom });
+  durchfahrtbild(mauer.context, bahn.abkuerzung, bahn.biom);
   const oben = aufbauten(scene, mauer.context, bahn);
   mauer.refresh();
   // Between the ground and the live models, so a shed in the yard still stands in front of it.

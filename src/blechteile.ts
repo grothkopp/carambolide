@@ -4,6 +4,7 @@ import { schaden } from "./wagenschaden";
 import { DICHTE } from "./bildraum";
 import { unterAbschlepper } from "./abschlepper";
 import { BLECHSKALA, RICHTUNGEN, dampf, tagtextur } from "./blechtag";
+import { sonne } from "./nachtfiguren";
 
 type Stift = CanvasRenderingContext2D;
 type Wagen = { x: number; y: number; rotation: number; altitude: number };
@@ -114,8 +115,8 @@ export class Blechteile {
   private readonly dampf: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly scene: Phaser.Scene;
   private truck?: Phaser.GameObjects.Image;
-  // A rendered picture by day shows: parts and smoke take its light.
-  private tag = false;
+  // A rendered picture by day shows, under this sun: the parts take its light, and on the snow the smoke is steam.
+  private tag?: ReturnType<typeof sonne>;
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     const qualm = scene.textures.createCanvas("qualm", 12, 12)!;
@@ -140,9 +141,9 @@ export class Blechteile {
   }
 
   private beleuchten = (licht?: string) => {
-    this.tag = licht === "tag";
+    this.tag = sonne(licht);
     // Painted now, so a hard hit's frame does not pay for it.
-    if (this.tag) tagtextur(this.scene);
+    if (this.tag) tagtextur(this.scene, this.tag);
   };
 
   reset() {
@@ -153,7 +154,7 @@ export class Blechteile {
       rauch.killAll();
       rauch.emitting = false;
     }
-    if (this.tag) tagtextur(this.scene);
+    if (this.tag) tagtextur(this.scene, this.tag);
   }
 
   drop(stufe: number, car: Wagen) {
@@ -172,7 +173,7 @@ export class Blechteile {
       // An image's `z` draws nothing: here it carries the part's heading, which picks its frame.
       const feld = (stufe - 2) * RICHTUNGEN,
         bild = (z: number) => feld + (((Math.round(-z / 22.5) % RICHTUNGEN) + RICHTUNGEN) % RICHTUNGEN),
-        teil = this.scene.add.image(car.x, car.y, tagtextur(this.scene), bild(grad)).setDepth(2.7);
+        teil = this.scene.add.image(car.x, car.y, tagtextur(this.scene, this.tag), bild(grad)).setDepth(2.7);
       teil.setScale(BLECHSKALA).setZ(grad);
       this.liegen.push(teil);
       this.scene.tweens.add({
@@ -209,8 +210,9 @@ export class Blechteile {
   }
 
   smoke(car: Wagen) {
-    const rauch = this.tag ? this.dampf : this.rauch;
-    (this.tag ? this.rauch : this.dampf).emitting = false;
+    const hell = this.tag === "tag",
+      rauch = hell ? this.dampf : this.rauch;
+    (hell ? this.rauch : this.dampf).emitting = false;
     rauch.emitting = schaden.stufe >= 5;
     if (!rauch.emitting) return;
     rauch.setPosition(

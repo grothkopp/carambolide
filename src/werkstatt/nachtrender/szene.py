@@ -371,9 +371,9 @@ def harke_stoff(name):
     return m
 
 
-def spur_stoff(name):
-    """Tyre ruts: packed snow in tracks along a road, fading at their edges and broken along their length. Its
-    faces carry u along the road and v across the track."""
+def spur_stoff(name, farbe=(0.74, 0.78, 0.84)):
+    """Tyre ruts: packed snow in tracks along a road, or packed dirt on a desert track, fading at their edges and
+    broken along their length. Its faces carry u along the road and v across the track."""
     m, n, l, b = neu(name)
     uv = n.new("ShaderNodeTexCoord")
     teil = n.new("ShaderNodeSeparateXYZ")
@@ -384,7 +384,7 @@ def spur_stoff(name):
     l.new(uv.outputs["UV"], streck.inputs[0])
     laengs = rausch(n, l, streck.outputs[0], 1.0, 5, 0.6)
     deck = mal(n, l, mal(n, l, quer, quer), rampe(n, l, laengs, 0.35, 0.65))
-    b.inputs["Base Color"].default_value = (0.74, 0.78, 0.84, 1)
+    b.inputs["Base Color"].default_value = (*farbe, 1)
     b.inputs["Roughness"].default_value = 0.6
     klar = n.new("ShaderNodeBsdfTransparent")
     mix = n.new("ShaderNodeMixShader")
@@ -487,6 +487,8 @@ MAT = {
     # The desert: sand and a sun-bleached road, red sandstone, cactus green, what a scrapyard fences itself with.
     "sand": sand_stoff("sand", *(((0.42, 0.24, 0.13), (0.3, 0.165, 0.09)) if NASS else ((0.74, 0.49, 0.28), (0.62, 0.385, 0.21))), NASS),
     "trockenasphalt": nasser_boden("regenasphalt", (0.07, 0.065, 0.07), (0.035, 0.033, 0.037), (0.5, 0.62)) if NASS else trockener_asphalt("trockenasphalt"),
+    "piste": sand_stoff("piste", (0.8, 0.46, 0.22), (0.64, 0.32, 0.15)),
+    "sandspur": spur_stoff("sandspur", (0.36, 0.2, 0.11)),
     "fels": fels_stoff("fels"),
     "harke": harke_stoff("harke"),
     "wuestenstrich": stoff("wuestenstrich", (0.72, 0.66, 0.5), 0.6, schmutz=0.4),
@@ -575,7 +577,8 @@ LICHT = os.environ.get("LICHT", "nachmittag")
 TAG = EIS or (WUESTE and LICHT != "daemmerung")
 # Ground and road: the city's paving and asphalt, the ice world's snow and packed snow, the desert's sand and
 # bleached asphalt.
-BODEN, FAHRBAHN = ("schnee", "fahrschnee") if EIS else ("sand", "trockenasphalt") if WUESTE else ("pflaster", "asphalt")
+BEFESTIGT = kurs.get("hofweg", {}).get("befestigt", True)
+BODEN, FAHRBAHN = ("schnee", "fahrschnee") if EIS else ("sand", "trockenasphalt" if BEFESTIGT else "piste") if WUESTE else ("pflaster", "asphalt")
 STRICH = "wuestenstrich" if WUESTE else "strich"
 # What no snow lies on: the roads. The snow field keeps clear of them and banks up along their edges.
 # The desert's road is narrower than its course and one strip from the land outside to the parking bay (below).
@@ -606,7 +609,7 @@ def spuren(mitte, z):
             f.normal_update()
             if f.normal.z < 0:
                 f.normal_flip()
-        objekt("spur", bm, "spur")
+        objekt("spur", bm, "sandspur" if WUESTE else "spur")
 
 
 if EIS:
@@ -655,8 +658,8 @@ def weg(name, punkte, breite, z):
     FAHRFLAECHEN.append([{"x": x, "y": y} for x, y in raender[0] + raender[1][::-1]])
     if EIS:  # the ice world's roads have ruts for markings
         return spuren(mitte, z + 0.0015)
-    if WUESTE and not kurs["hofweg"].get("befestigt", True):  # a dirt track has none
-        return
+    if WUESTE and not BEFESTIGT:  # a dirt track has ruts too
+        return spuren(mitte, z + 0.0015)
     striche, rest = Kiste(), 10.0
     for a, b in zip(mitte, mitte[1:]):
         dx, dy = b["x"] - a["x"], b["y"] - a["y"]
@@ -756,7 +759,7 @@ if kurs.get("korridor"):
 
 # The parking bay, the stencil of `PickupZone` in abschlepper.ts: four corners and a P, painted on the yard. It
 # glows a little, so the goal reads away from the lamps as well.
-if kurs.get("course", {}).get("park"):
+if kurs.get("course", {}).get("park") and not WUESTE:
     px, py = kurs["course"]["park"][0], h * 0.6 + kurs["course"]["park"][1]
     bucht = Kiste()
     felder = [(-3, -5, 2, 11), (-1, -5, 5, 2), (2, -3, 2, 3), (-1, 0, 5, 2)]
@@ -868,6 +871,11 @@ for s in kurs["stuecke"]:
             else:
                 for lage in (0, 1):
                     reifen(banden.bm.setdefault(("reifenrot", "reifenweiss")[(i + lage + nr) % 2], bmesh.new()), pm, (lage * 1.25 + 0.62) * M / HOCH)
+    elif art == "maschendraht":
+        for e in (-0.5, 0.5):
+            banden.box("stahl", (mitte[0] + ux * lang * e * 0.96, mitte[1] + uy * lang * e * 0.96), (ux, uy), 0.5, 0.5, 0.0, 1.5)
+        for z0 in (0.25, 0.55, 0.85, 1.15, 1.4):
+            banden.box("stahl", mitte, (ux, uy), lang, 0.12, z0, z0 + 0.03)
     elif art == "poller":
         banden.box("gelb", mitte, (ux, uy), 0.9, 0.9, 0.0, 0.7)
     else:
@@ -1014,6 +1022,7 @@ def modell(m, stoffe, vorn=False):
 
 
 SPIEL = spielmesh.stoffe()
+BODENSTOFFE = spielmesh.stoffe()
 # In the ice world snow lies on every model, and its floes and banks of ice are ice.
 EISBLOECKE = SPIEL
 if EIS:
@@ -1024,8 +1033,33 @@ if WUESTE:  # dust on whatever faces the sky
     for stoff_ in SPIEL:
         schneedecke(stoff_, 0.8, SAND, 0.3)
 STOFFE = lambda mesh: EISBLOECKE if mesh in ("iceFloe", "iceBank") else SPIEL
+if WUESTE:
+    # A desert yard's floor is the game's own model (`yardFloor` in comic-renderer.ts): its road, parking bay, slabs,
+    # dirt track and pit lie a little over the sand, which is flat there; its base of plain sand stays out. Its
+    # asphalt takes the road's material, the rest keeps the model's colours, without dust.
+    grau, grund_ = {(0x49, 0x42, 0x63), (0x56, 0x55, 0x63), (0x76, 0x70, 0x78)}, {(0xF5, 0xB9, 0x87), (0xE6, 0xA5, 0x6C), (0xD6, 0x95, 0x64), (0xD8, 0x9C, 0x69), (0xF0, 0xB3, 0x7D), (0xCF, 0x90, 0x63), (0xE5, 0xAB, 0x74)}
+    # An unpaved yard's own track is the dirt road that leads to it.
+    piste_ = set() if BEFESTIGT else {(0xCE, 0x93, 0x67), (0xEC, 0xB8, 0x85), (0xF1, 0xC4, 0x8E), (0xD9, 0xA2, 0x76)}
+    # The shoulder under a paved yard's road is swept gravel on the sand, as along the road that leads there.
+    rand_ = {(0xDB, 0x95, 0x6C), (0xB3, 0x82, 0x6D)}
+    for teil_, stoffe_, kies_ in (
+        (lambda r, g, b: (r, g, b) in grau, [MAT["trockenasphalt"]] * 6, 0),
+        (lambda r, g, b: (r, g, b) in piste_, [MAT["piste"]] * 6, 0),
+        (lambda r, g, b: (r, g, b) in rand_, [MAT[BODEN]] * 6, 0.55),
+        (lambda r, g, b: (r, g, b) not in grau | grund_ | piste_ | rand_, BODENSTOFFE, 0),
+    ):
+        me = spielmesh.netz(MODELLE, kurs["course"]["ground"] + str(h), teil=teil_)
+        if kies_:
+            me.color_attributes.new(name="kies", type="FLOAT_COLOR", domain="POINT").data.foreach_set("color", [kies_] * 4 * len(me.vertices))
+        for stoff_ in stoffe_:
+            me.materials.append(stoff_)
+        o = bpy.data.objects.new("hofboden", me)
+        o.location, o.scale = P(0, 0), (6 * M,) * 3
+        col.objects.link(o)
 for m in kurs.get("kulisse", []):
-    modell(m, STOFFE(m["mesh"]), vorn=True)
+    # The bus that holds the loading yard's deck up moves, so it is a sprite (`figuren.py wueste`).
+    if not (WUESTE and m["mesh"] == "bus" and "ramp" in kurs["course"]):
+        modell(m, STOFFE(m["mesh"]), vorn=True)
 # The land outside the course, as the game places it (`requisitenbild`): its models in the two headings it draws them
 # at, and on the ice the pressure ridges along the north (`eisWelt`).
 for q in kurs.get("requisiten", []):
@@ -1257,12 +1291,12 @@ def schneefeld(m, nass, feld, gx, gy):
 
 
 def sandfeld(m, nass, feld, gx, gy):
-    """The desert's sand: long low dunes, flatter in the yard where the car drives on it, and a low shoulder of
+    """The desert's sand: long low dunes, flat in the yard, where the floor model lies on it, and a low shoulder of
     swept gravel along the roads, which the material reads as `kies`."""
     duene, drift = feld(60, 95), feld(13, 21)
-    hof = np.clip(np.minimum(np.minimum(gx + 30, 350 - gx), np.minimum(gy + 30, h + 30 - gy)) / 40, 0, 1)
-    hoehe = (1 - m) ** 2 * (0.02 + 0.3 * duene + 0.08 * drift) * (1 - 0.7 * hof)
-    return hoehe + 0.035 * np.exp(-(((m - 0.45) / 0.2) ** 2)) * (0.5 + drift), m
+    hof = np.clip(np.minimum(np.minimum(gx + 40, 360 - gx), np.minimum(gy + 40, h + 40 - gy)) / 30, 0, 1)
+    hoehe = (1 - m) ** 2 * (0.02 + 0.3 * duene + 0.08 * drift) + 0.035 * np.exp(-(((m - 0.45) / 0.2) ** 2)) * (0.5 + drift)
+    return hoehe * (1 - hof) - 0.008 * hof, m
 
 
 if EIS:
@@ -1456,8 +1490,9 @@ def vorn_schicht():
     aus.filepath_raw = OUT.replace(".png", "-vorn.png")
     aus.file_format = "PNG"
     aus.save()
-    # Where the picture's top left lies in the game; `bahn.mjs` adds how it is cut into tiles.
-    json.dump({"licht": "tag" if TAG else "nacht", "karte": {"x": r["x"], "y": r["y"], "dichte": DICHTE}, "vorn": stuecke, "lichter": LICHTER, **({"wind": WIND} if WIND else {}), **({"dach": DACH} if DACH and EIS else {})}, open(OUT.replace(".png", "-vorn.json"), "w"))
+    # Where the picture's top left lies in the game; `bahn.mjs` adds how it is cut into tiles. The game knows the
+    # desert's day as `nachmittag`, the light its maps are rendered in.
+    json.dump({"licht": ("nachmittag" if WUESTE else "tag") if TAG else "nacht", "karte": {"x": r["x"], "y": r["y"], "dichte": DICHTE}, "vorn": stuecke, "lichter": LICHTER, **({"wind": WIND} if WIND else {}), **({"dach": DACH} if DACH and EIS else {})}, open(OUT.replace(".png", "-vorn.json"), "w"))
     print("vorn", len(stuecke), breit, hoch)
 
 

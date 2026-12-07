@@ -11,8 +11,8 @@ const dateien = import.meta.glob<string>("./assets/studie/*-nacht-*-*.webp", {
   notizen = import.meta.glob<Notiz>("./assets/studie/*-nacht-*.json", { eager: true, import: "default" });
 
 export type Notiz = {
-  // The light it is rendered in: the city's night, or the ice world's clear winter day.
-  licht?: "nacht" | "tag";
+  // The light it is rendered in: the city's night, the ice world's clear winter day or the desert's afternoon.
+  licht?: "nacht" | "tag" | "nachmittag";
   // `dichte`: its px per unit where that is not DICHTE (a painted map, `werkstatt/nachtrender/malen.py`, has 3).
   karte: {
     x: number;
@@ -34,8 +34,12 @@ export type Notiz = {
 export const DICHTE = 4;
 
 // The rendered picture is the game's picture wherever a course has one (Stefan, 6 December 2026); `?grafik=comic`
-// keeps the painted one everywhere.
-export const gerendert = () => new URLSearchParams(location.search).get("grafik") !== "comic";
+// keeps the painted one everywhere. So does a browser without WebGL: the sprites that stand on a rendered picture
+// are drawn from the comic layer's models, and without that layer a course's props would be there but unseen.
+let webgl: boolean | undefined;
+export const gerendert = () =>
+  new URLSearchParams(location.search).get("grafik") !== "comic" &&
+  (webgl ??= !!document.createElement("canvas").getContext("webgl"));
 
 export const kartenId = (kurs: string, height: number) => kurs + (height > 200 ? "-hoch" : "-quer");
 const pfad = (id: string) => "./assets/studie/" + id.replace("-", "-nacht-");

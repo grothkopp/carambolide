@@ -101,7 +101,7 @@ for (const renderer of ["comic-webgl", "canvas"]) {
         await page.addInitScript(`const get = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function(type,...args) {return type.includes("webgl") ? null : get.call(this,type,...args)}`);
       }
-      await page.goto("/examples/restwert/?bahn=hof");
+      await page.goto("/examples/restwert/?bahn=hof&grafik=comic");
       await expect(page.locator("canvas")).toHaveAttribute("data-renderer", renderer);
       // Pause on the way out once the loaded car has crossed the old edge of the yard.
       await page.evaluate(`(() => {

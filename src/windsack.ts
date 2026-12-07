@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { tagteil, tiefe } from "./nachtfiguren";
 
-// The windsocks of a painted ice map (Stefan, 6 December 2026: they should move slowly in the wind): the picture
+// The windsocks of a painted map (Stefan, 6 December 2026: they should move slowly in the wind): the picture
 // holds their poles, the cloth is a sprite of 24 frames through one slow sway (`figuren.py wind`). All of them blow
 // the same way, each a moment behind the one upwind of it, as a gust runs over the land. Under reduced motion the
 // cloth holds still.
@@ -23,15 +23,17 @@ export class Windsaecke {
     scene.events.once("shutdown", () => scene.events.off("preupdate", this.wehen));
   }
 
-  // `wind`: each pole's foot and its model's size, from the picture's notes; without any, no cloth shows.
-  zeigen(wind: number[][] = []) {
+  // `wind`: each pole's foot and its model's size, from the picture's notes; without any, no cloth shows. `tag`: the
+  // day whose sun the cloth is rendered under.
+  zeigen(wind: number[][] = [], tag: Parameters<typeof tagteil>[1] = "tag") {
     this.zahl = wind.length;
     for (const bild of this.tuecher) bild.setVisible(false);
     if (!wind.length) return;
-    const t = tagteil("windtuch");
+    const t = tagteil("windtuch", tag);
     this.namen = t.namen;
     for (const [i, [x, y, groesse]] of wind.entries())
       (this.tuecher[i] ??= this.scene.add.image(0, 0, t.key, t.namen[0]).setName("windtuch"))
+        .setTexture(t.key, t.namen[0])
         .setOrigin(0.5, t.fuss)
         .setPosition(x, y)
         .setScale(groesse * t.skala)

@@ -2,6 +2,8 @@ import type Phaser from "phaser";
 import { LACKE, lackId } from "./lackiererei";
 import { tagteil } from "./nachtfiguren";
 
+type Sonne = NonNullable<Parameters<typeof tagteil>[1]>;
+
 // What the car loses and its smoke on a rendered picture by day (Stefan, 7 December 2026: bring them into the
 // painted maps' style too), for `blechteile.ts`.
 // The parts are rendered (`figuren.py blech`), in the order of `teile` in `blechteile.ts`: 16 headings
@@ -19,11 +21,12 @@ const reihe = (breit: number, hoch: number) => {
   return canvas.getContext("2d")!;
 };
 
-// The parts in the paint the car has now: a texture of its own, frame `part * RICHTUNGEN + heading`.
-export function tagtextur(scene: Phaser.Scene) {
-  const key = "tagblech-" + lackId();
+// The parts under a day's sun in the paint the car has now: a texture of its own, frame
+// `part * RICHTUNGEN + heading`.
+export function tagtextur(scene: Phaser.Scene, sonne: Sonne) {
+  const key = `${sonne}blech-${lackId()}`;
   if (scene.textures.exists(key)) return key;
-  const blatt = scene.textures.get(tagteil(GERENDERT[0]).key),
+  const blatt = scene.textures.get(tagteil(GERENDERT[0], sonne).key),
     bild = blatt.getSourceImage() as HTMLImageElement,
     feld = blatt.get(GERENDERT[0] + ":0").cutWidth,
     breit = feld * RICHTUNGEN,

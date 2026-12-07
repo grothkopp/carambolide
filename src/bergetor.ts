@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
 import { TORHALBE } from "./kursrand";
-import { tagteil, tiefe } from "./nachtfiguren";
+import { sonne, tagteil, tiefe } from "./nachtfiguren";
 
 // Two sliding steel leaves travel along the inside of the service-yard fence.
 function leaf(scene: Phaser.Scene) {
@@ -45,17 +45,18 @@ export class Bergetor {
   }
 
   private beleuchten = (licht?: string) => {
-    this.tag = licht === "tag";
+    const tag = sonne(licht);
+    this.tag = !!tag;
     for (const g of [...this.panels, ...this.posts]) g.setVisible(!this.tag);
-    if (this.tag && !this.bilder.length)
-      this.bilder = ["torfluegel", "torfluegel", "torpfosten", "torpfosten"].map((name) => {
-        const t = tagteil(name);
-        return this.panels[0].scene.add
-          .image(0, 0, t.key, t.namen[0])
-          .setOrigin(0.5, t.fuss)
-          .setScale(t.skala * t.mass)
-          .setName("torbild");
-      });
+    // Its leaves and posts from the sheet under that day's sun.
+    for (const [i, name] of (tag ? ["torfluegel", "torfluegel", "torpfosten", "torpfosten"] : []).entries()) {
+      const t = tagteil(name, tag);
+      (this.bilder[i] ??= this.panels[0].scene.add
+        .image(0, 0, t.key, t.namen[0])
+        .setOrigin(0.5, t.fuss)
+        .setScale(t.skala * t.mass)
+        .setName("torbild")).setTexture(t.key, t.namen[0]);
+    }
     for (const bild of this.bilder) bild.setVisible(this.tag);
     this.stellen();
   };

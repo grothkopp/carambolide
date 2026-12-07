@@ -1,6 +1,6 @@
 """Night study: renders the game's moving models as sprite sheets, lit for the night street.
 
-blender -b -P figuren.py -- <assets dir> <out dir> [wagen|teile|roller|stadt|eis|wind|schneemann|schnee|blech] [tag]
+blender -b -P figuren.py -- <assets dir> <out dir> [wagen|teile|roller|stadt|stadttiere|eis|wind|schneemann|schnee|blech|wueste] [tag|nachmittag]
 
 Every sheet comes twice: `dunkel` in the cold light of the sky alone, `hell` with a sodium lamp overhead. The game
 lays the lit one over the dark one, the more the nearer a lamp stands. The camera is the street render's:
@@ -13,6 +13,9 @@ it), in white paint, with `lack` as a third sheet that shows only the bodywork: 
 `roller`: the city's row of breakables (`reihenbild-stadt.ts`), e-scooters the game has no model of, built here, in
 the layout of its sheet: four frames of 20 by 24 units, the ground point at (10, 20); a standing scooter, a fallen
 one, a wheel and a handlebar in the air. One sheet, the lamp at half strength: the row is one texture for all.
+`stadttiere`: the city's roadside animals in the frames of the game's own sheet (`kleintierbild.ts`: taube0, taube1,
+taubenflug0, taubenflug1, fleder0, fleder1, zeitung0, 16 units at 6 px), built here: on a painted map the drawn ones
+looked flat (Stefan, 7 December 2026). One sheet like the scooters, `kleintiere-nacht`.
 `schneemann`: the ice world's row of breakables, built here like the scooters, by day only (with `tag`).
 `stadt`: what moves through the city yards (`stadthof.ts`), which the game has no models of either, built here: the
 delivery vans in their four paints, heading south, the boxcar and the flatcar, heading along the track, and the
@@ -26,10 +29,18 @@ the same way (`windsack.ts`), laid out in `wind.json`.
 lying flat) and the tow gate (`bergetor.ts`: one sliding leaf and one post), built here, laid out in `blech.json`.
 Door and tailgate are in white paint, and the frames `<name>-lack` on the same sheet show their bodywork alone, so
 the game can tint them like the car.
+`wueste`: what moves in the desert's yards, from the game's models, laid out in `wueste.json`: the bus that holds the
+loading yard's deck up, through the arc it slips (`bogen`), that deck and the tipper's skip as they pitch about
+their hinges (`kipp`: the pitch of the first frame and how far the frames go on from it), the gravel the skip sheds
+and the chock that holds it. The deck is a part of the yard's floor: `ab` says where its frame's ground point lies
+from that model's origin, for either height of the field.
+
+A fourth argument renders the sheets for a day instead, one sheet without lamps: `tag` for the ice world's low
+winter sun, `nachmittag` for the desert's afternoon sun (`szene.py`, LICHT=nachmittag), as `<name>-<light>`.
 """
 import bpy, json, math, os, sys
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True  # no __pycache__ beside the game's files
@@ -38,9 +49,17 @@ import spielmesh
 args = sys.argv[sys.argv.index("--") + 1:]
 ASSETS, AUS = args[0], args[1]
 NUR = args[2] if len(args) > 2 else ""
-# `tag` renders the sheets once more for the ice world's clear winter day, as `<name>-tag`, without lamps, under the
-# low sun of the painted maps (`malen.py`); the car's paint masks stay the night's, which show the same bodywork.
-TAG = len(args) > 3 and args[3] == "tag"
+# A day renders the sheets once more, as `<name>-<light>`, without lamps, under the sun of the painted maps
+# (`malen.py`); the car's paint masks stay the night's, which show the same bodywork. Per day: the sky's colour and
+# strength, the sun's colour, strength, size in degrees and the way its light travels (x east, y up the screen, z
+# up; each a little higher than the map's, so a shadow stays inside its frame), the exposure, and the colour a
+# shadow has on the map's ground, blue on snow and brown on sand.
+LICHT = args[3] if len(args) > 3 else ""
+TAG = LICHT in ("tag", "nachmittag")
+SONNE = {
+    "tag": ((0.5, 0.66, 0.9, 1), 0.6, (1.0, 0.91, 0.78), 3.0, 5, (0.95, 0.45, -0.8), 0.0, (0.03, 0.07, 0.2), 0.85),
+    "nachmittag": ((0.38, 0.56, 0.95, 1), 0.75, (1.0, 0.9, 0.72), 4.6, 2, (0.75, -0.38, -0.75), -0.6, (0.19, 0.17, 0.18), 1.0),
+}.get(LICHT)
 M, STAUCH = 1 / 7.3, 0.78
 PHI = math.acos(STAUCH)
 DICHTE = 16 / 3  # px per world unit: a 48-unit car frame is 256 px
@@ -67,9 +86,8 @@ def szene(breit, hoch, dichte=DICHTE):
     hg = welt.node_tree.nodes["Background"]
     hg.inputs[0].default_value = (0.03, 0.09, 0.14, 1)
     hg.inputs[1].default_value = 1.5
-    if TAG:  # the clear blue sky over the ice world, which fills the shadows
-        hg.inputs[0].default_value = (0.5, 0.66, 0.9, 1)
-        hg.inputs[1].default_value = 0.6
+    if TAG:  # the clear blue sky, which fills the shadows
+        hg.inputs[0].default_value, hg.inputs[1].default_value = SONNE[:2]
     s.world = welt
     # The lamp overhead, a little towards the viewer's left, and a faint cold light from the other side.
     lichter = []
@@ -128,7 +146,7 @@ def ort(px, py, breit, hoch, dichte=DICHTE):
 def auslaufen(pfad, felder):
     """Fades each frame's shadow out towards the frame's edge: the sky's soft shadow reaches further than a frame
     does and would end there as a square. `felder` are (x, y, size) from the sheet's top left; the model itself,
-    which is opaque, stays. By day the shadow on the snow is blue, as the painted maps have it."""
+    which is opaque, stays. By day the shadow takes the colour it has on the painted maps' ground."""
     bild = bpy.data.images.load(pfad)
     breit, hoch = bild.size
     px = np.array(bild.pixels[:], dtype=np.float32).reshape(hoch, breit, 4)
@@ -141,8 +159,8 @@ def auslaufen(pfad, felder):
         a[...] = np.where(a < 0.98, a * w, a)
     if TAG:
         schatten = (px[..., 3] < 0.9) & (px[..., :3].max(axis=2) < 0.06)
-        px[schatten, :3] = (0.03, 0.07, 0.2)
-        px[schatten, 3] *= 0.85
+        px[schatten, :3] = SONNE[7]
+        px[schatten, 3] *= SONNE[8]
     bild.alpha_mode = "STRAIGHT"
     bild.pixels[:] = px.ravel()
     bild.filepath_raw = pfad
@@ -153,15 +171,14 @@ def auslaufen(pfad, felder):
 
 def rendern(s, lampe, pfad, felder):
     if TAG:
-        # One picture by day: the lamp becomes the low golden sun of `szene.py` (`STIL=b`), a little higher so a
-        # shadow stays inside its frame, and the cold side light goes.
-        lampe.data.color, lampe.data.energy, lampe.data.angle = (1.0, 0.91, 0.78), 3.0, math.radians(5)
-        lampe.rotation_euler = Vector((0.95, 0.45, -0.8)).to_track_quat("-Z", "Y").to_euler()
+        # One picture by day: the lamp becomes the sun of `szene.py`, and the cold side light goes.
+        lampe.data.color, lampe.data.energy, lampe.data.angle = SONNE[2], SONNE[3], math.radians(SONNE[4])
+        lampe.rotation_euler = Vector(SONNE[5]).to_track_quat("-Z", "Y").to_euler()
         for o in s.objects:
             if o.type == "LIGHT" and o is not lampe:
                 o.hide_render = True
-        s.view_settings.exposure = float(os.environ.get("BELICHTUNG", "0.0"))
-        s.render.filepath = f"{pfad}-tag.png"
+        s.view_settings.exposure = float(os.environ.get("BELICHTUNG", SONNE[6]))
+        s.render.filepath = f"{pfad}-{LICHT}.png"
         bpy.ops.render.render(write_still=True)
         auslaufen(s.render.filepath, felder)
         return
@@ -537,6 +554,125 @@ def schnee():
     print("schnee")
 
 
+def stadttiere():
+    """The city's roadside animals for a painted night map: a pigeon standing and pecking, seen from its right side
+    as the game draws it (and mirrors it), a pigeon and a bat in flight, wings spread and raised, their backs to the
+    camera and heading +x, since the game turns them by their heading, and a sheet of newspaper the wind rolls. None
+    throws a shadow on the ground, which the game draws itself."""
+    d, f = 6, 16
+    namen = ["taube0", "taube1", "taubenflug0", "taubenflug1", "fleder0", "fleder1", "zeitung0"]
+    breit, hoch = len(namen) * f * d, f * d
+    s, lampe, _ = szene(breit, hoch, d)
+    lampe.data.energy *= 0.5
+    for o in s.objects:
+        if o.type == "MESH" and o.is_shadow_catcher:
+            o.hide_render = True
+    stoff = {
+        # Dark for what they are: under the lamp of this sheet a mid grey came out white.
+        "grau": spielmesh.stoff("gefieder", 0.7, farbe=(0.1, 0.12, 0.17)),
+        "dunkel": spielmesh.stoff("schwinge", 0.7, farbe=(0.022, 0.026, 0.04)),
+        "hals": spielmesh.stoff("hals", 0.35, 0.5, farbe=(0.02, 0.16, 0.11)),
+        "horn": spielmesh.stoff("schnabel", 0.5, farbe=(0.22, 0.12, 0.05)),
+        "fuss": spielmesh.stoff("fuss", 0.6, farbe=(0.3, 0.05, 0.04)),
+        "auge": spielmesh.stoff("auge", 0.3, farbe=(0.8, 0.25, 0.01)),
+        "fell": spielmesh.stoff("fell", 0.9, farbe=(0.012, 0.01, 0.015)),
+        "haut": spielmesh.stoff("flughaut", 0.7, farbe=(0.03, 0.022, 0.04)),
+    }
+
+    def leer(name, eltern=None, ort_=(0, 0, 0), drehung=(0, 0, 0)):
+        o = bpy.data.objects.new(name, None)
+        o.parent, o.location, o.rotation_euler = eltern, ort_, drehung
+        s.collection.objects.link(o)
+        return o
+
+    def kugel(eltern, ort_, mass, mat, drehung=(0, 0, 0)):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1, location=ort_, rotation=drehung)
+        o = bpy.context.object
+        o.scale, o.parent = mass, eltern
+        o.data.materials.append(stoff[mat])
+        bpy.ops.object.shade_smooth()
+
+    def kegel(eltern, ort_, mass, mat, drehung):
+        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=1, depth=1, location=ort_, rotation=drehung)
+        o = bpy.context.object
+        o.scale, o.parent = mass, eltern
+        o.data.materials.append(stoff[mat])
+
+    platz = lambda k, x, y: ort((k + x / f) * f * d, y / f * f * d, breit, hoch, d)
+    # Everything below is in the frame's units, the figures larger than life as the game draws them.
+    for k in range(2):  # standing, and pecking: the body tipped forward, the head at the ground
+        t = leer(namen[k], None, platz(k, 7.6, 12.6))
+        t.scale = (M,) * 3
+        r = leer("rumpf", t, (0, 0, 2.5), (0, 0.5 if k else -0.22, 0))
+        kugel(r, (0, 0, 0), (2.7, 1.6, 1.6), "grau")
+        kugel(r, (-3.2, 0, 0.1), (1.8, 0.9, 0.28), "dunkel")
+        for seite in (-1, 1):  # a folded wing with the two dark bars of a street pigeon
+            kugel(r, (-0.5, seite * 1.4, 0.35), (2.3, 0.45, 1.15), "grau")
+            for x in (-1.0, -2.0):
+                kugel(r, (x, seite * 1.6, 0.25), (0.28, 0.4, 0.95), "dunkel", (0, 0.5, 0))
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.13, depth=1.5, location=(0.2, seite * 0.6, 0.75))
+            bpy.context.object.parent = t
+            bpy.context.object.data.materials.append(stoff["fuss"])
+        kopf = (3.2, 0, 1.3) if k else (2.4, 0, 5.2)
+        kugel(t, (2.4, 0, 2.3) if k else (1.9, 0, 3.9), (1.15, 1.05, 1.3), "hals")
+        kugel(t, kopf, (1.05, 0.95, 0.95), "grau")
+        kegel(t, (kopf[0] + (0.7 if k else 1.1), 0, kopf[2] - (0.8 if k else 0.1)), (0.3, 0.3, 1.0), "horn", (0, math.radians(150 if k else 95), 0))
+        for seite in (-1, 1):
+            kugel(t, (kopf[0] + 0.45, seite * 0.8, kopf[2] + 0.2), (0.2, 0.2, 0.2), "auge")
+    for k in range(4):  # in flight: pigeon and bat, wings spread, and raised in the beat
+        vogel = leer(namen[2 + k], None, platz(2 + k, 8, 8), (PHI, 0, 0))
+        vogel.scale = (M,) * 3
+        hoch_ = k % 2
+        if k < 2:
+            kugel(vogel, (0, 0, 0), (2.7, 1.1, 0.9), "grau")
+            kugel(vogel, (2.6, 0, 0.2), (0.85, 0.8, 0.8), "hals")
+            kugel(vogel, (-3.3, 0, 0), (1.5, 1.0, 0.15), "dunkel")
+            kegel(vogel, (3.6, 0, 0.2), (0.25, 0.25, 0.8), "horn", (0, math.pi / 2, 0))
+            for seite in (-1, 1):
+                gelenk = leer("gelenk", vogel, (0.4, seite * 0.7, 0.3), (seite * (0.9 if hoch_ else 0.12), 0, seite * 0.25))
+                kugel(gelenk, (0, seite * 2.5, 0), (1.5, 2.6, 0.13), "grau")
+                kugel(gelenk, (-0.5, seite * 4.6, 0.02), (1.0, 1.6, 0.14), "dunkel")
+            continue
+        kugel(vogel, (0, 0, 0), (1.7, 0.85, 0.7), "fell")
+        kugel(vogel, (1.7, 0, 0.15), (0.7, 0.65, 0.6), "fell")
+        for seite in (-1, 1):
+            kegel(vogel, (1.9, seite * 0.45, 0.75), (0.3, 0.2, 0.9), "fell", (0, 0.3, 0))
+            gelenk = leer("gelenk", vogel, (0.2, seite * 0.5, 0.2), (seite * (0.95 if hoch_ else 0.1), 0, 0))
+            # A wing's membrane: the arm in front, three fingers, and the skin scalloped between their tips.
+            rand_ = [(1.0, 0.0), (2.0, 3.0), (0.4, 6.3), (-0.9, 4.9), (-0.5, 4.0), (-1.9, 3.1), (-1.2, 2.2), (-2.3, 1.0), (-1.3, 0.0)]
+            me = bpy.data.meshes.new("flughaut")
+            me.from_pydata([(x, seite * y, 0) for x, y in rand_], [], [list(range(len(rand_)))[::seite]])
+            o = bpy.data.objects.new("flughaut", me)
+            o.parent = gelenk
+            o.modifiers.new("dick", "SOLIDIFY").thickness = 0.12
+            me.materials.append(stoff["haut"])
+            s.collection.objects.link(o)
+    # The newspaper: a crumpled sheet with columns of print, tipped so it reads as tumbling.
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=28, y_subdivisions=20, size=1, location=platz(6, 8, 8), rotation=(PHI + 0.35, 0.25, 0.2))
+    blatt = bpy.context.object
+    blatt.scale = (8.2 * M, 5.6 * M, M)
+    for groesse, kraft in ((0.6, 1.1), (0.2, 0.2)):
+        tex = bpy.data.textures.new("knitter", "CLOUDS")
+        tex.noise_scale = groesse
+        mod = blatt.modifiers.new("knitter", "DISPLACE")
+        mod.texture, mod.strength = tex, kraft
+    papier = spielmesh.stoff("papier", 0.75, farbe=(0.3, 0.29, 0.25))
+    n, l = papier.node_tree.nodes, papier.node_tree.links
+    welle, rampe_ = n.new("ShaderNodeTexWave"), n.new("ShaderNodeValToRGB")
+    welle.bands_direction, welle.inputs["Scale"].default_value, welle.inputs["Distortion"].default_value = "Y", 3.2, 0.6
+    rampe_.color_ramp.interpolation = "CONSTANT"
+    rampe_.color_ramp.elements[0].color = (0.3, 0.29, 0.25, 1)
+    rampe_.color_ramp.elements[1].position, rampe_.color_ramp.elements[1].color = 0.7, (0.03, 0.03, 0.04, 1)
+    l.new(n.new("ShaderNodeTexCoord").outputs["UV"], welle.inputs["Vector"])
+    l.new(welle.outputs["Fac"], rampe_.inputs["Fac"])
+    l.new(rampe_.outputs["Color"], next(k for k in n if k.type == "BSDF_PRINCIPLED").inputs["Base Color"])
+    blatt.data.materials.append(papier)
+    bpy.ops.object.shade_smooth()
+    s.render.filepath = f"{AUS}/kleintiere-nacht.png"
+    bpy.ops.render.render(write_still=True)
+    print("stadttiere", breit, hoch)
+
+
 def blech():
     """What the car loses as it is dented and the tow gate, which the game has no models of. Everything is built in
     the picture's own metres (7.3 world units each), so the game draws a frame at one sheet pixel per `DICHTE`."""
@@ -678,7 +814,7 @@ def blech():
     # The bodywork of door and tailgate, each under its own frames' name with `-lack`.
     maske = lackmaske(s, hg, f"{AUS}/blech-lack.png")
     os.remove(f"{AUS}/blech-lack.png")
-    for licht in ("tag",) if TAG else ("dunkel", "hell"):
+    for licht in (LICHT,) if TAG else ("dunkel", "hell"):
         bild = bpy.data.images.load(f"{AUS}/blech-{licht}.png")
         px = np.array(bild.pixels[:], dtype=np.float32).reshape(hoch, breit, 4)
         for name in ("blechtuer", "blechklappe"):
@@ -856,11 +992,73 @@ def eis(satz):
     print(satz, breit, hoch)
 
 
+def wueste():
+    bahnen = json.load(open(os.path.join(ASSETS, "..", "bahnen.json")))
+    dock, kipper = bahnen["verladeplatz"], bahnen["kippwerk"]
+    rampe = dock["ramp"]
+    # name, frames, frame in world units, model size, ground point, then how its frames differ: `bogen` or `kipp`
+    # with the heading it keeps and its hinge (x, z in world units), as `buskeil.ts` and `sandgrube.ts` pose them.
+    liste = [
+        ("bus", 8, 80, 9.6, 0.6, {"bogen": [dock["wreck"][2] - 0.98, 0.98]}, None),
+        ("tipperBed", 6, 64, 8, 0.66, {"kipp": [0, 0.96]}, (kipper["wreck"][2], 12, 10)),
+        ("groundDock180-deck", 6, 64, 6, 0.62, {"kipp": [1.06, -1.06]}, (0, rampe["lip"], rampe["rise"] / 0.74 + 1.38)),
+        ("quarryGravel", 1, 24, 7.6, 0.5, {}, None),
+        ("chock", 16, 12, 5, 0.6, {}, None),
+    ]
+    breit, x, y, zeile, plan = 2048, 0, 0, 0, {}
+    for name, zahl, einheiten, mass, fuss, art, _ in liste:
+        feld = round(einheiten * DICHTE)
+        spalten = min(zahl, breit // feld)
+        if x + spalten * feld > breit:
+            x, y, zeile = 0, y + zeile, 0
+        plan[name] = {"x": x, "y": y, "feld": feld, "zahl": zahl, "spalten": spalten, "mass": mass, "fuss": fuss, **art}
+        x, zeile = x + spalten * feld, max(zeile, math.ceil(zahl / spalten) * feld)
+    hoch = y + zeile
+    s, lampe, _ = szene(breit, hoch)
+    stoffe = spielmesh.stoffe()
+    # The deck lies in the yard's floor, in the middle of the lane between the ramp's foot and its lip.
+    mitte = (rampe["foot"] + rampe["lip"]) / 2
+    for name, zahl, _, mass, fuss, art, gelenk in liste:
+        me = spielmesh.netz(MODELLE, name)
+        for m in stoffe:
+            me.materials.append(m)
+        p = plan[name]
+        for k in range(zahl):
+            o = bpy.data.objects.new(name, me)
+            s.collection.objects.link(o)
+            stand = ort(p["x"] + (k % p["spalten"] + 0.5) * p["feld"], p["y"] + (k // p["spalten"] + fuss) * p["feld"], breit, hoch)
+            teil = k / max(1, zahl - 1)
+            if not gelenk:
+                o.location, o.scale = stand, (mass * M,) * 3
+                o.rotation_euler = (0, 0, art["bogen"][0] + art["bogen"][1] * teil if art else 2 * math.pi * k / zahl)
+                continue
+            if "deck" in name:
+                stand -= Vector((mitte, -180 * 0.6 / STAUCH, 0)) * M
+            winkel, gx, gz = gelenk
+            achse = Matrix.Translation(Vector((gx, 0, gz)) * M)
+            o.matrix_world = (
+                Matrix.Translation(stand) @ Matrix.Rotation(winkel, 4, "Z") @ achse
+                @ Matrix.Rotation(art["kipp"][0] + art["kipp"][1] * teil, 4, "Y") @ achse.inverted() @ Matrix.Scale(mass * M, 4)
+            )
+    for hoehe in (180, 240):
+        plan[f"groundDock{hoehe}-deck"] = {**plan["groundDock180-deck"], "ab": [mitte, hoehe * 0.6]}
+    felder = [(p["x"] + k % p["spalten"] * p["feld"], p["y"] + k // p["spalten"] * p["feld"], p["feld"]) for p in list(plan.values())[:-1] for k in range(p["zahl"])]
+    rendern(s, lampe, f"{AUS}/wueste", felder)
+    json.dump({"breit": breit, "hoch": hoch, "dichte": DICHTE, "teile": plan}, open(f"{AUS}/wueste.json", "w"), indent=1)
+    print("wueste", breit, hoch)
+
+
 if NUR in ("eis", "wind"):
     eis(NUR)
     raise SystemExit
+if NUR == "wueste":
+    wueste()
+    raise SystemExit
 if NUR == "roller":
     roller()
+    raise SystemExit
+if NUR == "stadttiere":
+    stadttiere()
     raise SystemExit
 if NUR == "schneemann":
     schneemann()

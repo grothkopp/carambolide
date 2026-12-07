@@ -1,0 +1,67 @@
+{
+  "breit": 2048,
+  "hoch": 1664,
+  "dichte": 5.333333333333333,
+  "teile": {
+    "bus": {
+      "x": 0,
+      "y": 0,
+      "feld": 427,
+      "zahl": 8,
+      "spalten": 4,
+      "mass": 9.6,
+      "fuss": 0.6,
+      "bogen": [0.30000000000000004, 0.98]
+    },
+    "tipperBed": {
+      "x": 0,
+      "y": 854,
+      "feld": 341,
+      "zahl": 6,
+      "spalten": 6,
+      "mass": 8,
+      "fuss": 0.66,
+      "kipp": [0, 0.96]
+    },
+    "groundDock180-deck": {
+      "x": 0,
+      "y": 1195,
+      "feld": 341,
+      "zahl": 6,
+      "spalten": 6,
+      "mass": 6,
+      "fuss": 0.62,
+      "kipp": [1.06, -1.06],
+      "ab": [125.0, 108.0]
+    },
+    "quarryGravel": {
+      "x": 0,
+      "y": 1536,
+      "feld": 128,
+      "zahl": 1,
+      "spalten": 1,
+      "mass": 7.6,
+      "fuss": 0.5
+    },
+    "chock": {
+      "x": 128,
+      "y": 1536,
+      "feld": 64,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 5,
+      "fuss": 0.6
+    },
+    "groundDock240-deck": {
+      "x": 0,
+      "y": 1195,
+      "feld": 341,
+      "zahl": 6,
+      "spalten": 6,
+      "mass": 6,
+      "fuss": 0.62,
+      "kipp": [1.06, -1.06],
+      "ab": [125.0, 144.0]
+    }
+  }
+}

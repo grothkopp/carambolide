@@ -6,7 +6,7 @@ test("Der Wüstencomic dreht das gerenderte Wagenmodell beim Zielen und stellt e
   page,
 }) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/examples/restwert/?bahn=hof&grafik=comic");
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-renderer", "comic-webgl");
   await imZielhof(page);
@@ -56,7 +56,7 @@ test("Ohne WebGL bleibt die Bahn per Canvas spielbar", async ({ page }) => {
 });
 
 test("Das Dach des Busses verdeckt den Wagen im gemeinsamen Tiefenpuffer", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/examples/restwert/?bahn=hof&grafik=comic");
   await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "comic-webgl");
   const [free, covered] = (await page.evaluate(`(async () => {
     const scene = window.game.scene.getScenes(true)[0];

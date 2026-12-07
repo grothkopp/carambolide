@@ -43,7 +43,7 @@ const watch = `(() => {
 test("A wide window bakes the approach at four pixels per unit in tiles that meet without a seam", async ({
   page,
 }) => {
-  await page.goto("/examples/restwert/?bahn=kippwerk");
+  await page.goto("/examples/restwert/?bahn=kippwerk&grafik=comic");
   await page.waitForFunction(ready);
   const picture = await page.evaluate<{ tiles: number; longest: number }>(bake);
   expect(picture).toMatchObject({ perUnit: 4, carFrame: 192, bumperPerUnit: 4 });
@@ -69,7 +69,7 @@ test("A phone keeps the approach in one texture at two pixels per unit or less, 
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("/examples/restwert/?bahn=kippwerk");
+  await page.goto("/examples/restwert/?bahn=kippwerk&grafik=comic");
   await page.waitForFunction(ready);
   const picture = await page.evaluate<{ perUnit: number; longest: number }>(bake);
   expect(picture).toMatchObject({ tiles: 1, carFrame: 192, bumperPerUnit: 4 });

@@ -4,7 +4,7 @@ import { collectErrors, unlockAll } from "./spieltest";
 test("Die Lackiererei gibt Lacke nach Sternen frei und färbt den Wagen auf der Anfahrt", async ({ page }) => {
   const errors = collectErrors(page);
   await unlockAll(page);
-  await page.goto("/examples/restwert/");
+  await page.goto("/examples/restwert/?grafik=comic");
   const board = page.locator("#clubhaus"),
     lack = (id: string) => board.locator(`.lack[data-lack="${id}"]`);
   await expect(board.locator(".lack")).toHaveCount(7);

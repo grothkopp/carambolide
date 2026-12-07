@@ -14,10 +14,14 @@ const dateien = import.meta.glob<string>("./assets/studie/wagen-*-*.webp", {
 // level is fetched when the car reaches it, and until it is there the car keeps the level it has.
 export const WAGENFELD = 256,
   WAGENBILDER = ["nachtwagen-dunkel", "nachtwagen-hell"];
-// The night has a dark and a lamp-lit sheet, the ice world's overcast day one (`figuren.py ... tag`); both share the
-// paint mask.
-export type Licht = "nacht" | "tag";
-const ARTEN: Record<Licht, readonly string[]> = { nacht: ["dunkel", "hell", "lack"], tag: ["tag", "lack"] },
+// The night has a dark and a lamp-lit sheet, a day one, under its own sun: the ice world's winter day (`tag`) or the
+// desert's afternoon (`figuren.py ... tag`, `... nachmittag`); all share the paint mask.
+export type Licht = "nacht" | "tag" | "nachmittag";
+const ARTEN: Record<Licht, readonly string[]> = {
+    nacht: ["dunkel", "hell", "lack"],
+    tag: ["tag", "lack"],
+    nachmittag: ["nachmittag", "lack"],
+  },
   STUFEN = 7,
   SPALTEN = 8;
 type Blatt = ImageBitmap[];
@@ -29,7 +33,7 @@ const lade = async (stufe: number, licht: Licht) => {
       createImageBitmap(await (await fetch(dateien[`./assets/studie/wagen-${stufe}-${art}.webp`])).blob()),
     ),
   );
-  return licht === "tag" ? [b[0], b[0], b[1]] : b;
+  return licht === "nacht" ? b : [b[0], b[0], b[1]];
 };
 // The undamaged car's sheets, asked for while the game still loads, so the car stands there with the first picture.
 let vorab: { licht: Licht; blatt: Promise<Blatt> } | undefined;
