@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { Anlaufspuren } from "./anlaufspuren";
 import { WIDTH, fieldHeight } from "./bildraum";
+import { SAND_BOGEN, SAND_OPACITY, Sandspur } from "./sandspur";
 
 const REAR = 8,
   SCALE = 2;
@@ -14,6 +15,10 @@ export const TRACK_HEIGHT = 256;
 
 export class SandTracks {
   private readonly anlauf: Anlaufspuren;
+  // On a painted desert map a track is pressed sand between two ridges (`sandspur.ts`).
+  private readonly sand: Sandspur;
+  private wueste = false;
+  private readonly ort = { x: 0, y: 0 };
   private readonly history: CanvasRenderingContext2D[];
   readonly texture: Phaser.Textures.CanvasTexture;
   readonly image: Phaser.GameObjects.Image;
@@ -30,6 +35,7 @@ export class SandTracks {
 
   constructor(scene: Phaser.Scene) {
     this.anlauf = new Anlaufspuren(scene);
+    this.sand = new Sandspur(scene);
     this.texture = scene.textures.createCanvas("reifenspuren", WIDTH * SCALE, TRACK_HEIGHT * SCALE)!;
     this.image = scene.add
       .image(0, 0, this.texture.key)
@@ -53,6 +59,9 @@ export class SandTracks {
 
   private beleuchten = (licht?: string) => {
     this.tag = this.anlauf.tag = licht === "tag";
+    this.wueste = licht === "nachmittag";
+    this.anlauf.sand = this.wueste ? this.sand : undefined;
+    this.revision++;
   };
 
   setFloor(draw?: (ctx: CanvasRenderingContext2D, scale: number) => void) {
@@ -86,7 +95,7 @@ export class SandTracks {
       }
     }
     for (let i = this.history.length - 1; i >= 0; i--) {
-      ctx.globalAlpha = OPACITY[i];
+      ctx.globalAlpha = (this.wueste ? SAND_OPACITY : OPACITY)[i];
       ctx.drawImage(this.history[i].canvas, 0, 0);
     }
     ctx.globalAlpha = 1;
@@ -107,7 +116,7 @@ export class SandTracks {
 
   beginShot(car: Phaser.GameObjects.Container, power = 0) {
     this.anlauf.begin();
-    this.burnout = power >= 0.68 ? 22 : 0;
+    this.sand.tief = this.burnout = power >= 0.68 ? 22 : 0;
     const newest = this.history.pop()!;
     newest.clearRect(0, 0, WIDTH, TRACK_HEIGHT);
     this.history.unshift(newest);
@@ -118,8 +127,8 @@ export class SandTracks {
   startSegment(car: Phaser.GameObjects.Container) {
     this.angle = car.rotation;
     this.distance = 0;
-    this.x = car.x - REAR * Math.cos(this.angle);
-    this.y = car.y - REAR * Math.sin(this.angle);
+    this.ort.x = this.x = car.x - REAR * Math.cos(this.angle);
+    this.ort.y = this.y = car.y - REAR * Math.sin(this.angle);
   }
 
   extend(distance: number) {
@@ -133,7 +142,8 @@ export class SandTracks {
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
     const burnEnd = this.burnout > 0 && from < this.burnout ? Math.min(end, this.burnout) : from;
-    if (this.tag) {
+    if (this.wueste) this.sand.zeichnen(ctx, this.ort, this.angle, from, end);
+    else if (this.tag) {
       // The lit wall is the one on the groove's east side.
       const ost = Math.sin(this.angle) < 0 ? 1 : -1;
       for (const y of [-6, 4]) {
@@ -157,14 +167,16 @@ export class SandTracks {
   rebound(car: Phaser.GameObjects.Container, heading: number) {
     const sweep = Math.atan2(Math.sin(heading - car.rotation), Math.cos(heading - car.rotation));
     const ctx = this.history[0];
-    ctx.lineWidth = this.tag ? 1.4 : 2;
-    ctx.strokeStyle = this.tag ? RILLE : TREAD;
+    ctx.lineWidth = this.wueste ? SAND_BOGEN.breit : this.tag ? 1.4 : 2;
+    ctx.strokeStyle = this.wueste ? SAND_BOGEN.farbe : this.tag ? RILLE : TREAD;
+    ctx.globalAlpha = this.wueste ? SAND_BOGEN.alpha : 1;
     for (const wheel of [-5, 5]) {
       const from = car.rotation + Math.atan2(wheel, -REAR);
       ctx.beginPath();
       ctx.arc(car.x, car.y, Math.hypot(REAR, wheel), from, from + sweep, sweep < 0);
       ctx.stroke();
     }
+    ctx.globalAlpha = 1;
     car.setRotation(heading);
     this.startSegment(car);
     this.revision++;

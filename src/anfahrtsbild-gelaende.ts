@@ -134,25 +134,9 @@ function hofboden(g: Stift, course: Course, h: number, b: Biom) {
   parkFeld(g, x, h + y, b);
 }
 
-export function anlaufBoden(
-  g: Stift,
-  r: Rechteck,
-  muster: HTMLCanvasElement,
-  {
-    bahn,
-    course,
-    height,
-    korridor,
-    grund,
-  }: { bahn: Anlauf; course: Course; height: number; korridor?: Korridor; grund?: () => void },
-) {
-  g.fillStyle = kies(g, muster);
-  g.fillRect(r.x, r.y, r.w, r.h);
-  grund?.();
-  const h = height * 0.6,
-    park = { x: course.park[0], y: h + course.park[1] };
-  const style = strassenStil(bahn, course);
-  const weit = Math.max(r.w, r.h) + 220;
+// The road's middle line: from `weit` outside along the course, through the yard and to the parking bay.
+export function strassenlinie(bahn: Anlauf, course: Course, height: number, weit: number) {
+  const h = height * 0.6;
   const anfahrt = einfahrtFrei(bahn, height)
     ? [einfahrtPunkt(bahn.punkte, weit), ...bahn.punkte]
     : [...bahn.punkte];
@@ -174,7 +158,29 @@ export function anlaufBoden(
       { x: course.start[0], y: h + course.start[1] },
       { x: 146, y: h + (course.start[1] + course.park[1]) * 0.35 },
     );
-  anfahrt.push(park, { x: r.x + r.w + 80, y: park.y });
+  anfahrt.push({ x: course.park[0], y: h + course.park[1] });
+  return anfahrt;
+}
+
+export function anlaufBoden(
+  g: Stift,
+  r: Rechteck,
+  muster: HTMLCanvasElement,
+  {
+    bahn,
+    course,
+    height,
+    korridor,
+    grund,
+  }: { bahn: Anlauf; course: Course; height: number; korridor?: Korridor; grund?: () => void },
+) {
+  g.fillStyle = kies(g, muster);
+  g.fillRect(r.x, r.y, r.w, r.h);
+  grund?.();
+  const h = height * 0.6,
+    style = strassenStil(bahn, course);
+  const anfahrt = strassenlinie(bahn, course, height, Math.max(r.w, r.h) + 220);
+  anfahrt.push({ x: r.x + r.w + 80, y: anfahrt[anfahrt.length - 1].y });
   const rand = style.breite / 2 + 2;
   fahrstreifen(
     g,
