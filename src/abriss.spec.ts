@@ -68,3 +68,22 @@ for (const id of ["stauholz", "raeumhof"])
     expect(await dicht()).toBe(voll);
     expect(errors).toEqual([]);
   });
+
+// In place of the painted cactus that stood on Loading Yard's shortcut, one of the row's cacti stands in the middle
+// of its way, and a car across it breaks it (Stefan, 7 December 2026).
+test("Auf der Abkürzung des Verladeplatzes steht ein Kaktus, den man umfährt", async ({ page }) => {
+  const height = await open(page, "verladeplatz"),
+    k = anlauf("verladeplatz", height).abkuerzung!,
+    mitte = { x: (k.von.x + k.bis.x) / 2, y: (k.von.y + k.bis.y) / 2 },
+    u = { x: (k.bis.x - k.von.x) / Math.hypot(k.bis.x - k.von.x, k.bis.y - k.von.y), y: 0 };
+  u.y = (k.bis.y - k.von.y) / Math.hypot(k.bis.x - k.von.x, k.bis.y - k.von.y);
+  const amWeg = () =>
+    page.evaluate<boolean>(
+      `${yard}.wear.reihe.pfosten.some((p) => p.heil && Math.hypot(p.x - ${mitte.x}, p.y - ${mitte.y}) < 1)`,
+    );
+  expect(await amWeg()).toBe(true);
+  await page.evaluate(
+    `(() => { const s = ${yard}; s.car.setPosition(${mitte.x - u.x * 30}, ${mitte.y - u.y * 30}).setRotation(${Math.atan2(u.y, u.x)}); s.mishap.mark(s.car.rotation); s.speed = 120; })()`,
+  );
+  await expect.poll(amWeg).toBe(false);
+});

@@ -6,6 +6,13 @@ import { ZELLE } from "./reihenstift";
 
 type Pfosten = { x: number; y: number; bild: Phaser.GameObjects.Image; heil: boolean };
 
+// In the desert one more of the row's cacti stands in the middle of a shortcut's way, to plough through on the way
+// across (Stefan, 7 December 2026: in place of the painted cactus that stood there).
+function wegkaktus(bahn: Anlauf) {
+  const k = bahn.abkuerzung;
+  return bahn.biom === "wueste" && k ? [{ x: (k.von.x + k.bis.x) / 2, y: (k.von.y + k.bis.y) / 2 }] : [];
+}
+
 export class Kaputtreihe {
   readonly layer: Phaser.GameObjects.Container;
   readonly pfosten: Pfosten[] = [];
@@ -34,7 +41,7 @@ export class Kaputtreihe {
     this.key = reihenTextur(this.layer.scene, bahn.biom);
     this.weich = bahn.biom !== "stadt";
     this.pfosten.length = 0;
-    for (const { x, y } of reihe(bahn).sort((a, b) => a.y - b.y))
+    for (const { x, y } of [...reihe(bahn), ...wegkaktus(bahn)].sort((a, b) => a.y - b.y))
       this.pfosten.push({ x, y, bild: this.bild(x, y, 0), heil: true });
   }
 

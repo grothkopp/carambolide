@@ -1,5 +1,6 @@
 import type { Anlauf } from "./anfahrten";
 import { zufall, type Rechteck } from "./anfahrtsbild-gelaende";
+import { segAbstand } from "./abzweig";
 import { baumFrei } from "./naturwelt";
 import type { Wasserlauf } from "./wasserlauf";
 import { tafelberg, wuerfel, type Platz } from "./wuestenfels";
@@ -62,11 +63,18 @@ function tafeln(info: Info, frei: (x: number, y: number, radius: number) => bool
 }
 
 // The desert around the club: table mountains, raked bunkers, a driving range and distance boards.
+// Off a shortcut's way across the land: on Loading Yard a cactus stood in its middle (Stefan, 7 December 2026).
+function abseits(info: Info, x: number, y: number, radius: number) {
+  const k = info.bahn.abkuerzung;
+  return !k || segAbstand({ x, y }, k.von, k.bis) > k.breite / 2 + radius + 4;
+}
+
 export function wuestenWelt(g: Stift, r: Rechteck, info: Info) {
   const z = zufall(info.id + "-wueste"),
     belegt: Platz[] = [],
     dinge: Ding[] = [];
   const frei = (x: number, y: number, radius: number) =>
+    abseits(info, x, y, radius) &&
     x - radius > r.x + 6 &&
     x + radius < r.x + r.w - 6 &&
     y - radius * 1.7 > r.y + 6 &&

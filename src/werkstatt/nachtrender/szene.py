@@ -541,6 +541,9 @@ MAT = {
     # Loading Yard's dock: a pale deck over darker walls, so it reads as a block and not as a plate on the road.
     "dockdeck": stoff("dockdeck", (0.42, 0.41, 0.38), 0.7, schmutz=0.3),
     "dockwand": stoff("dockwand", (0.16, 0.155, 0.15), 0.8, schmutz=0.4),
+    # Loading Yard's pit: its sunlit north wall of old concrete and its oily floor.
+    "grubenwand": stoff("grubenwand", (0.2, 0.18, 0.15), 0.85, schmutz=0.5),
+    "grubenboden": stoff("grubenboden", (0.03, 0.026, 0.022), 0.6, schmutz=0.4),
     "rot": stoff("rot", (0.5, 0.05, 0.03), 0.38, schmutz=0.3),
     "weiss": stoff("weiss", (0.62, 0.6, 0.56), 0.38, schmutz=0.3),
     "stahl": stoff("stahl", (0.5, 0.52, 0.54), 0.4, metall=0.55, schmutz=0.25),
@@ -1213,16 +1216,14 @@ if WUESTE:
     piste_ = set() if BEFESTIGT else {(0xCE, 0x93, 0x67), (0xEC, 0xB8, 0x85), (0xF1, 0xC4, 0x8E), (0xD9, 0xA2, 0x76)}
     # The shoulder under a paved yard's road is swept gravel on the sand, as along the road that leads there.
     rand_ = {(0xDB, 0x95, 0x6C), (0xB3, 0x82, 0x6D)}
-    # Loading Yard's dock is one dark navy block with pale blue bars on its deck, top and walls alike, and from above
-    # it read as a flat grooved plate in the road (Stefan, 7 December 2026): its deck and walls take materials of their
-    # own by which way a face looks, and the bars are painted hazard yellow.
+    # Loading Yard's dock block (navy with pale blue bars) is where the game's ditch lies: drawn as a block, painted
+    # it read as a plate to land on (Stefan, 7 December 2026: what is the obstacle, it should be a pit). It stays out;
+    # the pit below takes its place.
     dock_, balken_ = {(0x37, 0x31, 0x48)}, {(0xA7, 0xC7, 0xD0)}
     for teil_, stoffe_, kies_ in (
         (lambda r, g, b: (r, g, b) in grau, [MAT["trockenasphalt"]] * 6, 0),
         (lambda r, g, b: (r, g, b) in piste_, [MAT["piste"]] * 6, 0),
         (lambda r, g, b: (r, g, b) in rand_, [MAT[BODEN]] * 6, 0.55),
-        (lambda r, g, b: (r, g, b) in dock_, [MAT["dockdeck"], MAT["dockwand"]], "dock"),
-        (lambda r, g, b: (r, g, b) in balken_, [MAT["gelb"]] * 6, 0),
         (lambda r, g, b: (r, g, b) not in grau | grund_ | piste_ | rand_ | dock_ | balken_, BODENSTOFFE, 0),
     ):
         me = spielmesh.netz(MODELLE, kurs["course"]["ground"] + str(h), teil=teil_)
@@ -1246,6 +1247,28 @@ if WUESTE and "ramp" in kurs["course"] and kurs["course"]["ground"] == "groundDo
         y0 = yb - ra["lane"] + i * ra["lane"] * 2 / 7
         bock.box("gelb" if i % 2 == 0 else "dunkelstahl", (ra["lip"] - 2.5, y0 + ra["lane"] / 7), (1, 0), 5, ra["lane"] * 2 / 7, 0.0, oben)
     bock.fertig("schanzenbock")
+    # The ditch the ramp jumps (`ramp.lip` to `ramp.far`, `ramp.ditch` either side of the middle line, `verladung.ts`)
+    # is a pit in the road. Seen from the south by an orthographic camera a pit shows only its north wall above its
+    # floor, so it is laid on the road as it shows: the sunlit north wall from the rim down `tief` units up the screen,
+    # below it the oily floor, shaded along the west wall; hazard stripes round the rim, a ladder down the north wall.
+    tief, x0, x1 = 12, ra["lip"], ra["far"]
+    y0, y1 = yb - ra["ditch"], yb + ra["ditch"]
+    grube = Kiste()
+    grube.box("grubenwand", ((x0 + x1) / 2, y0 + tief / 2), (1, 0), x1 - x0, tief, 0.0, 0.03)
+    grube.box("grubenboden", ((x0 + x1) / 2, (y0 + tief + y1) / 2), (1, 0), x1 - x0, y1 - y0 - tief, 0.0, 0.03)
+    grube.box("grube", (x0 + 4, (y0 + tief + y1) / 2), (1, 0), 8, y1 - y0 - tief, 0.0, 0.035)
+    for i, x in enumerate(range(int(x0), int(x1), 3)):
+        for y in (y0 - 0.9, y1 + 0.9):
+            grube.box("gelb" if i % 2 == 0 else "dunkelstahl", (x + 1.5, y), (1, 0), 3, 1.8, 0.0, 0.06)
+    for i, y in enumerate(range(int(y0), int(y1), 3)):
+        for x in (x0 - 0.9, x1 + 0.9):
+            grube.box("gelb" if i % 2 == 0 else "dunkelstahl", (x, y + 1.5), (1, 0), 1.8, 3, 0.0, 0.06)
+    lx = x1 - 7
+    for seite in (-1.6, 1.6):
+        grube.box("stahl", (lx + seite, y0 + tief / 2), (0, 1), tief, 0.6, 0.03, 0.05)
+    for k in range(1, 5):
+        grube.box("stahl", (lx, y0 + k * tief / 5), (1, 0), 3.8, 0.5, 0.03, 0.05)
+    grube.fertig("verladegrube")
 for m in kurs.get("kulisse", []):
     # The bus that holds the loading yard's deck up moves, so it is a sprite (`figuren.py wueste`).
     if not (WUESTE and m["mesh"] == "bus" and "ramp" in kurs["course"]):
