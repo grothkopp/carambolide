@@ -217,8 +217,9 @@ def eis_stoff(name, farbe=(0.3, 0.62, 0.7)):
     return m
 
 
-def schneedecke(m, schwelle=0.55):
-    """Lays snow on whatever of a material faces the sky, in patches: a roof, the top of a floe, a rail."""
+def schneedecke(m, schwelle=0.55, farbe=(0.84, 0.87, 0.92), deckt=1.0):
+    """Lays snow on whatever of a material faces the sky, in patches: a roof, the top of a floe, a rail. With a
+    colour of its own and `deckt` below one it is the desert's dust instead."""
     n, l = m.node_tree.nodes, m.node_tree.links
     b = next(k for k in n if k.type == "BSDF_PRINCIPLED")
     geo = n.new("ShaderNodeNewGeometry")
@@ -226,8 +227,8 @@ def schneedecke(m, schwelle=0.55):
     l.new(geo.outputs["Normal"], teil.inputs[0])
     pos = ort(n, l)
     oben = mal(n, l, teil.outputs["Z"], mal(n, l, rausch(n, l, pos, 1.4, 4, 0.6), 0.35), "ADD")
-    liegt = rampe(n, l, oben, schwelle, schwelle + 0.22)
-    for name, wert in (("Base Color", (0.84, 0.87, 0.92)), ("Roughness", 0.75), ("Transmission Weight", 0.0), ("Metallic", 0.0)):
+    liegt = rampe(n, l, oben, schwelle, schwelle + 0.22, 0.0, deckt)
+    for name, wert in (("Base Color", farbe), ("Roughness", 0.75), ("Transmission Weight", 0.0), ("Metallic", 0.0)):
         ein = b.inputs[name]
         farbe = name == "Base Color"
         k = knoten(n, "ShaderNodeMix", data_type="RGBA" if farbe else "FLOAT")
@@ -260,6 +261,112 @@ def eisbahn_stoff(name):
     bump.inputs["Strength"].default_value = 0.35
     bump.inputs["Distance"].default_value = 0.3
     l.new(mal(n, l, mal(n, l, kratzer, 0.05), mal(n, l, staub, 0.08), "ADD"), bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
+SAND = (0.6, 0.37, 0.2)
+
+
+def sand_stoff(name, hell, dunkel, nass=False):
+    """Desert sand: broad patches of tone, wind ripples in places and grain as relief, and swept gravel where the
+    field's `kies` marks a road's shoulder. `nass` is the sand after rain: darker, with a sheen."""
+    m, n, l, b = neu(name)
+    pos = ort(n, l)
+    fleck = rausch(n, l, pos, 0.2, 4, 0.5)
+    korn = rausch(n, l, pos, 38.0, 3, 0.65)
+    # Ripples broad enough to read at four pixels a unit, in patches where the wind has a clear run.
+    welle = knoten(n, "ShaderNodeTexWave", Scale=0.8, Distortion=3.2, Detail=2.0)
+    welle.inputs["Detail Scale"].default_value = 0.5
+    l.new(pos, welle.inputs["Vector"])
+    rippel = mal(n, l, welle.outputs["Fac"], rampe(n, l, rausch(n, l, pos, 0.32, 3, 0.5), 0.46, 0.62))
+    kies = n.new("ShaderNodeAttribute")
+    kies.attribute_name = "kies"
+    steine = rampe(n, l, rausch(n, l, pos, 24.0, 2, 0.5), 0.6, 0.66)
+    rand = mal(n, l, rampe(n, l, mal(n, l, kies.outputs["Fac"], mal(n, l, fleck, 0.3), "ADD"), 0.3, 0.75), 0.75)
+    farbe = mischfarbe(n, l, rampe(n, l, fleck, 0.32, 0.7), dunkel, hell)
+    farbe = mischfarbe(n, l, mal(n, l, rippel, 0.16), farbe, tuple(min(1, c * 1.2) for c in hell))
+    grau = tuple(c * 0.62 + 0.05 for c in dunkel)
+    l.new(mischfarbe(n, l, mal(n, l, mal(n, l, rand, 0.25, "ADD"), mal(n, l, steine, mal(n, l, rand, 0.4, "ADD"))), farbe, grau), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.92
+    b.inputs["Specular IOR Level"].default_value = 0.25
+    hoehe = mal(n, l, mal(n, l, rippel, 0.07), mal(n, l, korn, 0.012), "ADD")
+    hoehe = mal(n, l, hoehe, mal(n, l, steine, 0.04), "ADD")
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.9
+    bump.inputs["Distance"].default_value = 1.0
+    l.new(hoehe, bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    if nass:
+        # Rain stands in the hollows: flat water that mirrors the sky, damp dark sand around it.
+        lache = rampe(n, l, rausch(n, l, pos, 0.34, 4, 0.5), 0.6, 0.65)
+        l.new(mischfarbe(n, l, lache, b.inputs["Base Color"].links[0].from_socket, (0.05, 0.035, 0.025)), b.inputs["Base Color"])
+        l.new(rampe(n, l, lache, 0.0, 1.0, 0.45, 0.03), b.inputs["Roughness"])
+        l.new(rampe(n, l, lache, 0.0, 1.0, 0.9, 0.0), bump.inputs["Strength"])
+        b.inputs["Specular IOR Level"].default_value = 0.6
+    return m
+
+
+def trockener_asphalt(name):
+    """A desert road: asphalt bleached by the sun, cracked, patched darker, with sand blown over it in drifts."""
+    m, n, l, b = neu(name)
+    pos = ort(n, l)
+    grob = rausch(n, l, pos, 0.7, 5, 0.6)
+    fein = rausch(n, l, pos, 32.0, 3, 0.7)
+    zellen = knoten(n, "ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", Scale=0.42)
+    verzug = knoten(n, "ShaderNodeVectorMath", operation="ADD")
+    l.new(pos, verzug.inputs[0])
+    l.new(n.new("ShaderNodeTexNoise").outputs["Color"], verzug.inputs[1])
+    l.new(verzug.outputs[0], zellen.inputs["Vector"])
+    riss = mal(n, l, rampe(n, l, zellen.outputs["Distance"], 0.0, 0.03, 1.0, 0.0), rampe(n, l, rausch(n, l, pos, 0.25, 3, 0.5), 0.5, 0.62))
+    grau = mischfarbe(n, l, rampe(n, l, grob, 0.3, 0.72), (0.075, 0.066, 0.075), (0.14, 0.125, 0.125))
+    grau = mischfarbe(n, l, mal(n, l, riss, 0.85), grau, (0.02, 0.018, 0.02))
+    weht = mal(n, l, rampe(n, l, rausch(n, l, pos, 0.3, 6, 0.7), 0.54, 0.8), 0.75)
+    l.new(mischfarbe(n, l, weht, grau, SAND), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.82
+    b.inputs["Specular IOR Level"].default_value = 0.3
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.6
+    bump.inputs["Distance"].default_value = 0.5
+    l.new(mal(n, l, mal(n, l, fein, 0.012), mal(n, l, riss, -0.03), "ADD"), bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def fels_stoff(name):
+    """Sandstone: red strata in bands up its height, broken by noise, paler on top."""
+    m, n, l, b = neu(name)
+    geo = n.new("ShaderNodeNewGeometry")
+    lage = knoten(n, "ShaderNodeMapping")
+    lage.inputs["Scale"].default_value = (0.12, 0.12, 2.6)
+    l.new(geo.outputs["Position"], lage.inputs[0])
+    band = rausch(n, l, lage.outputs[0], 1.0, 4, 0.6)
+    bruch = rausch(n, l, geo.outputs["Position"], 2.2, 5, 0.65)
+    farbe = mischfarbe(n, l, rampe(n, l, band, 0.3, 0.7), (0.5, 0.16, 0.08), (0.74, 0.33, 0.16))
+    teil = n.new("ShaderNodeSeparateXYZ")
+    l.new(geo.outputs["Normal"], teil.inputs[0])
+    l.new(mischfarbe(n, l, rampe(n, l, teil.outputs["Z"], 0.75, 0.95, 0.0, 0.8), farbe, (0.74, 0.44, 0.24)), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.9
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 1.0
+    bump.inputs["Distance"].default_value = 1.0
+    l.new(mal(n, l, mal(n, l, band, 0.25), mal(n, l, bruch, 0.2), "ADD"), bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def harke_stoff(name):
+    """A raked bunker: pale sand in straight furrows along its own x axis."""
+    m, n, l, b = neu(name)
+    tc = n.new("ShaderNodeTexCoord")
+    welle = knoten(n, "ShaderNodeTexWave", Scale=3.2, Distortion=0.25, bands_direction="Y")
+    l.new(tc.outputs["Object"], welle.inputs["Vector"])
+    l.new(mischfarbe(n, l, welle.outputs["Fac"], (0.62, 0.42, 0.25), (0.78, 0.6, 0.4)), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.95
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 1.0
+    bump.inputs["Distance"].default_value = 1.0
+    l.new(mal(n, l, welle.outputs["Fac"], 0.07), bump.inputs["Height"])
     l.new(bump.outputs[0], b.inputs["Normal"])
     return m
 
@@ -333,6 +440,8 @@ def stoff(name, farbe, rauh=0.5, metall=0.0, leuchtet=0.0, schmutz=0.35):
     return m
 
 
+# After rain (NASS=1): the desert's sand dark and damp, puddles on its road.
+NASS = bool(os.environ.get("NASS"))
 MAT = {
     "asphalt": nasser_boden("asphalt", (0.05, 0.047, 0.045), (0.022, 0.021, 0.022), (0.5, 0.62)),
     "pflaster": nasser_boden("pflaster", (0.13, 0.12, 0.108), (0.065, 0.06, 0.056), (0.54, 0.66), platten=2.4),
@@ -375,6 +484,21 @@ MAT = {
     "schwelle": stoff("schwelle", (0.05, 0.035, 0.025), 0.8, schmutz=0.4),
     "grube": stoff("grube", (0.012, 0.01, 0.012), 0.95, schmutz=0.3),
     "grubenrand": stoff("grubenrand", (0.08, 0.06, 0.07), 0.9, schmutz=0.4),
+    # The desert: sand and a sun-bleached road, red sandstone, cactus green, what a scrapyard fences itself with.
+    "sand": sand_stoff("sand", *(((0.42, 0.24, 0.13), (0.3, 0.165, 0.09)) if NASS else ((0.74, 0.49, 0.28), (0.62, 0.385, 0.21))), NASS),
+    "trockenasphalt": nasser_boden("regenasphalt", (0.07, 0.065, 0.07), (0.035, 0.033, 0.037), (0.5, 0.62)) if NASS else trockener_asphalt("trockenasphalt"),
+    "fels": fels_stoff("fels"),
+    "harke": harke_stoff("harke"),
+    "wuestenstrich": stoff("wuestenstrich", (0.72, 0.66, 0.5), 0.6, schmutz=0.4),
+    "kaktus": stoff("kaktus", (0.1, 0.22, 0.09), 0.55, schmutz=0.3),
+    "agave": stoff("agave", (0.17, 0.3, 0.24), 0.5, schmutz=0.3),
+    "bahnschwelle": stoff("bahnschwelle", (0.2, 0.115, 0.07), 0.85, schmutz=0.5),
+    "reifenrot": stoff("reifenrot", (0.5, 0.07, 0.05), 0.7, schmutz=0.4),
+    "reifenweiss": stoff("reifenweiss", (0.68, 0.64, 0.56), 0.7, schmutz=0.4),
+    "bruchstein": stoff("bruchstein", (0.52, 0.22, 0.13), 0.9, schmutz=0.45),
+    "tafel": stoff("tafel", (0.78, 0.7, 0.5), 0.6, schmutz=0.25),
+    "schrift": stoff("schrift", (0.04, 0.02, 0.03), 0.6, schmutz=0),
+    **{f"blech{i}": stoff(f"blech{i}", f, 0.5, metall=0.35, schmutz=0.5) for i, f in enumerate(((0.33, 0.52, 0.47), (0.6, 0.3, 0.14), (0.75, 0.68, 0.45), (0.42, 0.45, 0.44)))},
 }
 
 
@@ -445,13 +569,21 @@ grund = [
     {"x": voll["x"] - RAND, "y": voll["y"] + voll["h"] + RAND},
 ]
 EIS = kurs.get("biom") == "eis"
-# Ground and road: the city's paving and asphalt, the ice world's snow and packed snow.
-BODEN, FAHRBAHN = ("schnee", "fahrschnee") if EIS else ("pflaster", "asphalt")
+WUESTE = kurs.get("biom") == "wueste"
+# The desert's light (LICHT): mittag, nachmittag, abend, morgen, regen or daemmerung, which alone is no day.
+LICHT = os.environ.get("LICHT", "nachmittag")
+TAG = EIS or (WUESTE and LICHT != "daemmerung")
+# Ground and road: the city's paving and asphalt, the ice world's snow and packed snow, the desert's sand and
+# bleached asphalt.
+BODEN, FAHRBAHN = ("schnee", "fahrschnee") if EIS else ("sand", "trockenasphalt") if WUESTE else ("pflaster", "asphalt")
+STRICH = "wuestenstrich" if WUESTE else "strich"
 # What no snow lies on: the roads. The snow field keeps clear of them and banks up along their edges.
-FAHRFLAECHEN = [bahn["links"] + bahn["rechts"][::-1]]
-if not EIS:  # the ice world's ground is a field of snow with drifts of its own (`schneefeld`)
+# The desert's road is narrower than its course and one strip from the land outside to the parking bay (below).
+FAHRFLAECHEN = [] if WUESTE else [bahn["links"] + bahn["rechts"][::-1]]
+if not (EIS or WUESTE):  # snow and sand are fields of heights with drifts of their own (`gelaende`)
     flaeche("pflaster", grund, 0.0, BODEN)
-flaeche("strasse", bahn["links"] + bahn["rechts"][::-1], 0.012, FAHRBAHN)
+if not WUESTE:
+    flaeche("strasse", bahn["links"] + bahn["rechts"][::-1], 0.012, FAHRBAHN)
 
 
 def spuren(mitte, z):
@@ -523,13 +655,15 @@ def weg(name, punkte, breite, z):
     FAHRFLAECHEN.append([{"x": x, "y": y} for x, y in raender[0] + raender[1][::-1]])
     if EIS:  # the ice world's roads have ruts for markings
         return spuren(mitte, z + 0.0015)
+    if WUESTE and not kurs["hofweg"].get("befestigt", True):  # a dirt track has none
+        return
     striche, rest = Kiste(), 10.0
     for a, b in zip(mitte, mitte[1:]):
         dx, dy = b["x"] - a["x"], b["y"] - a["y"]
         lang = math.hypot(dx, dy)
         while rest < lang:
             if lang - rest > 3:
-                striche.box("strich", (a["x"] + dx / lang * rest, a["y"] + dy / lang * rest), (dx, dy), min(9, 2 * (lang - rest)), 1.1, z + 0.002, z + 0.005)
+                striche.box(STRICH, (a["x"] + dx / lang * rest, a["y"] + dy / lang * rest), (dx, dy), min(9, 2 * (lang - rest)), 1.1, z + 0.002, z + 0.005)
             rest += 22
         rest -= lang
     striche.fertig(name + "-linie")
@@ -537,10 +671,16 @@ def weg(name, punkte, breite, z):
 
 # The road runs on through the yard to the parking bay and out to the east, as the game's own ground has it
 # (`anlaufBoden` in anfahrtsbild-gelaende.ts); the yard around it is paved like the land outside.
-if kurs.get("einfahrt") and kurs.get("hofweg"):
+if WUESTE:
+    # As `anlaufBoden` leads it: from far outside along the course, through the yard and out to the east.
+    hw = kurs["hofweg"]
+    weg("strasse", (kurs.get("einfahrt") or [])[:1] + bahn["punkte"][:-2] + hw["punkte"] + [{"x": voll["x"] + voll["w"] + RAND, "y": hw["punkte"][-1]["y"]}], hw["breite"], 0.0125)
+    for z in bahn.get("abzweige") or []:
+        weg("abzweig", z["punkte"], hw["breite"] * z["breite"] / bahn["breite"], 0.012)
+elif kurs.get("einfahrt") and kurs.get("hofweg"):
     # The road the car came by, behind the tee.
     weg("einfahrt", kurs["einfahrt"][:2], kurs["hofweg"]["breite"], 0.011)
-if kurs.get("hofweg"):
+if kurs.get("hofweg") and not WUESTE:
     hw = kurs["hofweg"]
     # Under the water, which crosses the yard's road where a channel or a crack runs through the yard; the course's
     # own road lies over the water as its bridge.
@@ -629,7 +769,7 @@ if kurs.get("course", {}).get("park"):
 
 # Centre line: dashes down the middle of the road, in the city.
 striche = Kiste()
-pts = bahn["punkte"] if not EIS else []
+pts = bahn["punkte"] if not (EIS or WUESTE) else []
 for i in range(len(pts) - 1):
     a, b = pts[i], pts[i + 1]
     dx, dy = b["x"] - a["x"], b["y"] - a["y"]
@@ -637,9 +777,20 @@ for i in range(len(pts) - 1):
     t = 10.0
     while t + 9 < lang - 6:
         m = (a["x"] + dx / lang * (t + 4.5), a["y"] + dy / lang * (t + 4.5))
-        striche.box("strich", m, (dx, dy), 9, 1.1, 0.013, 0.016)
+        striche.box(STRICH, m, (dx, dy), 9, 1.1, 0.013, 0.016)
         t += 22
 striche.fertig("mittellinie")
+
+def reifen(bm, mitte, z, gross=1.5, dick=0.62):
+    """A tyre lying flat: a torus in world units around `mitte`, its middle `z` metres up."""
+    ringe = []
+    for i in range(14):
+        a = i / 14 * 2 * math.pi
+        ringe.append([bm.verts.new(P(*mitte) + Vector((math.cos(a) * (gross + math.cos(b_) * dick) * M, math.sin(a) * (gross + math.cos(b_) * dick) * M, z + math.sin(b_) * dick * M))) for b_ in (k / 7 * 2 * math.pi for k in range(7))])
+    for i in range(14):
+        for k in range(7):
+            bm.faces.new((ringe[i][k], ringe[(i + 1) % 14][k], ringe[(i + 1) % 14][(k + 1) % 7], ringe[i][(k + 1) % 7]))
+
 
 # The banks, piece by piece as the game plans them.
 banden = Kiste()
@@ -696,7 +847,27 @@ for s in kurs["stuecke"]:
             banden.box("holz", mitte, (ux, uy), lang, 0.3, z0, z0 + 0.22)
     elif art == "rohr":
         banden.box("stahl", mitte, (ux, uy), lang - 0.2, 1.6, 0.2, 0.5, fase=0.4)
-        banden.box("schnee", mitte, (ux, uy), lang - 0.6, 1.0, 0.5, 0.56, fase=0.5)
+        if EIS:
+            banden.box("schnee", mitte, (ux, uy), lang - 0.6, 1.0, 0.5, 0.56, fase=0.5)
+    elif art in ("schwellen", "bruchstein", "wellblech", "reifen"):
+        # The desert's fences, in the sizes `bandenbild` paints them: sleepers stood on end, rubble stone, sheets of
+        # corrugated iron on posts, tyres bolted in two layers.
+        wurf = random.Random(nr * 131 + int(s["x"]) * 7 + int(s["y"]))
+        schritt = {"schwellen": 2.85, "bruchstein": 3.6, "wellblech": 6.0, "reifen": 2.9}[art]
+        for i in range(max(1, round(lang / schritt))):
+            teil = lang / max(1, round(lang / schritt))
+            pm = (s["x"] + ux * teil * (i + 0.5), s["y"] + uy * teil * (i + 0.5))
+            if art == "schwellen":
+                banden.box("bahnschwelle", pm, (ux, uy), teil - 0.25, 2.2, 0.0, (3.3 + (wurf.random() - 0.5) * 0.9) * M / HOCH, fase=0.08)
+            elif art == "bruchstein":
+                banden.box("bruchstein", pm, (ux, uy), teil - 0.1, 3.2, 0.0, (2.0 + wurf.random() * 0.5) * M / HOCH, fase=0.25)
+                banden.box("bruchstein", (pm[0] + ux * (wurf.random() - 0.5), pm[1] + uy * (wurf.random() - 0.5)), (ux, uy), teil * 0.6, 2.2, 0.4, (2.7 + wurf.random() * 0.4) * M / HOCH, fase=0.4)
+            elif art == "wellblech":
+                banden.box(f"blech{wurf.randrange(4)}", pm, (ux, uy), teil - 0.1, 0.4, 0.04, (5.9 + wurf.random() * 0.9) * M / HOCH)
+                banden.box("bahnschwelle", (pm[0] - ux * teil / 2, pm[1] - uy * teil / 2), (ux, uy), 0.7, 0.9, 0.0, 6.9 * M / HOCH)
+            else:
+                for lage in (0, 1):
+                    reifen(banden.bm.setdefault(("reifenrot", "reifenweiss")[(i + lage + nr) % 2], bmesh.new()), pm, (lage * 1.25 + 0.62) * M / HOCH)
     elif art == "poller":
         banden.box("gelb", mitte, (ux, uy), 0.9, 0.9, 0.0, 0.7)
     else:
@@ -849,6 +1020,9 @@ if EIS:
     for stoff_ in SPIEL:
         schneedecke(stoff_, 0.6)
     EISBLOECKE = [schneedecke(eis_stoff(f"scholle{i}"), 1.08) for i in range(len(SPIEL))]
+if WUESTE:  # dust on whatever faces the sky
+    for stoff_ in SPIEL:
+        schneedecke(stoff_, 0.8, SAND, 0.3)
 STOFFE = lambda mesh: EISBLOECKE if mesh in ("iceFloe", "iceBank") else SPIEL
 for m in kurs.get("kulisse", []):
     modell(m, STOFFE(m["mesh"]), vorn=True)
@@ -857,6 +1031,92 @@ for m in kurs.get("kulisse", []):
 for q in kurs.get("requisiten", []):
     modell({"mesh": q["mesh"], "x": q["x"], "y": q["y"], "size": 8.5 * q["groesse"], "angle": (-0.26, 0.81)[q["seite"]]}, STOFFE(q["mesh"]))
 land = Kiste()
+
+
+def saeule(bm, x, y, radius, z0, z1, ecken=8, kuppe=0.5):
+    """An upright round post in world units on the ground, heights in metres, rounded off at its top."""
+    ringe = [[bm.verts.new(P(x, y) + Vector((math.cos(a) * radius * M * s, math.sin(a) * radius * M * s, z))) for a in (i / ecken * 2 * math.pi for i in range(ecken))]
+             for z, s in ((z0, 1.0), (z1 - radius * M * kuppe, 1.0), (z1, 0.45))]
+    for unten, oben in zip(ringe, ringe[1:]):
+        for i in range(ecken):
+            bm.faces.new((unten[i], unten[(i + 1) % ecken], oben[(i + 1) % ecken], oben[i]))
+    bm.faces.new(ringe[-1])
+
+
+def tafelberg(bm, d):
+    """A table mountain as `tafelberg` in wuestenfels.ts draws it: its foot ring on the ground, its plateau four
+    fifths as wide and `hoch` up the screen, with a skirt of scree and its faces broken by noise."""
+    from mathutils import noise
+    z0, hoch = d["sockel"] * M / HOCH, d["hoch"] * M / HOCH
+    ringe = []
+    for weit, z in ((1.16, 0.0), (1.0, 0.16), (0.93, 0.55), (0.86, 0.8), (0.8, 1.0)):
+        ring = []
+        for k in range(len(d["form"]) * 3):
+            a, b = d["form"][k // 3], d["form"][(k // 3 + 1) % len(d["form"])]
+            f = (k % 3) / 3
+            winkel = a["a"] + ((b["a"] - a["a"]) % (2 * math.pi)) * f
+            weite = d["r"] * (a["d"] + (b["d"] - a["d"]) * f) * weit
+            v = P(d["x"] + math.cos(winkel) * weite, d["y"] + math.sin(winkel) * weite * 0.46, z0 + hoch * z)
+            if 0.0 < z < 1.0 or (z == 0.0 and not z0):
+                v += noise.noise_vector(v * 0.45) * (0.05 * d["r"] * M) * Vector((1, 1, 0.4))
+            ring.append(bm.verts.new(v))
+        ringe.append(ring)
+    for unten, oben in zip(ringe, ringe[1:]):
+        for i in range(len(unten)):
+            bm.faces.new((unten[i], unten[(i + 1) % len(unten)], oben[(i + 1) % len(unten)], oben[i]))
+    bm.faces.new(ringe[-1])
+
+
+# The desert's own land (`wuestenWelt`): table mountains, cacti and agaves, raked bunkers, distance boards and the
+# driving range's cars stood on their noses, each where the game draws it.
+WRACKLACK = [spielmesh.stoffe(f) for f in ((0.5, 0.1, 0.07), (0.1, 0.3, 0.35), (0.6, 0.45, 0.12), (0.45, 0.45, 0.42), (0.2, 0.25, 0.4))] if WUESTE else []
+gruen, fels = {"kaktus": bmesh.new(), "agave": bmesh.new()}, bmesh.new()
+for d in kurs.get("wuestenland", []):
+    x, y = d["x"], d["y"]
+    if d["art"] == "tafelberg":
+        tafelberg(fels, d)
+    elif d["art"] == "kaktus":
+        hoch = d["mass"] * M / HOCH
+        saeule(gruen["kaktus"], x, y, 2.3, 0.0, hoch)
+        for arm in d["arme"]:
+            seite, ab = math.copysign(4.4, arm), abs(arm) * hoch
+            land.box("kaktus", (x + seite / 2, y), (1, 0), abs(seite), 2.6, ab - 0.16, ab + 0.16, fase=0.3)
+            saeule(gruen["kaktus"], x + seite, y, 1.6, ab - 0.16, ab + 0.34 * hoch)
+    elif d["art"] == "agave":
+        for i in range(d["blaetter"] * 2):
+            a, lang = d["dreh"] + i / d["blaetter"] * 2 * math.pi + (i >= d["blaetter"]) * 0.4, d["mass"] * M * (1.0 if i < d["blaetter"] else 0.6)
+            aus, quer = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+            steil = 0.45 if i < d["blaetter"] else 1.3
+            gruen["agave"].faces.new([gruen["agave"].verts.new(P(x, y) + v) for v in (quer * lang * 0.2, aus * lang * 0.5 + Vector((0, 0, lang * steil * 0.3)) + quer * lang * 0.17, aus * lang + Vector((0, 0, lang * steil)), aus * lang * 0.5 + Vector((0, 0, lang * steil * 0.3)) - quer * lang * 0.17, -quer * lang * 0.2)])
+    elif d["art"] == "bunker":
+        FAHRFLAECHEN.append(d["punkte"])
+        o = flaeche("bunker", d["punkte"], 0.012, "harke")
+        # Its furrows run along its own x axis: turn the object and its points back, so they lie where they were.
+        dreh = d["dreh"] / STAUCH
+        mitte = P(x, y)
+        for v in o.data.vertices:
+            q = v.co - mitte
+            v.co = Vector((q.x * math.cos(dreh) + q.y * math.sin(dreh), -q.x * math.sin(dreh) + q.y * math.cos(dreh), q.z))
+        o.location, o.rotation_euler = mitte, (0, 0, dreh)
+    elif d["art"] == "tafel":
+        for e in (-5.4, 5.4):
+            land.box("bahnschwelle", (x + e, y), (1, 0), 1.5, 1.0, 0.0, 9 * M / HOCH)
+        land.box("tafel", (x, y + 0.4), (1, 0), 16.2, 0.5, 8.4 * M / HOCH, 16.6 * M / HOCH)
+        schrift = bpy.data.curves.new("tafel", "FONT")
+        schrift.body, schrift.size, schrift.align_x, schrift.align_y = d["text"], 1.35, "CENTER", "CENTER"
+        so = bpy.data.objects.new("tafel", schrift)
+        so.location, so.rotation_euler = P(x, y + 0.8, 12.5 * M / HOCH), (math.pi / 2, 0, 0)
+        schrift.materials.append(MAT["schrift"])
+        col.objects.link(so)
+    elif d["art"] == "wrack":
+        from mathutils import Matrix
+        o = modell({"mesh": "car", "x": x, "y": y, "size": 7.3}, WRACKLACK[d["lack"]])
+        o.matrix_world = Matrix.Translation(P(x, y, 1.45)) @ Matrix.Rotation(d["neigung"], 4, "Y") @ Matrix.Rotation(-math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "Y")
+for name, bm in gruen.items():
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    objekt(name, bm, name)
+bmesh.ops.recalc_face_normals(fels, faces=fels.faces)
+objekt("tafelberge", fels, "fels")
 for g in kurs.get("grate", []):
     land.box("meereis", (g["x"], g["y"]), (1, 0), g["w"], g["h"], 0.0, 1.4, fase=0.55)
 def im_rechteck(vieleck, x0, x1, y0, y1):
@@ -949,9 +1209,10 @@ def glatt(a, radius):
     return a
 
 
-def schneefeld():
-    """The ice world's ground: snow as a field of heights, a point every unit. Wind-blown drifts, flat where a road
-    or the water lies, banked up along the roads' edges as a plough leaves it, and a shelf of ice at the water."""
+def gelaende(name, marke, form):
+    """A ground as a field of heights, a point every unit, flat where a road or the water lies. `form` gives the
+    heights and what the material reads as `marke`, from how near a road or water lies (`m`), how near water
+    (`nass`), smooth noise of a grain in units (`feld`) and the points' places."""
     zelle = 0.75 if len(args) > 4 else 1.0
     x0, y0 = r["x"] - 16, r["y"] - 16
     nx, ny = int((r["w"] + 32) / zelle) + 1, int((r["h"] + 32) / zelle) + 1
@@ -973,29 +1234,47 @@ def schneefeld():
     m, nass = glatt((strasse_ | wasser).astype(float), weit), glatt(wasser.astype(float), weit)
     rng = np.random.default_rng(7)
     k = lambda einheiten: max(2, round(einheiten / zelle))
-    duene = rauschfeld(ny, nx, k(26), k(48), rng)  # long across the wind
-    drift = rauschfeld(ny, nx, k(9), k(14), rng)
-    hoehe = (1 - m) ** 2 * (0.04 + 0.34 * duene + 0.12 * drift)
-    hoehe += 0.24 * np.exp(-(((m - 0.4) / 0.17) ** 2)) * (1 - np.clip(nass * 2.5, 0, 1)) * (0.6 + 0.8 * drift)
-    hoehe = np.maximum(hoehe, 0.03 * np.exp(-(((nass - 0.5) / 0.2) ** 2)))
+    hoehe, wert = form(m, nass, lambda zy, zx: rauschfeld(ny, nx, k(zy), k(zx), rng), gx, gy)
     ecken = np.stack([gx * M, -gy * M / STAUCH, hoehe], axis=-1).reshape(-1, 3)
     i = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None, :]).ravel()
-    me = bpy.data.meshes.new("schneefeld")
+    me = bpy.data.meshes.new(name)
     me.from_pydata(ecken.tolist(), [], np.stack([i, i + 1, i + nx + 1, i + nx], axis=-1).tolist())
     me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
-    ufer = me.color_attributes.new(name="ufer", type="FLOAT_COLOR", domain="POINT")
-    ufer.data.foreach_set("color", np.repeat(nass.ravel(), 4))
-    me.materials.append(MAT["schnee"])
-    col.objects.link(bpy.data.objects.new("schneefeld", me))
-    print("schneefeld", nx, ny)
+    farbe = me.color_attributes.new(name=marke, type="FLOAT_COLOR", domain="POINT")
+    farbe.data.foreach_set("color", np.repeat(wert.ravel(), 4))
+    me.materials.append(MAT[BODEN])
+    col.objects.link(bpy.data.objects.new(name, me))
+    print(name, nx, ny)
+
+
+def schneefeld(m, nass, feld, gx, gy):
+    """The ice world's snow: wind-blown drifts, banked up along the roads' edges as a plough leaves it, and a shelf
+    of ice at the water, which the material reads as `ufer`."""
+    duene, drift = feld(26, 48), feld(9, 14)  # long across the wind
+    hoehe = (1 - m) ** 2 * (0.04 + 0.34 * duene + 0.12 * drift)
+    hoehe += 0.24 * np.exp(-(((m - 0.4) / 0.17) ** 2)) * (1 - np.clip(nass * 2.5, 0, 1)) * (0.6 + 0.8 * drift)
+    return np.maximum(hoehe, 0.03 * np.exp(-(((nass - 0.5) / 0.2) ** 2))), nass
+
+
+def sandfeld(m, nass, feld, gx, gy):
+    """The desert's sand: long low dunes, flatter in the yard where the car drives on it, and a low shoulder of
+    swept gravel along the roads, which the material reads as `kies`."""
+    duene, drift = feld(60, 95), feld(13, 21)
+    hof = np.clip(np.minimum(np.minimum(gx + 30, 350 - gx), np.minimum(gy + 30, h + 30 - gy)) / 40, 0, 1)
+    hoehe = (1 - m) ** 2 * (0.02 + 0.3 * duene + 0.08 * drift) * (1 - 0.7 * hof)
+    return hoehe + 0.035 * np.exp(-(((m - 0.45) / 0.2) ** 2)) * (0.5 + drift), m
 
 
 if EIS:
-    schneefeld()
+    gelaende("schneefeld", "ufer", schneefeld)
+if WUESTE:
+    gelaende("sandfeld", "kies", sandfeld)
 # For looking at a style: the car at its tee, in its teal.
 if os.environ.get("VORSCHAU"):
+    # VORSCHAU=x,y,heading places it; anything else leaves it at the tee.
     tee = bahn["punkte"][0]
-    modell({"mesh": "car", "x": tee["x"] + 30, "y": tee["y"], "size": 7.3, "angle": math.pi}, spielmesh.stoffe((0.02, 0.5, 0.46)))
+    ort_ = [float(v) for v in os.environ["VORSCHAU"].split(",")] if "," in os.environ["VORSCHAU"] else [tee["x"] + 30, tee["y"], math.pi]
+    modell({"mesh": "car", "x": ort_[0], "y": ort_[1], "size": 7.3, "angle": ort_[2]}, spielmesh.stoffe((0.02, 0.5, 0.46)))
 
 # A dim cold sky: it is what stands in the puddles away from the lamps.
 welt = bpy.data.worlds.new("nacht")
@@ -1022,6 +1301,33 @@ if EIS:
     so = bpy.data.objects.new("sonne", sonne)
     so.rotation_euler = Vector(richtung).to_track_quat("-Z", "Y").to_euler()
     col.objects.link(so)
+if WUESTE:
+    # Six lights to choose from while the style is open (LICHT). Each: the sky's colour and strength, the sun's
+    # colour, strength and size in degrees, and the way its light travels (x east, y up the screen, z up).
+    himmel, staerke, farbe, kraft, winkel, richtung, BELICHTUNG = {
+        "mittag": ((0.42, 0.6, 0.95, 1), 0.9, (1.0, 0.97, 0.9), 5.2, 1, (0.26, -0.2, -1.0), -1.05),
+        "nachmittag": ((0.38, 0.56, 0.95, 1), 0.75, (1.0, 0.9, 0.72), 4.6, 2, (0.75, -0.38, -0.62), -0.6),
+        "abend": ((0.34, 0.36, 0.8, 1), 0.7, (1.0, 0.6, 0.3), 4.4, 3, (0.93, -0.3, -0.27), -0.3),
+        "morgen": ((0.55, 0.62, 0.95, 1), 0.6, (1.0, 0.8, 0.66), 3.6, 3, (-0.9, -0.32, -0.36), -0.5),
+        "regen": ((0.62, 0.7, 0.86, 1), 0.75, (1.0, 0.93, 0.82), 1.8, 14, (0.7, -0.4, -0.6), -0.2),
+        "daemmerung": ((0.22, 0.2, 0.55, 1), 0.6, (1.0, 0.42, 0.3), 0.35, 20, (0.97, -0.2, -0.1), 0.2),
+    }[LICHT]
+    hg.inputs[0].default_value = himmel
+    hg.inputs[1].default_value = staerke
+    sonne = bpy.data.lights.new("sonne", "SUN")
+    sonne.color, sonne.energy, sonne.angle = farbe, kraft, math.radians(winkel)
+    so = bpy.data.objects.new("sonne", sonne)
+    so.rotation_euler = Vector(richtung).to_track_quat("-Z", "Y").to_euler()
+    col.objects.link(so)
+    if not TAG:
+        # At dusk the yard's lamps are on: one on every shed and crane, warm.
+        for m in [k for k in kurs.get("kulisse", []) if k["mesh"] in ("shed", "crane", "bus")]:
+            licht = bpy.data.lights.new("hoflampe", "POINT")
+            licht.color, licht.energy, licht.shadow_soft_size = (1.0, 0.6, 0.28), 900, 0.2
+            o = bpy.data.objects.new("hoflampe", licht)
+            o.location = P(m["x"], m["y"] + 16, 3.4)
+            col.objects.link(o)
+            LICHTER.append((m["x"], m["y"] + 16, 0.8))
 scene.world = welt
 
 # ---------- camera and render ----------
@@ -1061,7 +1367,7 @@ try:
 except Exception as e:
     print("look:", e)
 # The ice world as bright as snow under a white sky: at -0.6 it came out grey beside the game's own picture.
-scene.view_settings.exposure = float(os.environ.get("BELICHTUNG", "-0.1")) if EIS else 0.55
+scene.view_settings.exposure = float(os.environ.get("BELICHTUNG", -0.1 if EIS else BELICHTUNG)) if EIS or WUESTE else 0.55
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
 
@@ -1083,7 +1389,7 @@ def weich(a, radius):
             c = np.cumsum(np.pad(a, [(radius + 1, radius) if i == achse else (0, 0) for i in range(3)], mode="edge"), axis=achse)
             a = (np.take(c, range(2 * radius + 1, c.shape[achse]), axis=achse) - np.take(c, range(0, c.shape[achse] - 2 * radius - 1), axis=achse)) / (2 * radius + 1)
     return a
-schein = (weich(klein, 3) * 0.55 + weich(klein, 12) * 0.5) * (0.0 if EIS else 1.0)
+schein = (weich(klein, 3) * 0.55 + weich(klein, 12) * 0.5) * (0.0 if TAG else 1.0)
 schein = np.repeat(np.repeat(schein, k, axis=0), k, axis=1)
 voll_schein = np.zeros_like(rgb)
 voll_schein[: schein.shape[0], : schein.shape[1]] = schein
@@ -1151,7 +1457,7 @@ def vorn_schicht():
     aus.file_format = "PNG"
     aus.save()
     # Where the picture's top left lies in the game; `bahn.mjs` adds how it is cut into tiles.
-    json.dump({"licht": "tag" if EIS else "nacht", "karte": {"x": r["x"], "y": r["y"], "dichte": DICHTE}, "vorn": stuecke, "lichter": LICHTER, **({"wind": WIND} if WIND else {}), **({"dach": DACH} if DACH and EIS else {})}, open(OUT.replace(".png", "-vorn.json"), "w"))
+    json.dump({"licht": "tag" if TAG else "nacht", "karte": {"x": r["x"], "y": r["y"], "dichte": DICHTE}, "vorn": stuecke, "lichter": LICHTER, **({"wind": WIND} if WIND else {}), **({"dach": DACH} if DACH and EIS else {})}, open(OUT.replace(".png", "-vorn.json"), "w"))
     print("vorn", len(stuecke), breit, hoch)
 
 
