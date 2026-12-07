@@ -28,6 +28,18 @@ export type Notiz = {
   // building over a river covers on screen (x0, y0, x1, y1), where drifting ice hides (`treibeis.ts`).
   wind?: number[][];
   dach?: number[][];
+  // In the desert: where a gust may blow streamers of sand east, the west end of each strip of open sand
+  // (`werkstatt/nachtrender/leben.py sand`, `sandwind.ts`).
+  sand?: number[][];
+  // By night, what lives on a painted map (`werkstatt/nachtrender/leben.py`, `stadtleben.ts`): each lit window's
+  // top-left corner, whose dark picture lies in a grid of `spalten` patches of `feld` px (`-leben.webp`), and one
+  // lamp that flickers: where the map's picture without it lies (`-lampe.webp`) and which of `lichter` it is.
+  leben?: {
+    feld: [number, number];
+    spalten: number;
+    fenster: number[][];
+    lampe?: { x: number; y: number; licht: number };
+  };
 };
 
 // px per unit of the pictures that name no density of their own.
@@ -46,10 +58,16 @@ const pfad = (id: string) => "./assets/studie/" + id.replace("-", "-nacht-");
 export const notiz = (id: string): Notiz | undefined => notizen[pfad(id) + ".json"];
 export const licht = (id: string) => notiz(id)?.licht ?? "nacht";
 
-// The texture keys and files of a picture: its tiles, then its cut-out pieces.
+// The texture keys and files of a picture: its tiles, then its cut-out pieces, then what lives on it.
 function bilder(id: string) {
-  const { spalten, zeilen } = notiz(id)!.karte;
-  return [...Array.from({ length: spalten * zeilen }, (_, i) => String(i)), "vorn"].map((teil) => ({
+  const { karte, leben } = notiz(id)!,
+    { spalten, zeilen } = karte;
+  return [
+    ...Array.from({ length: spalten * zeilen }, (_, i) => String(i)),
+    "vorn",
+    ...(leben ? ["leben"] : []),
+    ...(leben?.lampe ? ["lampe"] : []),
+  ].map((teil) => ({
     key: `nachtrender-${id}-${teil}`,
     url: dateien[`${pfad(id)}-${teil}.webp`],
   }));

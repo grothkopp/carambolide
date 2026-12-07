@@ -7,6 +7,8 @@ import { wagenVorab } from "./nachtwagen";
 import { nachtton } from "./nachtton";
 import { Windsaecke } from "./windsack";
 import { Treibeis } from "./treibeis";
+import { Stadtleben } from "./stadtleben";
+import { Sandwind } from "./sandwind";
 import { wasserlauf } from "./wasserlauf";
 import type { Anlauf } from "./anfahrten";
 import { kegel } from "./stadthof-bild";
@@ -15,6 +17,7 @@ import reiheEis from "./assets/studie/reihe-eis.webp";
 import tiereStadt from "./assets/studie/kleintiere-nacht.webp";
 import tiereEis from "./assets/studie/kleintiere-tag.webp";
 import huegelEis from "./assets/studie/huegel-tag.webp";
+import sandwind from "./assets/studie/sandwind.webp";
 
 // The rendered picture (Stefan, 6 December 2026: it ran smoothest on his phone, and the game moves over to it course
 // by course): the workshop (`werkstatt/nachtrender`) builds a course as a 3D scene in Blender from the game's own
@@ -40,7 +43,7 @@ const ERSETZT = [
 // The sprites' sheets a picture needs before it shows, in its light, and with them the rendered stand-ins for what
 // the game paints in code (`nachtton.ts`: the city's scooters, pigeons, bats and newspaper by night, the ice world's
 // snowmen, hare and gull by day) and the mounds its snow drift is heaped from (`dickicht.ts`). The desert has none: what the game paints
-// there in code stays as it paints it.
+// there in code stays as it paints it. Its sheet is the streamers of sand a gust blows over the map (`sandwind.ts`).
 const DAZU: Record<keyof typeof RAND, [string, string][]> = {
   nacht: [
     ["nachtreihe-stadt", reiheStadt],
@@ -51,7 +54,7 @@ const DAZU: Record<keyof typeof RAND, [string, string][]> = {
     ["tagkleintiere", tiereEis],
     ["eishuegel", huegelEis],
   ],
-  nachmittag: [],
+  nachmittag: [["sandwind", sandwind]],
 };
 const figuren = (id: string) => [...figurenblaetter(licht(id)), ...DAZU[licht(id)].map(([key]) => key)];
 
@@ -106,6 +109,9 @@ class Nachtrender {
   // What moves on a painted ice map besides the game's models: the windsocks' cloth and ice on the river.
   private readonly wind: Windsaecke;
   private readonly treibeis: Treibeis;
+  // What lives on a painted night map: the light behind its windows and a lamp that flickers.
+  private readonly leben: Stadtleben;
+  private readonly sandwind: Sandwind;
   private karte: Bild[] = [];
   private versteckt: Bild[] = [];
   private kegel?: Bild;
@@ -119,12 +125,14 @@ class Nachtrender {
     this.ton = nachtton(scene);
     this.wind = new Windsaecke(scene);
     this.treibeis = new Treibeis(scene);
+    this.leben = new Stadtleben(scene);
+    this.sandwind = new Sandwind(scene);
   }
 
   // The street's tiles, and over them the pieces that can cover a sprite.
   private legen(id: string) {
     const { scene } = this,
-      { karte, vorn, lichter, wind, dach } = notiz(id)!,
+      { karte, vorn, lichter, wind, dach, sand } = notiz(id)!,
       dichte = karte.dichte ?? DICHTE;
     for (let i = 0; i < karte.spalten * karte.zeilen; i++)
       this.karte.push(
@@ -150,8 +158,10 @@ class Nachtrender {
           .setName("nachtvorn"),
       );
     }
-    this.figuren.lichter = lichter;
     this.wind.zeigen(wind, sonne(licht(id)));
+    // A lamp that flickers dims the sprites near it too.
+    this.figuren.lichter = this.leben.zeigen(id) ?? lichter;
+    this.sandwind.zeigen(sand);
     if (!this.tag) return;
     const feld = {
       x: karte.x,
@@ -172,6 +182,8 @@ class Nachtrender {
     this.figuren.aus();
     this.wind.zeigen();
     this.treibeis.zeigen();
+    this.leben.zeigen();
+    this.sandwind.zeigen();
     kegel.an = true;
     ersatz.zeichnen = undefined;
   }

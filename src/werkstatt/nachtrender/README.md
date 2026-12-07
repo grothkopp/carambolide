@@ -47,3 +47,24 @@ Die Karten der Stadt sind gemalt wie die von Eis und Wüste, in der Stimmung „
 Zur gemalten Stadt gehören zwei Blätter aus `figuren.py`, beide ohne viertes Argument: `stadttiere` (`kleintiere-nacht.png`: Taube, Taube im Flug, Fledermaus und Zeitung in den Feldern von `kleintierbild.ts`, mit `cwebp -q 88 -alpha_q 100 -m 6` nach `assets/studie/kleintiere-nacht.webp`) und `blech`, das nachts neben `blech-dunkel` und `blech-hell` deren Mittel `blech-nacht.png` schreibt (Schlepptor und abgefallene Teile, nach `assets/studie/blech-nacht.webp`).
 
 Gemessen am 7. Dezember 2026 auf einem Apple M4 Pro neben anderer Last: eine Karte aus 21 bis 35 Stücken mit acht Stücken zugleich in viereinhalb bis sieben Minuten Malzeit samt Fügen, das Blatt `blech` in einer halben Minute. Eine gemalte Stadtkarte wiegt je Format 2,0 bis 2,6 MB (WebP, Qualität 82).
+
+### Leben auf der gemalten Stadtkarte
+
+Die gemalte Karte ist ein Standbild. Zwei Dinge darauf wechseln im Spiel (`stadtleben.ts`; Stefan, 7. Dezember 2026: Licht hinter einzelnen Fenstern aus und an, eine Laterne flackert, indem man sie einmal an und einmal aus rendert), beide als Bildteile über der Karte, damit sie gemalt aussehen wie die Karte. `leben.py` schneidet sie und trägt sie als `leben` in die Notiz der Karte ein. Je Bahn und Format, nach `malen.py legen`:
+
+1. Fenster: `python3 leben.py fenster <layout>.json <ablage>/gemalt.png ../../assets/studie/<bahn>-nacht-<format>`. Wo die Fenster liegen, rechnet das Skript aus den Daten des Layouts (`haus` in `szene.py`, dessen Zufallsfolge es wiederholt). Jedes Fenster, das die Karte hell malt, bekommt ein Bild von sich im Dunkeln: das nächste dunkle Fenster desselben Hauses aus der gemalten Karte. Ergebnis: `-leben.webp`, ein Raster aus Feldern von 18 × 25 px.
+2. Laterne wählen: `python3 leben.py wahl <layout>.json` nennt die Straßenlaterne, deren Licht am wenigsten auf die Fahrbahn fällt (Stefan: eine, die nicht zu viel von der Fahrbahn beleuchtet; gemessen als Anteil Straße in einem Kreis von 70 Einheiten um sie), unter mehreren gleichen die nächste zur Mitte der Bahn, und das Fenster von 220 × 220 Einheiten um sie.
+3. Dieses Fenster ohne die Laterne rendern: `LAMPE_AUS=<nr>` vor dem Aufruf von `szene.py`, das Fenster als fünftes Argument (`<x,y,w,h>`). Etwa eine halbe Minute.
+4. `python3 leben.py lampe <layout>.json <layout>.png <aus>.png <ablage>/gemalt.png ../../assets/studie/<bahn>-nacht-<format> <nr> <x,y,w,h>`. Das Verhältnis der beiden Renders, Pixel für Pixel, nimmt das Licht der Laterne aus der gemalten Karte; das Bild deckt, wo mehr als 4 Prozent des Lichts von ihr kommen. Ergebnis: `-lampe.webp`.
+5. `bunx prettier --write` auf die Notiz.
+
+Gemessen am 7. Dezember 2026: je Karte 261 bis 366 helle Fenster, `-leben.webp` 14 bis 22 kB, `-lampe.webp` 120 bis 164 kB, alle zwanzig Dateien zusammen 1,6 MB.
+
+### Böen auf der gemalten Wüstenkarte
+
+In der Wüste weht alle paar Sekunden eine Bö Sandfahnen nach Osten, neben der Fahrbahn (`sandwind.ts`; Stefan, 7. Dezember 2026: ein Windstoß, der Sand verschiebt, außerhalb der Fahrbahn). Zwei Dinge kommen aus `leben.py`:
+
+1. Das Blatt der Fahnen, einmal für alle Karten: `python3 leben.py schleier ../../assets/studie/sandwind` zeichnet sechs Bündel dünner heller Linien aus Rauschen, je 320 × 96 px (39 kB).
+2. Je Bahn und Format, wo Fahnen starten dürfen: `python3 leben.py sand <layout>.png ../../assets/studie/<bahn>-nacht-<format>`. Das Skript sucht im Layout Streifen von 110 × 16 Einheiten, die ganz offener sonniger Sand sind (der Bodentest von `malen.py`, die Schattenseiten der Rippeln zählen mit), also frei von Straße, Hof, Fels, Pflanzen und deren Schatten, und trägt ihr westliches Ende als `sand` in die Notiz ein. Danach `bunx prettier --write` auf die Notiz.
+
+Gemessen am 7. Dezember 2026: 415 bis 617 Streifen je Karte.

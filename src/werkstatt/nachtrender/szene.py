@@ -975,12 +975,16 @@ haeuser.fertig("haeuser")
 
 # Street lamps: a post with an arm and a lantern, and the light itself.
 lampen = Kiste()
+# LAMPE_AUS=<n>: that lamp is dark, for the picture the game lets it flicker with (`leben.py lampe`).
+LAMPE_AUS = int(os.environ.get("LAMPE_AUS", -1))
 for i, p in enumerate(kurs["lampen"]):
     x, y = p["x"], p["y"]
     lampen.box("dunkelstahl", (x, y), (1, 0), 1.0, 1.0, 0.0, 4.7)
     lampen.box("dunkelstahl", (x, y), (1, 0), 2.2, 2.2, 0.0, 0.5)
     lampen.box("dunkelstahl", (x, y), (1, 0), 3.4, 2.8, 4.7, 4.84)
-    lampen.box("birne", (x, y), (1, 0), 2.4, 2.0, 4.42, 4.7)
+    lampen.box("dunkelstahl" if i == LAMPE_AUS else "birne", (x, y), (1, 0), 2.4, 2.0, 4.42, 4.7)
+    if i == LAMPE_AUS:
+        continue
     licht = bpy.data.lights.new(f"lampe{i}", "POINT")
     licht.color = (1.0, 0.55, 0.19)
     licht.energy = 3400
