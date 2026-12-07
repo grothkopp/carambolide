@@ -12,7 +12,7 @@ const chrome = (await getInstalledBrowsers({ cacheDir }))
   .at(-1);
 const browser = await chromium.launch({
   executablePath: chrome?.executablePath,
-  args: ["--use-mock-keychain", "--password-store=basic", "--enable-unsafe-swiftshader"],
+  args: ["--use-mock-keychain", "--password-store=basic", "--mute-audio", "--enable-unsafe-swiftshader"],
 });
 const namen = [
   "bergehof",

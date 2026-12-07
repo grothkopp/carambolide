@@ -12,7 +12,7 @@ const chrome = (await getInstalledBrowsers({ cacheDir }))
   .at(-1);
 const browser = await chromium.launch({
   executablePath: chrome?.executablePath,
-  args: ["--use-mock-keychain", "--password-store=basic"],
+  args: ["--use-mock-keychain", "--password-store=basic", "--mute-audio"],
 });
 try {
   const page = await browser.newPage({ viewport: { width: 640, height: 900 }, deviceScaleFactor: 1 });
