@@ -37,3 +37,23 @@ test("Ein Schnipper mit Schwung nach vorn fährt los, Verweilen am Startpunkt br
   await page.waitForTimeout(200);
   expect(await page.evaluate<{ strokes: number; speed: number }>(stand())).toEqual({ strokes: 1, speed: 0 });
 });
+
+// A fast swing crosses the whole zone between two events and lets go beyond it: the pull at the release points the
+// other way, and the car went into the bank instead of away from it (Stefan, 7 December 2026).
+test("Ein schneller Schwung über den Startpunkt hinaus schnippt in die gezogene Richtung", async ({
+  page,
+}) => {
+  await page.goto("/examples/restwert/?bahn=hof");
+  await imZielhof(page);
+  const car = await carScreen(page),
+    start = await page.evaluate<number>(`${yard}.car.x`);
+  await page.mouse.move(car.x + 3, car.y + 2);
+  await page.mouse.down();
+  await page.mouse.move(car.x - 120, car.y, { steps: 6 });
+  // One event from 120 px behind to 70 px ahead, and let go there at once.
+  await page.mouse.move(car.x + 70, car.y + 2);
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate<number>(`${yard}.strokes`)).toBe(1);
+  await page.waitForFunction(`${yard}.speed === 0`, undefined, { timeout: 15_000 });
+  expect(await page.evaluate<number>(`${yard}.car.x`)).toBeGreaterThan(start + 5);
+});

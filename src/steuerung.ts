@@ -12,8 +12,8 @@ export function readPullAnywhere(): boolean {
 }
 
 // `raus` once the finger has left the cancel zone around where it pressed, `abbruch` while it is back inside it,
-// `seit` when it last came back in. `letzt` is the last pull outside the zone (t, dx, dy), `vorher` that pull as it
-// stood when the hand came back into the zone.
+// `seit` when it last came back in or swept across it. `letzt` is the last pull outside the zone (t, dx, dy),
+// `vorher` that pull as it stood then. `px`, `py`: where the hand was at its last event.
 export type DragAnchor = {
   x: number;
   y: number;
@@ -24,6 +24,8 @@ export type DragAnchor = {
   seit: number;
   letzt: number[];
   vorher: number[];
+  px: number;
+  py: number;
 };
 
 export function createDrag(x: number, y: number, heading: number, framed: boolean): DragAnchor {
@@ -37,6 +39,8 @@ export function createDrag(x: number, y: number, heading: number, framed: boolea
     seit: -1e9,
     letzt: [0, 0, 0],
     vorher: [0, 0, 0],
+    px: x,
+    py: y,
   };
 }
 
@@ -45,13 +49,28 @@ export function createDrag(x: number, y: number, heading: number, framed: boolea
 // short pull still putts.
 const ABBRUCH = 32;
 const notiz = () => document.querySelector<HTMLElement>("#shot-note");
+// How near the hand's way since its last event passed where it pressed: a fast swing can cross the whole zone
+// between two events and never land inside it.
+function vorbei(drag: DragAnchor, clientX: number, clientY: number) {
+  const vx = clientX - drag.px,
+    vy = clientY - drag.py,
+    t = Math.max(
+      0,
+      Math.min(1, ((drag.x - drag.px) * vx + (drag.y - drag.py) * vy) / (vx * vx + vy * vy || 1)),
+    );
+  return Math.hypot(drag.px + vx * t - drag.x, drag.py + vy * t - drag.y);
+}
+
 function abbruchPruefen(drag: DragAnchor, clientX: number, clientY: number) {
-  const weg = Math.hypot(clientX - drag.x, clientY - drag.y);
+  const weg = Math.hypot(clientX - drag.x, clientY - drag.y),
+    quer = drag.raus && !drag.abbruch && weg > ABBRUCH && vorbei(drag, clientX, clientY) <= ABBRUCH;
+  drag.px = clientX;
+  drag.py = clientY;
   if (weg > ABBRUCH) drag.raus = true;
   const abbruch = drag.raus && weg <= ABBRUCH,
     note = notiz();
   if (abbruch !== drag.abbruch && note) setText(note, abbruch ? "Loslassen bricht ab" : "");
-  if (abbruch && !drag.abbruch) {
+  if ((abbruch && !drag.abbruch) || quer) {
     drag.seit = performance.now();
     drag.vorher[0] = drag.letzt[0];
     drag.vorher[1] = drag.letzt[1];
@@ -61,9 +80,11 @@ function abbruchPruefen(drag: DragAnchor, clientX: number, clientY: number) {
 }
 
 // A mouse flick often lets go as the hand swings forward, like a slingshot: the last moves before the release run
-// back through the cancel zone (Stefan, 7 December 2026: on the desktop a flick sometimes snapped back and did not
-// go). A mouse released within SCHWUNG ms of swinging into that zone takes the pull it had just before; a hand that
-// rested there still cancels. A finger lifts without that swing, so a touch keeps the plain rule.
+// back into or across the cancel zone (Stefan, 7 December 2026: on the desktop a flick sometimes snapped back and
+// did not go, most often when flicking the car away from a bank quickly). A mouse released within SCHWUNG ms of
+// swinging into or across that zone takes the pull it had just before: across it, the pull at the release points
+// the other way and sent the car into the bank. A hand that rested in the zone still cancels. A finger lifts without
+// that swing, so a touch keeps the plain rule.
 const SCHWUNG = 140;
 function ausholung(drag: DragAnchor, dx: number, dy: number) {
   const jetzt = performance.now();
