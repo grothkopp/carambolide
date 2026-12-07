@@ -895,7 +895,8 @@ body:has(#autoradio:not([hidden])) .funk {
   inset: 0 auto 0 0;
   display: flex;
   height: 100%;
-  animation: abspann-fahrt 34s linear forwards;
+  /* A quarter of the first pace (Stefan, 7 December 2026: it rushed by before the song had begun). */
+  animation: abspann-fahrt 136s linear forwards;
 }
 .abspann-band img {
   height: 100%;
@@ -905,20 +906,6 @@ body:has(#autoradio:not([hidden])) .funk {
 .abspann-band img + img {
   margin-left: -22dvh;
   mask-image: linear-gradient(90deg, transparent, #000 22dvh);
-}
-#abspann::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgb(13 11 18 / 0%),
-    rgb(13 11 18 / 72%) 30%,
-    rgb(13 11 18 / 72%) 70%,
-    rgb(13 11 18 / 0%)
-  );
-  content: "";
-  pointer-events: none;
-  animation: abspann-licht 2s ease 34s forwards;
 }
 .abspann-ueberspringen,
 .tafel-knoepfe button {
@@ -942,14 +929,16 @@ body:has(#autoradio:not([hidden])) .funk {
   z-index: 1;
   overflow: hidden;
   text-align: center;
+  /* With no shade over the pictures, a soft dark halo carries the names. */
   text-shadow:
     0 2px 0 var(--tinte),
-    0 0 10px rgb(13 11 18 / 85%);
+    0 0 4px rgb(13 11 18 / 90%),
+    0 0 14px rgb(13 11 18 / 75%);
 }
 .abspann-text {
   width: min(88vw, 420px);
   margin: 0 auto;
-  animation: abspann-rollen 34s linear forwards;
+  animation: abspann-rollen 136s linear forwards;
   translate: 0 100dvh;
 }
 .abspann-text h2,
@@ -1048,12 +1037,6 @@ body:has(#autoradio:not([hidden])) .funk {
     translate: max(-100% + 100vw, -100% + 50vw + 75dvh) 0;
   }
 }
-/* Once the roll stops, the shade over the pictures lifts, so the last one shows. */
-@keyframes abspann-licht {
-  to {
-    opacity: 0.35;
-  }
-}
 @keyframes abspann-rollen {
   to {
     /* The End stands in the sky, above the car driving off. */
@@ -1084,7 +1067,7 @@ body:has(#autoradio:not([hidden])) .funk {
     sans-serif;
   letter-spacing: 0.06em;
   opacity: 0;
-  animation: abspann-oder 6s ease-out 35s forwards;
+  animation: abspann-oder 6s ease-out 137s forwards;
 }
 @keyframes abspann-oder {
   from {
@@ -1126,7 +1109,6 @@ body:has(#autoradio:not([hidden])) .funk {
 }
 @media (prefers-reduced-motion: reduce) {
   .abspann-band,
-  #abspann::after,
   .abspann-text,
   .abspann-oder,
   .abspann-ton[aria-pressed="false"] {

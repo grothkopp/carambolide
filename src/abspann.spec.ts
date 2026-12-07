@@ -78,7 +78,7 @@ test("Der Abspann endet mit The End und …or is it?, die Note unten rechts scha
   // Not yet: it comes once the roll has stopped.
   await expect(credits.locator(".abspann-oder")).toHaveCSS("opacity", "0");
   expect(await credits.locator(".abspann-oder").evaluate((el) => getComputedStyle(el).animationDelay)).toBe(
-    "35s",
+    "137s",
   );
   const note = credits.locator(".abspann-ton");
   const box = (await note.boundingBox())!,
@@ -127,7 +127,7 @@ test("Das Bildband läuft einmal durch und bleibt auf dem wegfahrenden Wagen ste
       for (const a of document.getAnimations())
         if (a instanceof CSSAnimation && a.animationName !== "abspann-puls") a.currentTime = t;
     }, ms);
-  await spulen(36_000);
+  await spulen(138_000);
   const ende = (await band.last().boundingBox())!;
   expect(ende.x + ende.width).toBeCloseTo(page.viewportSize()!.width, 0);
   // On an upright phone the band stops on the last picture's middle, where the car drives off.
@@ -135,6 +135,6 @@ test("Das Bildband läuft einmal durch und bleibt auf dem wegfahrenden Wagen ste
   const hoch = (await band.last().boundingBox())!;
   expect(hoch.x + hoch.width / 2).toBeCloseTo(195, 0);
   await expect(page.locator("#abspann .abspann-tafel")).toBeHidden();
-  await spulen(42_000);
+  await spulen(144_000);
   await expect(page.locator("#abspann .abspann-tafel")).toBeVisible();
 });
