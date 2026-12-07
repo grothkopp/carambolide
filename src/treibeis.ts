@@ -194,7 +194,9 @@ export class Treibeis {
     s.bild
       .setFrame(strich ? ARTEN + Math.floor(z() * STRICHE) : Math.floor(z() * ARTEN))
       .setScale(
-        welle ? this.wellenmass(s.s) * (0.8 + z() * 0.4) : (strich ? 0.8 + z() * 0.6 : 0.45 + z() * 0.55) / 4,
+        wellig
+          ? this.wellenmass(s.s) * (0.8 + z() * 0.4)
+          : (strich ? 0.8 + z() * 0.6 : 0.45 + z() * 0.55) / 4,
       )
       .setRotation(z() * 6.28)
       .setAlpha(0)
