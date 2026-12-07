@@ -16,7 +16,9 @@ type Klecks = { x: number; y: number; r: number };
 type Punkt = { x: number; y: number };
 
 // On a painted ice map (`nachtrender.ts`, light `tag`) the snow is a drift heaped from rendered mounds in that
-// map's light, each with its shadow (`eishuegel`: four of them in a row, `figuren.py schnee`), far ones first.
+// map's light, each with its shadow (`eishuegel`: four of them in a row, `figuren.py schnee`), far ones first. On a
+// painted jungle map (light `dschungel`) the thicket is heaped the same way from four bushes (`dschungelbusch`,
+// `figuren.py busch`, painted over like the map).
 const HUEGEL = { zahl: 4, radius: 6, feld: 24, fuss: [0.4, 0.62] };
 function huegel(
   g: CanvasRenderingContext2D,
@@ -76,11 +78,17 @@ export class Dickicht {
     scene.events.once("shutdown", () => scene.events.off("renderlicht", this.beleuchten));
   }
 
-  // A rendered picture came or went: snow nothing has milled through yet is painted for its light.
+  // A rendered picture came or went: snow or thicket nothing has milled through yet is painted for its light.
   private beleuchten = (licht?: string) => {
     const h = this.haufen;
-    if (!h || h.stoff !== STOFF.eis || this.dicht !== h.voll) return;
-    this.malen(h.kleckse, h.stoff, h.rand, zufall("dickicht"), licht === "tag");
+    if (!h || this.dicht !== h.voll) return;
+    const bild =
+      h.stoff === STOFF.eis && licht === "tag"
+        ? "eishuegel"
+        : h.stoff === STOFF.dschungel && licht === "dschungel"
+          ? "dschungelbusch"
+          : undefined;
+    this.malen(h.kleckse, h.stoff, h.rand, zufall("dickicht"), bild);
   };
 
   get dicht() {
@@ -120,11 +128,12 @@ export class Dickicht {
       .setScale(1 / PIXEL);
     this.fetzen.setTexture("fetzen-" + bahn.biom);
     const rand = korridor(bahn);
-    this.malen(kleckse, stoff, rand, z, false);
+    this.malen(kleckse, stoff, rand, z);
     this.haufen = { kleckse, stoff, rand, voll: this.dicht };
   }
 
-  private malen(kleckse: Klecks[], stoff: Stoff, rand: Punkt[], z: () => number, tag: boolean) {
+  // `bild`: the sheet of rendered mounds or bushes to heap it from, in a rendered picture's light.
+  private malen(kleckse: Klecks[], stoff: Stoff, rand: Punkt[], z: () => number, bild?: string) {
     const g = this.texture.context;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, this.texture.width, this.texture.height);
@@ -134,9 +143,8 @@ export class Dickicht {
     g.beginPath();
     for (const p of rand) g.lineTo(p.x, p.y);
     g.clip();
-    if (tag)
-      huegel(g, kleckse, this.image.scene.textures.get("eishuegel").getSourceImage() as HTMLImageElement);
-    for (const [lage, farbe] of tag ? [] : stoff.lagen.entries()) {
+    if (bild) huegel(g, kleckse, this.image.scene.textures.get(bild).getSourceImage() as HTMLImageElement);
+    for (const [lage, farbe] of bild ? [] : stoff.lagen.entries()) {
       g.fillStyle = farbe;
       for (const k of kleckse) {
         g.beginPath();
@@ -154,7 +162,7 @@ export class Dickicht {
     }
     for (const k of kleckse) {
       this.feld[this.zelle(k.x, k.y)] = 1;
-      if (z() > 0.12 || tag) continue;
+      if (z() > 0.12 || bild) continue;
       g.fillStyle = stoff.tupfer[z() < 0.5 ? 0 : 1];
       g.beginPath();
       g.arc(k.x + 1, k.y - 2, 1, 0, 7);

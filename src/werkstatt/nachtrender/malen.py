@@ -6,6 +6,9 @@ The desert's look (Stefan, 7 December 2026, "L2": mid-afternoon, a warm sun abou
 left) goes the same way: the render's notes name its light (`licht`), and with it the brief the model gets and the
 ground the pieces are evened on, sunlit sand instead of snow.
 
+The jungle's look (Stefan, 7 December 2026, "E2": high noon, strong colours, a flowering and overgrown floor) too,
+with the light `dschungel` in the render's notes.
+
 The city's look (Stefan, 7 December 2026, "N8": a night of steady rain under sodium lamps) too. A render without a
 light in its notes is a night. The model sees little in a night render, so each piece goes to it a second time,
 brightened (`hell.png`), only to show what stands in the dark.
@@ -27,6 +30,10 @@ blends the pieces in their overlaps into `<id>-gemalt.png`; a missing piece is t
 (`figuren.py eis tag`: `eis-tag.png`, `eis.json`), the floe that ferries the car and the icebreaker's bow in its 16
 headings, eight to a painting so they stay one ship, and writes `eis-tag-gemalt.png`: flat low-poly ice and steel
 looked wrong on a painted map. Outline, shadow and alpha stay the render's.
+`busch` (with `dschungel`) repaints the jungle's four bushes the thicket is heaped from (`figuren.py busch dschungel`:
+`busch-dschungel.png`) in the jungle's look, all four in one painting on the map's olive, and writes
+`busch-dschungel-gemalt.png`: the plain rendered lumps looked like green soap on the painted map. Outline and shadow
+stay the render's.
 
 Needs python3 with numpy and Pillow, the `codex` CLI signed in, and cwebp.
 """
@@ -43,6 +50,7 @@ SAUM = 96  # px over which two pieces blend, in the middle of their overlap
 KANTE = 32  # px along a piece's edge that are not used: the model often smears its outermost rows
 SCHNEE = np.array([0.56, 0.615, 0.70], dtype=np.float32)  # sunlit snow, the one tone every piece is evened to
 SAND = np.array([0.80, 0.59, 0.42], dtype=np.float32)  # sunlit desert sand, likewise
+WALD = np.array([0.43, 0.42, 0.17], dtype=np.float32)  # the jungle's sunlit floor at noon, as the chosen cut-out paints it
 SCHRITT, RAND = 2040, 4  # a tile's step and how far it reaches into the next
 
 AUFTRAG = """Generate one image with your image generation tool and save it in this folder as gemalt.png (16:9, at least 1536 x 864). Write no other files.
@@ -138,6 +146,30 @@ Light: a night of steady rain, the same everywhere on the map. The street lamps 
 When the file is saved, reply with its file name only.
 """
 
+DSCHUNGEL = """Generate one image with your image generation tool and save it in this folder as gemalt.png (16:9, at least 1536 x 864). Write no other files.
+
+Input images:
+- render.png: a 3D render of one tile of a large top-down game map in a rainforest, made from simple flat-coloured low-poly models and lit by a noon sun. This is the layout to keep.
+- stil.png: another part of the same map, already repainted. This is the look to reach: its materials, colours, light, detail, lush flowering growth and realism. It is not the layout: copy nothing of its composition.
+
+Task: repaint render.png photographically, as detailed and real as stil.png, so that both could be cut from one aerial photograph. Keep the layout of render.png exactly: every object, track, river and their edges at the same position, size, shape and orientation, pixel for pixel as far as you can; every tree crown keeps its outline and size; shadows where the render has them, in the same direction and of the same length. The camera stays top-down, tilted about 39 degrees, with no perspective. Add no objects and remove none: no people, no animals, no vehicles, no boats, no extra trees, palms, huts, rocks, poles or signs. The dirt tracks stay open to the sky and clear from edge to edge: nothing grows on them or hangs over them beyond what the render shows. The picture is one tile that will be joined to its neighbours: light and colour stay even from edge to edge, with no vignette, glow, lens flare, haze, fog or brighter corner, and the picture runs to its edges without a frame.
+
+What the things in render.png are:
+- the green ground: untouched, overgrown rainforest floor that the camp was cut into only recently, no lawn anywhere: low ferns, broad-leaved herbs, seedlings and creepers, ankle to knee high, leaf litter between them, and flowers in it: bromeliads, small blossoms and bright fallen petals; it stays low enough that every object and every shadow of render.png stays fully visible;
+- the wide red-brown band with two darker ruts: an unpaved track of red laterite earth, packed and dry, with two worn wheel ruts and small stones, creepers reaching a hand's breadth in from its edges; a narrower red-brown band is a side track of the same earth;
+- the lumpy green domes: the crowns of broad-leaved rainforest trees seen from above, dense and many-layered; some crowns carry blossom, clusters of orange, red or violet flowers, and lianas hang between neighbours; each stands on its own trunk;
+- the green stars of fronds on a leaning trunk: palms; small brown stumps with spreading feet: stumps of felled trees with buttress roots; a huge arch of brown roots: the aerial roots of a giant fig grown into an arch over the track;
+- stacks of brown cylinders: felled timber stacked in piles; a hut with a ribbed blue-green roof: an open timber shed of weathered wood on posts with a corrugated iron roof; a tall frame of timber with a drum: an old logging winch tower;
+- long thin brown bars along the track: felled trunks under moss laid as kerbs; rows of thin yellow-green posts: palisades of bamboo; grey-green blocky bands: dry stone walls and hewn stones under moss; thin rails on posts: fences of rough planks; a blue rail with yellow ends on posts: a steel guard rail;
+- the green-brown band with a dark edge: a slow jungle river, opaque green-brown water with paler silt streaks along its flow, its banks muddy with reeds and roots; nothing floats on it; planks across it or along it: rough timber bridges and landing stages;
+- yellow corner marks with a P on the track: a parking bay stencilled in yellow, keep it exactly as it is;
+- anything else: paint it as the real thing it most plainly is, weathered and damp: moss, lichen, rust, grey wood.
+
+Light: high noon near the equator, the same everywhere on the map: a white sun almost straight overhead, short hard-edged shadows right beside every object exactly where render.png has them, strong contrast, the track bright red, the crowns saturated and glossy.
+
+When the file is saved, reply with its file name only.
+"""
+
 # By the light a render's notes name: the brief its pieces are painted to, the tone their sunlit ground is evened to,
 # and where the layout shows that ground (the ice world's snow is bright and grey, the desert's sand bright and warm
 # but paler than its red rock). A night has no such ground.
@@ -145,6 +177,8 @@ WELTEN = {
     "nacht": (STADT, None, None),
     "tag": (AUFTRAG, SCHNEE, lambda l: (l.mean(axis=2) > 0.6) & (l.max(axis=2) - l.min(axis=2) < 0.16)),
     "nachmittag": (WUESTE, SAND, lambda l: (l.mean(axis=2) > 0.5) & (l[..., 1] > 0.78 * l[..., 0]) & (l[..., 0] - l[..., 2] > 0.1)),
+    # The layout's sunlit floor is one even green; the river beside it is nearly as green and counts in places.
+    "dschungel": (DSCHUNGEL, WALD, lambda l: (np.abs(l - np.array([0.325, 0.42, 0.262], dtype=np.float32)) < 0.06).all(axis=2)),
 }
 
 
@@ -234,6 +268,42 @@ def einsetzen(blatt, gemalt, feld, zelle):
     fest = np.clip((alt[..., 3:4] / 255 - 0.9) / 0.1, 0, 1)
     fest = fest * np.clip((np.abs(neu - WASSER).sum(axis=2, keepdims=True) - 30) / 40, 0, 1)
     alt[..., :3] = neu * fest + alt[..., :3] * (1 - fest)
+
+
+BUSCH = """Generate one image with your image generation tool and save it in this folder as gemalt.png (16:9, 1536 x 864). Write no other files.
+
+Input images:
+- render.png: four simple 3D bushes in a row on a flat olive ground, seen from above at a tilt of about 39 degrees, lit by a noon sun, each with its short shadow to the lower right.
+- stil.png: a part of our top-down game map of a rainforest, painted photographically. This is the look to reach: its plants, colours, light, detail and realism.
+
+Task: repaint render.png photographically, as detailed and real as stil.png. Each of the four lumps becomes one dense, low rainforest shrub of broad glossy leaves in the deep and yellow greens of stil.png, with a few small blossoms in orange, red or violet on it, as the shrubs in stil.png have. Keep each shrub exactly where it is, with exactly its outline and size, and keep each shadow where it is, in the same direction and of the same length. The ground between them stays one flat even olive colour, exactly as in render.png, with nothing on it: no grass, no leaves, no texture. Add nothing else.
+
+When the file is saved, reply with its file name only.
+"""
+
+
+def busch(ablage):
+    """The four bushes at twice their size in a row across a 16:9 painting; what is opaque in the render takes the
+    painting's colour, the rest (the shadows' soft alpha) stays the render's."""
+    roh = np.asarray(Image.open(f"{ablage}/busch-dschungel.png").convert("RGBA"), dtype=np.float32) / 255
+    hoch, breit = roh.shape[:2]
+    oben = (HOCH - 2 * hoch) // 2
+    arbeit = f"{ablage}/busch-lauf"
+    shutil.rmtree(arbeit, ignore_errors=True)
+    os.makedirs(arbeit)
+    grund = Image.new("RGBA", (BREIT, HOCH), (81, 82, 30, 255))
+    grund.alpha_composite(Image.open(f"{ablage}/busch-dschungel.png").convert("RGBA").resize((2 * breit, 2 * hoch), Image.LANCZOS), (0, oben))
+    grund.convert("RGB").save(f"{arbeit}/render.png")
+    shutil.copy(os.environ.get("STIL_BILD") or os.path.join(os.path.dirname(ablage), "stil.png"), f"{arbeit}/stil.png")
+    with open(f"{arbeit}/codex.log", "w") as log:
+        subprocess.run(["codex", "exec", "--skip-git-repo-check", "-C", arbeit, "--approve-for-me", "-i", "render.png", "-i", "stil.png"],
+                       input=BUSCH, text=True, cwd=arbeit, stdout=log, stderr=subprocess.STDOUT, timeout=1200)
+    gemalt = Image.open(f"{arbeit}/gemalt.png").convert("RGB").resize((BREIT, HOCH), Image.LANCZOS).crop((0, oben, 2 * breit, oben + 2 * hoch))
+    farbe = np.asarray(gemalt.resize((breit, hoch), Image.LANCZOS), dtype=np.float32) / 255
+    koerper = roh[..., 3] > 0.88
+    roh[koerper, :3] = farbe[koerper]
+    Image.fromarray((roh * 255 + 0.5).astype(np.uint8)).save(f"{ablage}/busch-dschungel-gemalt.png")
+    print("busch", breit, hoch, f"{koerper.mean():.0%} painted")
 
 
 def blatt(ablage, name):
@@ -441,5 +511,7 @@ if __name__ == "__main__":
         legen(ablage, kennung)
     elif befehl == "blatt":
         blatt(ablage, kennung)
+    elif befehl == "busch":
+        busch(ablage)
     else:
         raise SystemExit(__doc__)

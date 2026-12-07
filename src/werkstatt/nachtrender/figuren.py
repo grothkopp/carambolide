@@ -31,6 +31,12 @@ Door and tailgate are in white paint, and the frames `<name>-lack` on the same s
 the game can tint them like the car.
 By night it also writes `blech-nacht`, the mean of the dark and the lit sheet: the game shows gate and parts from
 one sheet.
+`dschungel`: what moves in the jungle's yards, from the game's models, laid out in `dschungel.json`: the ferry's
+deck (`pendelsteg.ts`), the logjam's log through the arc it swings as it drifts off (`bogen`), and the winch's
+bridge as it sinks about its hinge (`kipp`), rendered as high over the ground as the game lifts it (`z`), so `ab`
+puts its frame's ground point under the hinge.
+`busch`: the jungle's four bushes the thicket across the road is heaped from (`busch-dschungel`, frames as the
+ice world's mounds, `dickicht.ts`): lumps of leaves in three greens with a few flowers, by day only.
 `wueste`: what moves in the desert's yards, from the game's models, laid out in `wueste.json`: the bus that holds the
 loading yard's deck up, through the arc it slips (`bogen`), that deck and the tipper's skip as they pitch about
 their hinges (`kipp`: the pitch of the first frame and how far the frames go on from it), the gravel the skip sheds
@@ -38,7 +44,8 @@ and the chock that holds it. The deck is a part of the yard's floor: `ab` says w
 from that model's origin, for either height of the field.
 
 A fourth argument renders the sheets for a day instead, one sheet without lamps: `tag` for the ice world's low
-winter sun, `nachmittag` for the desert's afternoon sun (`szene.py`, LICHT=nachmittag), as `<name>-<light>`.
+winter sun, `nachmittag` for the desert's afternoon sun (`szene.py`, LICHT=nachmittag), `dschungel` for the jungle's
+noon (`szene.py` on a jungle course, LICHT=mittag), as `<name>-<light>`.
 """
 import bpy, json, math, os, sys
 import numpy as np
@@ -57,10 +64,12 @@ NUR = args[2] if len(args) > 2 else ""
 # up; each a little higher than the map's, so a shadow stays inside its frame), the exposure, and the colour a
 # shadow has on the map's ground, blue on snow and brown on sand.
 LICHT = args[3] if len(args) > 3 else ""
-TAG = LICHT in ("tag", "nachmittag")
+TAG = LICHT in ("tag", "nachmittag", "dschungel")
 SONNE = {
     "tag": ((0.5, 0.66, 0.9, 1), 0.6, (1.0, 0.91, 0.78), 3.0, 5, (0.95, 0.45, -0.8), 0.0, (0.03, 0.07, 0.2), 0.85),
     "nachmittag": ((0.38, 0.56, 0.95, 1), 0.75, (1.0, 0.9, 0.72), 4.6, 2, (0.75, -0.38, -0.75), -0.6, (0.19, 0.17, 0.18), 1.0),
+    # The jungle's maps are exposed 0.75 brighter than the desert's, for the dark forest (`szene.py`).
+    "dschungel": ((0.42, 0.6, 0.95, 1), 0.9, (1.0, 0.97, 0.9), 5.2, 1, (0.26, -0.2, -1.1), -0.3, (0.04, 0.08, 0.03), 0.85),
 }.get(LICHT)
 M, STAUCH = 1 / 7.3, 0.78
 PHI = math.acos(STAUCH)
@@ -1058,11 +1067,93 @@ def wueste():
     print("wueste", breit, hoch)
 
 
+def busch():
+    d, f = 8, 24
+    breit, hoch = 4 * f * d, f * d
+    s, lampe, _ = szene(breit, hoch, d)
+    laub = [spielmesh.stoff(f"laub{i}", 0.55, farbe=c) for i, c in enumerate(((0.05, 0.16, 0.035), (0.1, 0.27, 0.05), (0.2, 0.38, 0.07)))]
+    blueten = [spielmesh.stoff(f"bluete{i}", 0.5, farbe=c) for i, c in enumerate(((0.9, 0.35, 0.04), (0.75, 0.06, 0.08), (0.42, 0.18, 0.7)))]
+    import random
+    wurf = random.Random(17)
+    for k in range(4):
+        mitte = ort((k + 0.4) * f * d, 0.62 * f * d, breit, hoch, d)
+        r = 6 * M
+        for n in range(9):
+            a, weit = wurf.random() * 2 * math.pi, (0.15 + 0.5 * wurf.random()) * r * (0 if n == 0 else 1)
+            gross = r * (0.62 - 0.03 * n + 0.1 * wurf.random())
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=1, location=mitte + Vector((math.cos(a) * weit, math.sin(a) * weit * 0.85, gross * 0.5)))
+            o = bpy.context.object
+            o.scale = (gross, gross * 0.9, gross * 0.62)
+            tex = bpy.data.textures.new(f"busch{k}{n}", "VORONOI")
+            tex.noise_scale = 0.22
+            mod = o.modifiers.new("blaetter", "DISPLACE")
+            mod.texture, mod.strength = tex, 0.35 * gross / M * M
+            o.data.materials.append(laub[min(2, n // 3) if n % 2 else 2 - min(2, n // 3)])
+            bpy.ops.object.shade_smooth()
+        for n in range(wurf.randrange(3, 7)):  # a few blossoms on top
+            a, weit = wurf.random() * 2 * math.pi, wurf.random() * 0.5 * r
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.06 * r, location=mitte + Vector((math.cos(a) * weit, math.sin(a) * weit * 0.85, 0.62 * r)))
+            bpy.context.object.data.materials.append(blueten[wurf.randrange(3)])
+    rendern(s, lampe, f"{AUS}/busch", [(k * f * d, 0, f * d) for k in range(4)])
+
+
+def dschungel():
+    # name, frames, frame in world units, model size, ground point, how its frames differ, and for the bridge its
+    # hinge's height in world units (`holztransport.ts`: z 2.9, pitch -1.24 when raised, 0 when down).
+    liste = [
+        ("ferryDeck", 1, 72, 8, 0.5, {}, None),
+        ("sperrstamm", 12, 64, 8, 0.6, {"bogen": [0.18, math.pi / 2 - 0.18]}, None),
+        ("haengebruecke", 8, 72, 6.3, 0.7, {"kipp": [-1.24, 1.24]}, 2.9),
+    ]
+    breit, x, y, zeile, plan = 2048, 0, 0, 0, {}
+    for name, zahl, einheiten, mass, fuss, art, _ in liste:
+        feld = round(einheiten * DICHTE)
+        spalten = min(zahl, breit // feld)
+        if x + spalten * feld > breit:
+            x, y, zeile = 0, y + zeile, 0
+        plan[name] = {"x": x, "y": y, "feld": feld, "zahl": zahl, "spalten": spalten, "mass": mass, "fuss": fuss, **art}
+        x, zeile = x + spalten * feld, max(zeile, math.ceil(zahl / spalten) * feld)
+    hoch = y + zeile
+    s, lampe, _ = szene(breit, hoch)
+    stoffe = spielmesh.stoffe()
+    for name, zahl, _, mass, fuss, art, z in liste:
+        me = spielmesh.netz(MODELLE, name)
+        for m in stoffe:
+            me.materials.append(m)
+        p = plan[name]
+        # The bridge reaches 7.35 model units east of its hinge: its frame is centred on its middle.
+        mitte = 7.35 / 2 * mass if z else 0
+        if z:
+            p["ab"] = [round(mitte, 2), round(0.74 * z, 3)]
+        for k in range(zahl):
+            o = bpy.data.objects.new(name, me)
+            s.collection.objects.link(o)
+            stand = ort(p["x"] + (k % p["spalten"] + 0.5) * p["feld"], p["y"] + (k // p["spalten"] + fuss) * p["feld"], breit, hoch)
+            teil = k / max(1, zahl - 1)
+            if "kipp" in art:
+                # As high as the game draws it: it lifts a model 0.74 units up the screen per unit of z.
+                stand += Vector((-mitte * M, 0, z * 0.74 / math.sin(PHI) * M))
+                o.matrix_world = Matrix.Translation(stand) @ Matrix.Rotation(art["kipp"][0] + art["kipp"][1] * teil, 4, "Y") @ Matrix.Scale(mass * M, 4)
+                continue
+            o.location, o.scale = stand, (mass * M,) * 3
+            o.rotation_euler = (0, 0, art["bogen"][0] + art["bogen"][1] * teil if "bogen" in art else 0)
+    felder = [(p["x"] + k % p["spalten"] * p["feld"], p["y"] + k // p["spalten"] * p["feld"], p["feld"]) for p in plan.values() for k in range(p["zahl"])]
+    rendern(s, lampe, f"{AUS}/dschungel", felder)
+    json.dump({"breit": breit, "hoch": hoch, "dichte": DICHTE, "teile": plan}, open(f"{AUS}/dschungel.json", "w"), indent=1)
+    print("dschungel", breit, hoch)
+
+
 if NUR in ("eis", "wind"):
     eis(NUR)
     raise SystemExit
 if NUR == "wueste":
     wueste()
+    raise SystemExit
+if NUR == "dschungel":
+    dschungel()
+    raise SystemExit
+if NUR == "busch":
+    busch()
     raise SystemExit
 if NUR == "roller":
     roller()

@@ -395,6 +395,95 @@ def spur_stoff(name, farbe=(0.74, 0.78, 0.84)):
     return m
 
 
+def fluss_stoff(name):
+    """A jungle river: slow green-brown water, glossy, with paler silt drawn out in streaks along its run and dark
+    depth between."""
+    m, n, l, b = neu(name)
+    pos = ort(n, l)
+    zug = knoten(n, "ShaderNodeMapping")
+    zug.inputs["Scale"].default_value = (0.05, 0.45, 1.0)
+    l.new(pos, zug.inputs[0])
+    schlick = rausch(n, l, zug.outputs[0], 1.0, 5, 0.6)
+    l.new(mischfarbe(n, l, rampe(n, l, schlick, 0.35, 0.72), (0.02, 0.05, 0.035), (0.11, 0.12, 0.05)), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.06
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.35
+    l.new(mal(n, l, rausch(n, l, pos, 2.2, 3, 0.5), 0.012), bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def wald_stoff(name):
+    """The jungle's floor: low green growth in patches of tone, darker damp earth between, fallen leaves as specks,
+    and trodden earth where the field's `pfad` marks a road's shoulder."""
+    m, n, l, b = neu(name)
+    pos = ort(n, l)
+    fleck = rausch(n, l, pos, 0.22, 4, 0.55)
+    kraut = rausch(n, l, pos, 3.4, 5, 0.7)
+    gruen = mischfarbe(n, l, rampe(n, l, kraut, 0.3, 0.7), (0.035, 0.09, 0.025), (0.12, 0.22, 0.05))
+    gruen = mischfarbe(n, l, rampe(n, l, fleck, 0.42, 0.75), (0.05, 0.075, 0.03), gruen)
+    laub = knoten(n, "ShaderNodeTexVoronoi", Scale=6.5, feature="F1")
+    l.new(pos, laub.inputs["Vector"])
+    blatt = mal(n, l, rampe(n, l, laub.outputs["Distance"], 0.12, 0.2, 1.0, 0.0), rampe(n, l, rausch(n, l, pos, 0.5, 3, 0.5), 0.5, 0.62))
+    gruen = mischfarbe(n, l, mal(n, l, blatt, 0.7), gruen, (0.3, 0.17, 0.05))
+    pfad = n.new("ShaderNodeAttribute")
+    pfad.attribute_name = "pfad"
+    rand = rampe(n, l, mal(n, l, pfad.outputs["Fac"], mal(n, l, fleck, 0.35), "ADD"), 0.35, 0.8)
+    l.new(mischfarbe(n, l, rand, gruen, (0.2, 0.115, 0.055)), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.85
+    b.inputs["Specular IOR Level"].default_value = 0.3
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 1.0
+    bump.inputs["Distance"].default_value = 1.0
+    l.new(mal(n, l, mal(n, l, kraut, 0.09), mal(n, l, blatt, 0.03), "ADD"), bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def erd_stoff(name, hell, dunkel, nass=False):
+    """A jungle track: red-brown earth, damp and darker in patches, with small stones; after rain (`nass`) water
+    stands in its hollows."""
+    m, n, l, b = neu(name)
+    pos = ort(n, l)
+    fleck = rausch(n, l, pos, 0.45, 5, 0.6)
+    korn = rausch(n, l, pos, 30.0, 3, 0.65)
+    steine = rampe(n, l, rausch(n, l, pos, 20.0, 2, 0.5), 0.63, 0.68)
+    farbe = mischfarbe(n, l, rampe(n, l, fleck, 0.3, 0.7), dunkel, hell)
+    l.new(mischfarbe(n, l, mal(n, l, steine, 0.6), farbe, (0.3, 0.27, 0.23)), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.8
+    b.inputs["Specular IOR Level"].default_value = 0.35
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.9
+    bump.inputs["Distance"].default_value = 1.0
+    l.new(mal(n, l, mal(n, l, fleck, 0.05), mal(n, l, mal(n, l, korn, 0.012), mal(n, l, steine, 0.03), "ADD"), "ADD"), bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    if nass:
+        lache = rampe(n, l, fleck, 0.36, 0.42, 1.0, 0.0)
+        l.new(mischfarbe(n, l, lache, b.inputs["Base Color"].links[0].from_socket, (0.06, 0.045, 0.03)), b.inputs["Base Color"])
+        l.new(rampe(n, l, lache, 0.0, 1.0, 0.5, 0.03), b.inputs["Roughness"])
+        l.new(rampe(n, l, lache, 0.0, 1.0, 0.9, 0.0), bump.inputs["Strength"])
+    return m
+
+
+def laub_stoff(name, dunkel, hell):
+    """A tree's crown: leaves as small cells of light and dark green with relief, the top of the crown paler."""
+    m, n, l, b = neu(name)
+    geo = n.new("ShaderNodeNewGeometry")
+    zellen = knoten(n, "ShaderNodeTexVoronoi", Scale=3.4, feature="F1")
+    l.new(geo.outputs["Position"], zellen.inputs["Vector"])
+    grob = rausch(n, l, geo.outputs["Position"], 0.9, 4, 0.6)
+    farbe = mischfarbe(n, l, rampe(n, l, mal(n, l, zellen.outputs["Distance"], grob, "ADD"), 0.5, 1.1), hell, dunkel)
+    l.new(farbe, b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.5
+    b.inputs["Specular IOR Level"].default_value = 0.4
+    bump = knoten(n, "ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 1.0
+    bump.inputs["Distance"].default_value = 1.0
+    l.new(mal(n, l, mal(n, l, zellen.outputs["Distance"], -0.14), mal(n, l, grob, 0.2), "ADD"), bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
 def wasser_stoff(name):
     """Open water, dark green-black and glossy, with a plate of ice here and there: the ice that drifts down it is
     the game's (`treibeis.ts`)."""
@@ -501,6 +590,17 @@ MAT = {
     "tafel": stoff("tafel", (0.78, 0.7, 0.5), 0.6, schmutz=0.25),
     "schrift": stoff("schrift", (0.04, 0.02, 0.03), 0.6, schmutz=0),
     **{f"blech{i}": stoff(f"blech{i}", f, 0.5, metall=0.35, schmutz=0.5) for i, f in enumerate(((0.33, 0.52, 0.47), (0.6, 0.3, 0.14), (0.75, 0.68, 0.45), (0.42, 0.45, 0.44)))},
+    # The jungle: low green growth, a track of red earth, a slow river, crowns in the game's three greens
+    # (`KRONEN` in naturwelt.ts), bark, bamboo and stone walls under moss.
+    "waldboden": wald_stoff("waldboden"),
+    "erdweg": erd_stoff("erdweg", (0.4, 0.22, 0.11), (0.23, 0.12, 0.06), NASS),
+    "erdspur": spur_stoff("erdspur", (0.13, 0.065, 0.035)),
+    "flusswasser": fluss_stoff("flusswasser"),
+    **{f"laub{i}": laub_stoff(f"laub{i}", d, h_) for i, (d, h_) in enumerate((((0.025, 0.08, 0.03), (0.2, 0.36, 0.07)), ((0.02, 0.06, 0.03), (0.13, 0.29, 0.08)), ((0.035, 0.09, 0.025), (0.27, 0.42, 0.07))))},
+    "rinde": stoff("rinde", (0.13, 0.085, 0.05), 0.85, schmutz=0.5),
+    "bambus": stoff("bambus", (0.45, 0.42, 0.16), 0.45, schmutz=0.3),
+    "moosstein": schneedecke(stoff("moosstein", (0.33, 0.35, 0.27), 0.9, schmutz=0.45), 0.7, (0.1, 0.21, 0.05), 0.75),
+    "moosholz": schneedecke(stoff("moosholz", (0.2, 0.12, 0.065), 0.8, schmutz=0.45), 0.85, (0.1, 0.21, 0.05), 0.45),
 }
 
 
@@ -572,20 +672,24 @@ grund = [
 ]
 EIS = kurs.get("biom") == "eis"
 WUESTE = kurs.get("biom") == "wueste"
-# The desert's light (LICHT): mittag, nachmittag, abend, morgen, regen or daemmerung, which alone is no day.
+DSCHUNGEL = kurs.get("biom") == "dschungel"
+# Desert and jungle: one road from far outside along the course and through the yard, on a field of heights.
+NATUR = WUESTE or DSCHUNGEL
+# Their light (LICHT): mittag, nachmittag, abend, morgen, regen or daemmerung, which alone is no day.
 LICHT = os.environ.get("LICHT", "nachmittag")
-TAG = EIS or (WUESTE and LICHT != "daemmerung")
+TAG = EIS or (NATUR and LICHT != "daemmerung")
 # Ground and road: the city's paving and asphalt, the ice world's snow and packed snow, the desert's sand and
 # bleached asphalt.
 BEFESTIGT = kurs.get("hofweg", {}).get("befestigt", True)
-BODEN, FAHRBAHN = ("schnee", "fahrschnee") if EIS else ("sand", "trockenasphalt" if BEFESTIGT else "piste") if WUESTE else ("pflaster", "asphalt")
+BODEN, FAHRBAHN = ("schnee", "fahrschnee") if EIS else ("sand", "trockenasphalt" if BEFESTIGT else "piste") if WUESTE else ("waldboden", "erdweg") if DSCHUNGEL else ("pflaster", "asphalt")
 STRICH = "wuestenstrich" if WUESTE else "strich"
+SPUR = "sandspur" if WUESTE else "erdspur" if DSCHUNGEL else "spur"
 # What no snow lies on: the roads. The snow field keeps clear of them and banks up along their edges.
 # The desert's road is narrower than its course and one strip from the land outside to the parking bay (below).
-FAHRFLAECHEN = [] if WUESTE else [bahn["links"] + bahn["rechts"][::-1]]
-if not (EIS or WUESTE):  # snow and sand are fields of heights with drifts of their own (`gelaende`)
+FAHRFLAECHEN = [] if NATUR else [bahn["links"] + bahn["rechts"][::-1]]
+if not (EIS or NATUR):  # snow, sand and the jungle's floor are fields of heights of their own (`gelaende`)
     flaeche("pflaster", grund, 0.0, BODEN)
-if not WUESTE:
+if not NATUR:
     flaeche("strasse", bahn["links"] + bahn["rechts"][::-1], 0.012, FAHRBAHN)
 
 
@@ -609,7 +713,7 @@ def spuren(mitte, z):
             f.normal_update()
             if f.normal.z < 0:
                 f.normal_flip()
-        objekt("spur", bm, "sandspur" if WUESTE else "spur")
+        objekt("spur", bm, SPUR)
 
 
 if EIS:
@@ -658,7 +762,7 @@ def weg(name, punkte, breite, z):
     FAHRFLAECHEN.append([{"x": x, "y": y} for x, y in raender[0] + raender[1][::-1]])
     if EIS:  # the ice world's roads have ruts for markings
         return spuren(mitte, z + 0.0015)
-    if WUESTE and not BEFESTIGT:  # a dirt track has ruts too
+    if NATUR and not BEFESTIGT:  # a dirt track has ruts too
         return spuren(mitte, z + 0.0015)
     striche, rest = Kiste(), 10.0
     for a, b in zip(mitte, mitte[1:]):
@@ -674,16 +778,32 @@ def weg(name, punkte, breite, z):
 
 # The road runs on through the yard to the parking bay and out to the east, as the game's own ground has it
 # (`anlaufBoden` in anfahrtsbild-gelaende.ts); the yard around it is paved like the land outside.
-if WUESTE:
+if NATUR:
     # As `anlaufBoden` leads it: from far outside along the course, through the yard and out to the east.
     hw = kurs["hofweg"]
-    weg("strasse", (kurs.get("einfahrt") or [])[:1] + bahn["punkte"][:-2] + hw["punkte"] + [{"x": voll["x"] + voll["w"] + RAND, "y": hw["punkte"][-1]["y"]}], hw["breite"], 0.0125)
+    ost = [{"x": voll["x"] + voll["w"] + RAND, "y": hw["punkte"][-1]["y"]}]
+    if DSCHUNGEL and kurs.get("lauf"):
+        # Where a river crosses a jungle yard (the ferry's channel, the winch's), its water lies over the yard's road,
+        # as on the ice: the whole road lies under the water, and the course's own part of it once more over the
+        # water, as its bridge.
+        weg("hofweg", (kurs.get("einfahrt") or [])[:1] + bahn["punkte"][:-2] + hw["punkte"] + ost, hw["breite"], 0.003)
+        weg("strasse", (kurs.get("einfahrt") or [])[:1] + bahn["punkte"][:-2], hw["breite"], 0.0125)
+    else:
+        weg("strasse", (kurs.get("einfahrt") or [])[:1] + bahn["punkte"][:-2] + hw["punkte"] + ost, hw["breite"], 0.0125)
+    if DSCHUNGEL and bahn["punkte"][-3]["y"] > h * 0.6 + 40:
+        # A course that reaches its jungle yard from the south meets the yard's own road at the tee, and that road
+        # runs on west across the whole yard, as its floor model has it (Root Arch's tee stood on the grass).
+        boden = spielmesh.netz(MODELLE, kurs["course"]["ground"] + str(h))
+        west = min(v.co.x for v in boden.vertices) * 6
+        bpy.data.meshes.remove(boden)
+        tee = kurs["course"]["start"]
+        weg("hofweg", [{"x": west, "y": h * 0.6 + tee[1]}, {"x": tee[0], "y": h * 0.6 + tee[1]}], hw["breite"], 0.0125)
     for z in bahn.get("abzweige") or []:
         weg("abzweig", z["punkte"], hw["breite"] * z["breite"] / bahn["breite"], 0.012)
 elif kurs.get("einfahrt") and kurs.get("hofweg"):
     # The road the car came by, behind the tee.
     weg("einfahrt", kurs["einfahrt"][:2], kurs["hofweg"]["breite"], 0.011)
-if kurs.get("hofweg") and not WUESTE:
+if kurs.get("hofweg") and not NATUR:
     hw = kurs["hofweg"]
     # Under the water, which crosses the yard's road where a channel or a crack runs through the yard; the course's
     # own road lies over the water as its bridge.
@@ -693,7 +813,8 @@ if bahn.get("abkuerzung"):
     dx, dy = a["bis"]["x"] - a["von"]["x"], a["bis"]["y"] - a["von"]["y"]
     lang = math.hypot(dx, dy)
     k = Kiste()
-    k.box(FAHRBAHN, ((a["von"]["x"] + a["bis"]["x"]) / 2, (a["von"]["y"] + a["bis"]["y"]) / 2), (dx, dy), lang, a["breite"], 0.0, 0.0125)
+    # In the jungle a little under the trail it leaves and joins: on one height the two rendered as black noise.
+    k.box(FAHRBAHN, ((a["von"]["x"] + a["bis"]["x"]) / 2, (a["von"]["y"] + a["bis"]["y"]) / 2), (dx, dy), lang, a["breite"], 0.0, 0.012 if DSCHUNGEL else 0.0125)
     nx_, ny_ = -dy / lang * a["breite"] / 2, dx / lang * a["breite"] / 2
     FAHRFLAECHEN.append([{"x": q["x"] + sx * nx_, "y": q["y"] + sx * ny_} for q, sx in ((a["von"], 1), (a["bis"], 1), (a["bis"], -1), (a["von"], -1))])
     k.fertig("gasse")
@@ -772,7 +893,7 @@ if kurs.get("course", {}).get("park") and not WUESTE:
 
 # Centre line: dashes down the middle of the road, in the city.
 striche = Kiste()
-pts = bahn["punkte"] if not (EIS or WUESTE) else []
+pts = bahn["punkte"] if not (EIS or NATUR) else []
 for i in range(len(pts) - 1):
     a, b = pts[i], pts[i + 1]
     dx, dy = b["x"] - a["x"], b["y"] - a["y"]
@@ -795,6 +916,19 @@ def reifen(bm, mitte, z, gross=1.5, dick=0.62):
             bm.faces.new((ringe[i][k], ringe[(i + 1) % 14][k], ringe[(i + 1) % 14][(k + 1) % 7], ringe[i][(k + 1) % 7]))
 
 
+def walze(bm, mitte, laengs, lang, radius):
+    """A trunk lying on the ground along a ground direction, in world units."""
+    ux, uy = laengs
+    u, v = Vector((ux * M, -uy * M / STAUCH, 0)), Vector((-uy * M, -ux * M / STAUCH, 0))
+    c = P(mitte[0], mitte[1])
+    enden = [[c + u * (e * lang / 2) + v * (math.cos(a) * radius) + Vector((0, 0, (1 + math.sin(a)) * radius * M)) for a in (i / 8 * 2 * math.pi for i in range(8))] for e in (-1, 1)]
+    ringe = [[bm.verts.new(q) for q in ende] for ende in enden]
+    for i in range(8):
+        bm.faces.new((ringe[0][i], ringe[0][(i + 1) % 8], ringe[1][(i + 1) % 8], ringe[1][i]))
+    bm.faces.new(ringe[0])
+    bm.faces.new(ringe[1])
+
+
 # The banks, piece by piece as the game plans them.
 banden = Kiste()
 for s in kurs["stuecke"]:
@@ -810,6 +944,28 @@ for s in kurs["stuecke"]:
         # Blocks of ice with a cap of snow.
         banden.box("meereis", mitte, (ux, uy), lang - 0.4, 4.6, 0.0, 0.7, fase=0.2)
         banden.box("schnee", mitte, (ux, uy), lang - 0.8, 3.6, 0.7, 0.9, fase=0.5)
+    elif DSCHUNGEL and art in ("block", "steinmauer", "stamm", "bambus", "planke"):
+        # The jungle's banks, in the sizes `bandenbild` paints them: hewn stone under moss, a dry stone wall, a
+        # felled trunk, a palisade of bamboo, a rail of planks on posts.
+        wurf = random.Random(nr * 131 + int(s["x"]) * 7 + int(s["y"]))
+        if art == "block":
+            banden.box("moosstein", mitte, (ux, uy), lang - 0.5, 4.4, 0.0, 0.75, fase=0.3)
+        elif art == "steinmauer":
+            for i in range(max(1, round(lang / 3.4))):
+                teil = lang / max(1, round(lang / 3.4))
+                pm = (s["x"] + ux * teil * (i + 0.5), s["y"] + uy * teil * (i + 0.5))
+                banden.box("moosstein", pm, (ux, uy), teil - 0.15, 3.0 + wurf.random() * 0.6, 0.0, (2.4 + wurf.random() * 0.9) * M / HOCH, fase=0.3)
+        elif art == "stamm":
+            walze(banden.bm.setdefault("moosholz", bmesh.new()), mitte, (ux, uy), lang - 0.6, 1.5 + wurf.random() * 0.4)
+        elif art == "bambus":
+            for i in range(max(2, round(lang / 1.5))):
+                e = (i + 0.5) / max(2, round(lang / 1.5))
+                banden.box("bambus", (s["x"] + ux * lang * e, s["y"] + uy * lang * e), (ux, uy), 1.0, 1.0, 0.0, (4.2 + wurf.random() * 1.6) * M / HOCH, fase=0.3)
+        else:
+            for e in (-0.5, 0.5):
+                banden.box("rinde", (mitte[0] + ux * lang * e * 0.94, mitte[1] + uy * lang * e * 0.94), (ux, uy), 0.9, 0.9, 0.0, 0.8)
+            for z0 in (0.25, 0.55):
+                banden.box("holz", mitte, (ux, uy), lang, 0.45, z0, z0 + 0.2)
     elif art == "block":
         banden.box("beton", mitte, (ux, uy), lang - 0.4, 4.6, 0.0, 0.3, fase=0.2)
         banden.box("beton", mitte, (ux, uy), lang - 0.6, 3.0, 0.3, 0.8, fase=0.5)
@@ -939,7 +1095,7 @@ haeuser = Kiste()
 DACH = []
 for i, b in enumerate(kurs["bauten"]):
     haus(haeuser, b, "wand" if i % 2 else "wand2")
-if bahn.get("abkuerzung", {}).get("haus"):
+if bahn.get("abkuerzung", {}).get("haus") and not DSCHUNGEL:  # the jungle's passage runs under trees (below)
     a = bahn["abkuerzung"]
     xs, ys = [p["x"] for p in a["haus"]], [p["y"] for p in a["haus"]]
     # The block a passage runs through, as `stadthaus` in abkuerzung.ts draws it: wall and roof stand together on
@@ -1173,8 +1329,78 @@ def im_rechteck(vieleck, x0, x1, y0, y1):
     return vieleck
 
 
+# The jungle's trees, where the game plants them (`dschungelWelt`): a trunk and a crown of lobes, as wide as the
+# game draws it. The crown stands low, so that it rises up the screen by about a third of its radius and a tree
+# south of the road leaves the road free. The game plants none past its own rectangle; the picture reaches further,
+# and there the forest goes on, clear of the roads and the water by the game's own rule (`baumFrei`).
+baeume = list(kurs.get("baeume", []))
+if DSCHUNGEL and bahn.get("abkuerzung", {}).get("haus"):
+    # The few trees a passage runs under, where `baumgruppe` in abkuerzung.ts sets them over its footprint.
+    xs, ys = [p["x"] for p in bahn["abkuerzung"]["haus"]], [p["y"] for p in bahn["abkuerzung"]["haus"]]
+    rad = (max(ys) - min(ys)) * 0.5
+    n = math.ceil((max(xs) - min(xs)) / rad)
+    baeume += [{"x": min(xs) + (max(xs) - min(xs)) * (i + 0.5) / n, "y": (min(ys) + max(ys)) / 2 + (-1.5 if i % 2 else 1.5), "r": rad * (0.92 if i % 2 else 1), "farb": i % 3, "seed": 911 + i * 7} for i in range(n)]
+if DSCHUNGEL:
+    wurf = random.Random(kurs["id"])
+    hw, kr = kurs["hofweg"], kurs["rect"]
+    linie = (kurs.get("einfahrt") or [])[:1] + bahn["punkte"][:-2] + hw["punkte"] + [{"x": voll["x"] + voll["w"] + RAND, "y": hw["punkte"][-1]["y"]}]
+
+    def zur_strasse(x, y):
+        nah = 1e9
+        for p, q in zip(linie, linie[1:]):
+            dx, dy = q["x"] - p["x"], q["y"] - p["y"]
+            t = max(0.0, min(1.0, ((x - p["x"]) * dx + (y - p["y"]) * dy) / (dx * dx + dy * dy or 1)))
+            nah = min(nah, math.hypot(x - p["x"] - t * dx, y - p["y"] - t * dy))
+        return nah
+
+    ufer = kurs["lauf"]["ufer"] if kurs.get("lauf") else []
+    for _ in range(int((voll["w"] + 2 * RAND) * (voll["h"] + 2 * RAND) / 1100)):
+        rad = 16 + wurf.random() * 26
+        x, y = voll["x"] - RAND + wurf.random() * (voll["w"] + 2 * RAND), voll["y"] - RAND + wurf.random() * (voll["h"] + 2 * RAND)
+        if kr["x"] < x + rad and x - rad < kr["x"] + kr["w"] and kr["y"] < y + rad and y - rad < kr["y"] + kr["h"]:
+            continue
+        if zur_strasse(x, y) < rad + bahn["breite"] * 0.54 or (ufer and im_vieleck(x, y, ufer)):
+            continue
+        if all(math.hypot(o["x"] - x, o["y"] - y) > (o["r"] + rad) * 0.62 for o in baeume):
+            baeume.append({"x": x, "y": y, "r": rad, "farb": wurf.randrange(3), "seed": wurf.randrange(10 ** 9)})
+if len(args) > 4:  # a window: only the trees that reach it or throw their shadow into it
+    baeume = [b for b in baeume if r["x"] - 130 < b["x"] < r["x"] + r["w"] + 60 and r["y"] - 130 < b["y"] < r["y"] + r["h"] + 90]
+# A crown's lobes are one icosphere, copied and bent with numpy: built point by point, a whole map's forest took
+# minutes.
+_kugel = bmesh.new()
+bmesh.ops.create_icosphere(_kugel, subdivisions=3, radius=1.0)
+KUGEL = np.array([v.co[:] for v in _kugel.verts])
+KUGEL_FLAECHEN = np.array([[v.index for v in f.verts] for f in _kugel.faces])
+_kugel.free()
+staemme, kronen = bmesh.new(), [([], []) for _ in range(3)]
+for b in baeume:
+    wurf = random.Random(b["seed"])
+    rad = b["r"]
+    mitte_z = 0.48 * rad * M
+    saeule(staemme, b["x"], b["y"], rad * 0.075, 0.0, mitte_z, 8, 0.0)
+    punkte, flaechen = kronen[b["farb"]]
+    lappen = [(0.0, 0.0, 0.62, 1.25)] + [((i + wurf.random() * 0.6) / 7 * 2 * math.pi, 0.4 + wurf.random() * 0.16, 0.44 + wurf.random() * 0.1, 0.8 + wurf.random() * 0.35) for i in range(7)]
+    fuss = np.array(P(b["x"], b["y"])[:])
+    for a, d, gross, hoch_ in lappen:
+        ort_ = fuss + (math.cos(a) * d * rad * M, math.sin(a) * d * rad * M, mitte_z * hoch_)
+        v = KUGEL * gross * rad * M
+        # Lumps, so that no lobe is a ball: each point moves along its own direction by a few noisy steps.
+        k = 1 + 0.16 * np.sin(v[:, 0] * 9.1 / (rad * M) + a * 3) * np.sin(v[:, 1] * 7.3 / (rad * M) + d * 11) + 0.1 * np.sin(v[:, 2] * 15.7 / (rad * M) + a)
+        flaechen.append(KUGEL_FLAECHEN + sum(len(q) for q in punkte))
+        punkte.append(v * k[:, None] * (1, 1, 0.62) + ort_)
+if baeume:
+    bmesh.ops.recalc_face_normals(staemme, faces=staemme.faces)
+    objekt("staemme", staemme, "rinde")
+    for i, (punkte, flaechen) in enumerate(kronen):
+        if not punkte:
+            continue
+        me = bpy.data.meshes.new(f"kronen{i}")
+        me.from_pydata(np.concatenate(punkte).tolist(), [], np.concatenate(flaechen).tolist())
+        me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+        me.materials.append(MAT[f"laub{i}"])
+        col.objects.link(bpy.data.objects.new(f"kronen{i}", me))
 if kurs.get("lauf"):
-    flaeche("fluss", kurs["lauf"]["ufer"], 0.006, "wasser")
+    flaeche("fluss", kurs["lauf"]["ufer"], 0.006, "flusswasser" if DSCHUNGEL else "wasser")
     # Its first crossing is the road itself, which lies over the water. The others are plank decks, as wide as the
     # water under them (`flussbild.ts` clips them the same way).
     for steg in kurs["lauf"]["bruecken"][1:]:
@@ -1303,10 +1529,21 @@ def sandfeld(m, nass, feld, gx, gy):
     return hoehe * (1 - hof) - 0.008 * hof, m
 
 
+def waldfeld(m, nass, feld, gx, gy):
+    """The jungle's floor: low humps between the roots, flat in the yard, whose floor it is, and falling to the
+    water; the material reads how near a road lies as `pfad`."""
+    buckel, klein = feld(34, 34), feld(8, 8)
+    hof = np.clip(np.minimum(np.minimum(gx + 40, 360 - gx), np.minimum(gy + 40, h + 40 - gy)) / 30, 0, 1)
+    hoehe = (1 - m) ** 2 * (0.03 + 0.26 * buckel + 0.08 * klein)
+    return hoehe * (1 - hof) * (1 - np.clip(nass * 2, 0, 1)), m
+
+
 if EIS:
     gelaende("schneefeld", "ufer", schneefeld)
 if WUESTE:
     gelaende("sandfeld", "kies", sandfeld)
+if DSCHUNGEL:
+    gelaende("waldboden", "pfad", waldfeld)
 # For looking at a style: the car at its tee, in its teal.
 if os.environ.get("VORSCHAU"):
     # VORSCHAU=x,y,heading places it; anything else leaves it at the tee.
@@ -1339,9 +1576,11 @@ if EIS:
     so = bpy.data.objects.new("sonne", sonne)
     so.rotation_euler = Vector(richtung).to_track_quat("-Z", "Y").to_euler()
     col.objects.link(so)
-if WUESTE:
+if NATUR:
     # Six lights to choose from while the style is open (LICHT). Each: the sky's colour and strength, the sun's
-    # colour, strength and size in degrees, and the way its light travels (x east, y up the screen, z up).
+    # colour, strength and size in degrees, and the way its light travels (x east, y up the screen, z up). The
+    # jungle's are the desert's with less exposure, since green growth is darker than sand, and `regen` is its
+    # haze after a shower.
     himmel, staerke, farbe, kraft, winkel, richtung, BELICHTUNG = {
         "mittag": ((0.42, 0.6, 0.95, 1), 0.9, (1.0, 0.97, 0.9), 5.2, 1, (0.26, -0.2, -1.0), -1.05),
         "nachmittag": ((0.38, 0.56, 0.95, 1), 0.75, (1.0, 0.9, 0.72), 4.6, 2, (0.75, -0.38, -0.62), -0.6),
@@ -1350,6 +1589,8 @@ if WUESTE:
         "regen": ((0.62, 0.7, 0.86, 1), 0.75, (1.0, 0.93, 0.82), 1.8, 14, (0.7, -0.4, -0.6), -0.2),
         "daemmerung": ((0.22, 0.2, 0.55, 1), 0.6, (1.0, 0.42, 0.3), 0.35, 20, (0.97, -0.2, -0.1), 0.2),
     }[LICHT]
+    if DSCHUNGEL:
+        BELICHTUNG += 0.75
     hg.inputs[0].default_value = himmel
     hg.inputs[1].default_value = staerke
     sonne = bpy.data.lights.new("sonne", "SUN")
@@ -1359,7 +1600,7 @@ if WUESTE:
     col.objects.link(so)
     if not TAG:
         # At dusk the yard's lamps are on: one on every shed and crane, warm.
-        for m in [k for k in kurs.get("kulisse", []) if k["mesh"] in ("shed", "crane", "bus")]:
+        for m in [k for k in kurs.get("kulisse", []) if k["mesh"] in ("shed", "crane", "bus", "timberShed")]:
             licht = bpy.data.lights.new("hoflampe", "POINT")
             licht.color, licht.energy, licht.shadow_soft_size = (1.0, 0.6, 0.28), 900, 0.2
             o = bpy.data.objects.new("hoflampe", licht)
@@ -1405,7 +1646,7 @@ try:
 except Exception as e:
     print("look:", e)
 # The ice world as bright as snow under a white sky: at -0.6 it came out grey beside the game's own picture.
-scene.view_settings.exposure = float(os.environ.get("BELICHTUNG", -0.1 if EIS else BELICHTUNG)) if EIS or WUESTE else 0.55
+scene.view_settings.exposure = float(os.environ.get("BELICHTUNG", -0.1 if EIS else BELICHTUNG)) if EIS or NATUR else 0.55
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
 
@@ -1496,7 +1737,7 @@ def vorn_schicht():
     aus.save()
     # Where the picture's top left lies in the game; `bahn.mjs` adds how it is cut into tiles. The game knows the
     # desert's day as `nachmittag`, the light its maps are rendered in.
-    json.dump({"licht": ("nachmittag" if WUESTE else "tag") if TAG else "nacht", "karte": {"x": r["x"], "y": r["y"], "dichte": DICHTE}, "vorn": stuecke, "lichter": LICHTER, **({"wind": WIND} if WIND else {}), **({"dach": DACH} if DACH and EIS else {})}, open(OUT.replace(".png", "-vorn.json"), "w"))
+    json.dump({"licht": ("nachmittag" if WUESTE else "dschungel" if DSCHUNGEL else "tag") if TAG else "nacht", "karte": {"x": r["x"], "y": r["y"], "dichte": DICHTE}, "vorn": stuecke, "lichter": LICHTER, **({"wind": WIND} if WIND else {}), **({"dach": DACH} if DACH and EIS else {})}, open(OUT.replace(".png", "-vorn.json"), "w"))
     print("vorn", len(stuecke), breit, hoch)
 
 

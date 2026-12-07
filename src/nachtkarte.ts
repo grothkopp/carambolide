@@ -11,8 +11,9 @@ const dateien = import.meta.glob<string>("./assets/studie/*-nacht-*-*.webp", {
   notizen = import.meta.glob<Notiz>("./assets/studie/*-nacht-*.json", { eager: true, import: "default" });
 
 export type Notiz = {
-  // The light it is rendered in: the city's night, the ice world's clear winter day or the desert's afternoon.
-  licht?: "nacht" | "tag" | "nachmittag";
+  // The light it is rendered in: the city's night, the ice world's clear winter day, the desert's afternoon or the
+  // jungle's noon.
+  licht?: "nacht" | "tag" | "nachmittag" | "dschungel";
   // `dichte`: its px per unit where that is not DICHTE (a painted map, `werkstatt/nachtrender/malen.py`, has 3).
   karte: {
     x: number;

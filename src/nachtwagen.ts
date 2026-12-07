@@ -14,13 +14,15 @@ const dateien = import.meta.glob<string>("./assets/studie/wagen-*-*.webp", {
 // level is fetched when the car reaches it, and until it is there the car keeps the level it has.
 export const WAGENFELD = 256,
   WAGENBILDER = ["nachtwagen-dunkel", "nachtwagen-hell"];
-// The night has a dark and a lamp-lit sheet, a day one, under its own sun: the ice world's winter day (`tag`) or the
-// desert's afternoon (`figuren.py ... tag`, `... nachmittag`); all share the paint mask.
-export type Licht = "nacht" | "tag" | "nachmittag";
+// The night has a dark and a lamp-lit sheet, a day one, under its own sun: the ice world's winter day (`tag`), the
+// desert's afternoon or the jungle's noon (`figuren.py ... tag`, `... nachmittag`, `... dschungel`); all share the
+// paint mask.
+export type Licht = "nacht" | "tag" | "nachmittag" | "dschungel";
 const ARTEN: Record<Licht, readonly string[]> = {
     nacht: ["dunkel", "hell", "lack"],
     tag: ["tag", "lack"],
     nachmittag: ["nachmittag", "lack"],
+    dschungel: ["dschungel", "lack"],
   },
   STUFEN = 7,
   SPALTEN = 8;

@@ -1,0 +1,37 @@
+{
+  "breit": 2048,
+  "hoch": 1834,
+  "dichte": 5.333333333333333,
+  "teile": {
+    "ferryDeck": {
+      "x": 0,
+      "y": 0,
+      "feld": 384,
+      "zahl": 1,
+      "spalten": 1,
+      "mass": 8,
+      "fuss": 0.5
+    },
+    "sperrstamm": {
+      "x": 0,
+      "y": 384,
+      "feld": 341,
+      "zahl": 12,
+      "spalten": 6,
+      "mass": 8,
+      "fuss": 0.6,
+      "bogen": [0.18, 1.3907963267948966]
+    },
+    "haengebruecke": {
+      "x": 0,
+      "y": 1066,
+      "feld": 384,
+      "zahl": 8,
+      "spalten": 5,
+      "mass": 6.3,
+      "fuss": 0.7,
+      "kipp": [-1.24, 1.24],
+      "ab": [23.15, 2.146]
+    }
+  }
+}

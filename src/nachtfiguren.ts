@@ -2,25 +2,7 @@ import Phaser from "phaser";
 import type { Model } from "./comic-renderer";
 import { Nachtwagen, WAGENBILDER, WAGENFELD } from "./nachtwagen";
 import { schaden } from "./wagenschaden";
-import plan from "./assets/studie/teile.json";
-import dunkel from "./assets/studie/teile-dunkel.webp";
-import hell from "./assets/studie/teile-hell.webp";
-import stadtplan from "./assets/studie/stadt.json";
-import stadtDunkel from "./assets/studie/stadt-dunkel.webp";
-import stadtHell from "./assets/studie/stadt-hell.webp";
-import teileTag from "./assets/studie/teile-tag.webp";
-import eisplan from "./assets/studie/eis.json";
-import eisTag from "./assets/studie/eis-tag.webp";
-import windplan from "./assets/studie/wind.json";
-import windTag from "./assets/studie/wind-tag.webp";
-import blechplan from "./assets/studie/blech.json";
-import blechTag from "./assets/studie/blech-tag.webp";
-import teileNachmittag from "./assets/studie/teile-nachmittag.webp";
-import windNachmittag from "./assets/studie/wind-nachmittag.webp";
-import blechNachmittag from "./assets/studie/blech-nachmittag.webp";
-import blechNacht from "./assets/studie/blech-nacht.webp";
-import wuestenplan from "./assets/studie/wueste.json";
-import wuesteNachmittag from "./assets/studie/wueste-nachmittag.webp";
+import { DICHTE, NAMEN, SAETZE, TEILE, type Blatt, type Teil } from "./nachtblaetter";
 import type { Licht as Tageslicht } from "./nachtwagen";
 
 // The rendered study's moving things (`werkstatt/nachtrender/figuren.py`): each of the game's models the comic
@@ -29,90 +11,14 @@ import type { Licht as Tageslicht } from "./nachtwagen";
 // the lit one lies over the dark one the more, the nearer a light of the rendered street stands. All of them sort
 // by where they stand on the ground, together with the pieces of the street that can cover them (`tiefe`).
 type Bild = Phaser.GameObjects.Image;
-// `bogen`: its frames span this arc of headings (start, width) instead of the full turn; `kipp`: they span this
-// much pitch about the model's hinge instead of headings. `ab`: where its ground point lies from the model's origin.
-type Teil = {
-  x: number;
-  y: number;
-  feld: number;
-  zahl: number;
-  spalten: number;
-  mass: number;
-  fuss: number;
-  bogen?: number[];
-  kipp?: number[];
-  ab?: number[];
-};
-// px per world unit of every sheet (`figuren.py`).
-const DICHTE = plan.dichte;
-// A part's frames lie on one of the sets: the props (`teile`), the city's vehicles (`stadt`), the ice yards'
-// mechanisms (`eis`), the desert yards' (`wueste`), the windsocks' cloth (`wind`) or what the car loses and the tow
-// gate (`blech`, which `blechteile.ts` and `bergetor.ts` place themselves). By night a set has a dark and a lit
-// sheet, by day one under that day's sun (`tag`, `nachmittag`), each where it has them at all: the city's vehicles
-// never leave the night, the ice world's never its day. Gate and fallen parts are single sprites, which nothing mixes
-// by the lamps: their set has one sheet for the night too (`nacht`), halfway between a dark and a lit one.
 type Sonne = Exclude<Tageslicht, "nacht">;
-type Tagblatt = { key: string; url: string };
-type Blatt = {
-  teile: Record<string, Teil>;
-  keys: readonly string[];
-  dunkel?: string;
-  hell?: string;
-  nacht?: Tagblatt;
-  tag?: Tagblatt;
-  nachmittag?: Tagblatt;
-};
 type Licht = readonly number[];
-const SAETZE: Blatt[] = [
-    {
-      teile: plan.teile,
-      keys: ["nachtteile-dunkel", "nachtteile-hell"],
-      dunkel,
-      hell,
-      tag: { key: "nachtteile-tag", url: teileTag },
-      nachmittag: { key: "nachtteile-nachmittag", url: teileNachmittag },
-    },
-    {
-      teile: stadtplan.teile,
-      keys: ["nachtstadt-dunkel", "nachtstadt-hell"],
-      dunkel: stadtDunkel,
-      hell: stadtHell,
-    },
-    { teile: eisplan.teile, keys: [], tag: { key: "nachteis-tag", url: eisTag } },
-    {
-      teile: windplan.teile,
-      keys: [],
-      tag: { key: "nachtwind-tag", url: windTag },
-      nachmittag: { key: "nachtwind-nachmittag", url: windNachmittag },
-    },
-    {
-      teile: blechplan.teile,
-      keys: [],
-      // `nachtblech-nacht` is the parts' own texture in the paint Night shift (`blechtag.ts`).
-      nacht: { key: "nachtblech-halb", url: blechNacht },
-      tag: { key: "nachtblech-tag", url: blechTag },
-      nachmittag: { key: "nachtblech-nachmittag", url: blechNachmittag },
-    },
-    {
-      teile: wuestenplan.teile,
-      keys: [],
-      nachmittag: { key: "nachtwueste-nachmittag", url: wuesteNachmittag },
-    },
-  ],
-  TEILE: Record<string, Teil & { blatt: Blatt }> = {},
-  WAGEN: Teil = { x: 0, y: 0, feld: WAGENFELD, zahl: 64, spalten: 1, mass: 7.3, fuss: 0.5 },
+const WAGEN: Teil = { x: 0, y: 0, feld: WAGENFELD, zahl: 64, spalten: 1, mass: 7.3, fuss: 0.5 },
   M = 1 / 7.3,
-  TAU = 2 * Math.PI,
-  // Every model's frame names by heading, `<model>:<heading>`.
-  NAMEN: Record<string, string[]> = {};
-for (const blatt of SAETZE)
-  for (const [name, t] of Object.entries(blatt.teile)) {
-    TEILE[name] = { ...t, blatt };
-    NAMEN[name] = Array.from({ length: t.zahl }, (_, k) => `${name}:${k}`);
-  }
+  TAU = 2 * Math.PI;
 
 // What lies flat on the ground and carries the car: on the ground it sorts under everything that stands.
-const FLACH = new Set(["iceFloe", "groundDock180-deck", "groundDock240-deck", "quarryGravel"]);
+const FLACH = new Set(["iceFloe", "ferryDeck", "groundDock180-deck", "groundDock240-deck", "quarryGravel"]);
 
 const ORT = [0, 0];
 
@@ -129,14 +35,14 @@ function bildfeld(t: Teil, m: Model) {
 
 // The day a light is, if it is one: what the game paints itself in a picture's light asks this of `renderlicht`.
 export const sonne = (licht?: string): Sonne | undefined =>
-  licht === "tag" || licht === "nachmittag" ? licht : undefined;
+  licht === "tag" || licht === "nachmittag" || licht === "dschungel" ? licht : undefined;
 
 // The light a rendered picture has, if one shows: gate and fallen parts are rendered in each.
 export const bildlicht = (licht?: string): Tageslicht | undefined =>
   licht === "nacht" ? licht : sonne(licht);
 
 // The lights a set may have one sheet in (`Blatt`).
-const EINZELN = ["nacht", "tag", "nachmittag"] as const;
+const EINZELN = ["nacht", "tag", "nachmittag", "dschungel"] as const;
 
 // Where a thing standing at ground height y sorts among the others; the fan of the headlights lies at 2.9.
 export const tiefe = (y: number) => 3 + (y + 1000) / 20000;

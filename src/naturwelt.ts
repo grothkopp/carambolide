@@ -159,6 +159,8 @@ export function dschungelWelt(
   }
   baeume.sort((a, b) => a.y - b.y);
   for (const b of baeume) zeichneKrone(g, b);
+  // For the rendered picture's workshop, which plants them (`werkstatt/nachtrender/export.mjs`).
+  return baeume;
 }
 
 export function eisGrat(g: Stift, x: number, y: number, w: number, h: number) {

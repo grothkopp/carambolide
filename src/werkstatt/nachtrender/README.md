@@ -68,3 +68,17 @@ In der Wüste weht alle paar Sekunden eine Bö Sandfahnen nach Osten, neben der 
 2. Je Bahn und Format, wo Fahnen starten dürfen: `python3 leben.py sand <layout>.png ../../assets/studie/<bahn>-nacht-<format>`. Das Skript sucht im Layout Streifen von 110 × 16 Einheiten, die ganz offener sonniger Sand sind (der Bodentest von `malen.py`, die Schattenseiten der Rippeln zählen mit), also frei von Straße, Hof, Fels, Pflanzen und deren Schatten, und trägt ihr westliches Ende als `sand` in die Notiz ein. Danach `bunx prettier --write` auf die Notiz.
 
 Gemessen am 7. Dezember 2026: 415 bis 617 Streifen je Karte.
+
+## Gemalte Karten des Dschungels
+
+Die Karten des Dschungels sind gemalt wie die der Wüste, im Look „E2“ (Stefan, 7. Dezember 2026: Mittag, kräftige Farben, der Boden blühend und wild bewachsen; Vorlage im Vault unter `Work/Grafikstudie/Dschungelwelt/Hof-gemalt-mittag-bluehwild.jpg`, als `STIL_BILD`). `export.mjs` schreibt dafür die Bäume des Spiels mit (`baeume`, aus `dschungelWelt`), und `szene.py` baut die Welt: den Waldboden als Höhenfeld, im Hof flach und zum Wasser abfallend; den Erdweg mit zwei Fahrrinnen, geführt wie die Straße der Wüste; den Fluss, der in einem Hof mit Fähre oder Winde über der Hofstraße liegt; die Bäume an den Stellen des Spiels und, wo das Bild über das Rechteck des Spiels hinausreicht, Wald bis zum Rand, frei von Weg und Wasser; Palmen, Stümpfe, Stammstapel, Schuppen, Wurzelbogen und Winde aus den Modellen des Spiels; die Banden als liegende Stämme, Bambusreihen, Steinmauern und Bohlenzäune; über einer Abkürzung die Baumgruppe, die `baumgruppe` in `abkuerzung.ts` zeichnet. Je Bahn und Format:
+
+1. Bahndaten wie oben schreiben (`export.mjs`).
+2. Layout rendern: `LICHT=mittag blender -b --factory-startup -P examples/restwert/werkstatt/nachtrender/szene.py -- <ablage>/<bahn>-<format>.json <ablage>/<bahn>-<format>.png 4 96`. Die Notiz nennt als Licht `dschungel`.
+3. `malen.py schneiden`, `malen`, `fuegen` und `legen` wie bei der Wüste. Am Licht `dschungel` wählt `malen.py` den Auftrag und gleicht die Stücke am sonnigen Waldboden an (`WELTEN`).
+
+Die Blätter des Dschungels aus `figuren.py`, alle mit viertem Argument `dschungel` (`<name>-dschungel`): `""` (Teile und Wagen), `blech`, `dschungel` (Fährdeck, Sperrstamm in 12 Bildern über seinen Bogen, Hängebrücke in 8 Bildern über ihre Neigung, Lage in `dschungel.json`) und `busch` (vier Büsche, aus denen `dickicht.ts` das Dickicht häuft). Die Büsche malt `python3 malen.py busch <ablage> dschungel` über (`busch-dschungel-gemalt.png`, mit `cwebp -q 90 -alpha_q 100 -m 6` nach `assets/studie/busch-dschungel.webp`); die übrigen Blätter wie die der Wüste.
+
+Zum Ausprobieren gilt, was bei der Wüste steht: `LICHT` wählt ein anderes Licht, `NASS=1` setzt Pfützen auf den Weg, ein fünftes Argument rendert nur einen Ausschnitt. Die Ausschnitte der Studie: `-60,-90,384,256` (Palmenlager, Parkfeld) und `-440,110,384,256` (Kehre).
+
+Gemessen am 7. Dezember 2026 auf einem Apple M4 Pro neben anderer Last: ein Ausschnitt in etwa 30 Sekunden, eine ganze Karte (5644 × 4208 px) in drei Minuten, ihre 24 Stücke mit acht zugleich in knapp fünf Minuten Malzeit. Eine Karte wiegt je Format 8 bis 12 MB (WebP, Qualität 82), der lange Wurzelbogen 19 bis 20 MB, gut doppelt so viel wie eine der Wüste: der Wald ist feiner. Die Blätter `dschungel`, `blech` und `busch` je unter einer Minute, Teile und Wagen zusammen in sechs.

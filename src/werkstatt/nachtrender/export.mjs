@@ -29,7 +29,7 @@ const data = await page.evaluate(`(async () => {
   const [{ kursrand }, { bandenplan }, sw, { zufall, strassenStil }, { korridorFuer }, courses, { reihe, sperre }, hof, { wuerfel, tafelberg }] = await Promise.all([
     import(R + "kursrand.ts"), import(R + "bandenplan.ts"), import(R + "stadtwelt.ts"), import(R + "anfahrtsbild-gelaende.ts"), import(R + "stadtkorridor.ts"), import(R + "bahnen.json?import"), import(R + "abrissplan.ts"),
     import(R + "hofplan.ts"), import(R + "wuestenfels.ts")]);
-  const [{ wasserlauf }, { flussbild }, { requisitenbild }, { eisWelt }, { einfahrtFrei, einfahrtPunkt }, { wuestenWelt }] = await Promise.all([
+  const [{ wasserlauf }, { flussbild }, { requisitenbild }, { eisWelt, dschungelWelt }, { einfahrtFrei, einfahrtPunkt }, { wuestenWelt }] = await Promise.all([
     import(R + "wasserlauf.ts"), import(R + "flussbild.ts"), import(R + "anfahrtsbild-requisiten.ts"), import(R + "naturwelt.ts"), import(R + "anfahrtsbild-marken.ts"),
     import(R + "wuestenwelt.ts")]);
   const id = "${bahn}", height = s.ground.height ?? 180, bahn = s.bahn, course = courses.default[id];
@@ -99,6 +99,8 @@ const data = await page.evaluate(`(async () => {
     return berg(p);
   });
   const grate = bahn.biom === "eis" ? eisWelt(leinwand, r, { ...info, lauf }, z) : [];
+  // The jungle's trees: where each stands, how wide its crown is and which of three greens it has.
+  const baeume = bahn.biom === "dschungel" ? dschungelWelt(leinwand, r, { ...info, lauf }, z) : [];
   // Parked cars along the kerb, drawn in the same places as \`parker\` in stadtlicht.ts paints them.
   const parker = bauten.flatMap((b) => {
     const z = wuerfel(b.seed + 23), wagen = [];
@@ -113,7 +115,7 @@ const data = await page.evaluate(`(async () => {
     bahn: { punkte: bahn.punkte, links: bahn.links, rechts: bahn.rechts, breite: bahn.breite, tor: bahn.tor, abkuerzung: bahn.abkuerzung, abzweige: bahn.abzweige },
     waende, stuecke: bandenplan(waende.filter((w) => !w.bruch && !w.unsichtbar), info),
     bauten, parker, lampen: stadt ? sw.laternenOrte(info) : [],
-    biom: bahn.biom, lauf, requisiten, grate, wuestenland,
+    biom: bahn.biom, lauf, requisiten, grate, wuestenland, baeume,
     // What stands in the yard: the game's own models, which the picture takes over.
     kulisse: hof.scenery(height, hof.fixtures(height, course), course),
     // The road through the yard to the parking bay, as \`anlaufBoden\` leads it on a course with a backdrop and
