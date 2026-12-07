@@ -702,8 +702,29 @@ if not NATUR:
     flaeche("strasse", bahn["links"] + bahn["rechts"][::-1], 0.012, FAHRBAHN)
 
 
+def kurvig(punkte, weit=55):
+    """A line with its corners rounded the way a car takes them: a curve from up to `weit` before each corner to as
+    far after it, at most 0.45 of either leg (Stefan, 7 December 2026: the ice world's ruts turned at hard corners,
+    as if every car had bounced)."""
+    aus = [punkte[0]]
+    for i in range(1, len(punkte) - 1):
+        v, p, q = punkte[i - 1], punkte[i], punkte[i + 1]
+        lv, lq = math.hypot(v["x"] - p["x"], v["y"] - p["y"]) or 1, math.hypot(q["x"] - p["x"], q["y"] - p["y"]) or 1
+        d = min(weit, lq * 0.45, lv * 0.45)
+        von = (p["x"] + (v["x"] - p["x"]) * d / lv, p["y"] + (v["y"] - p["y"]) * d / lv)
+        bis = (p["x"] + (q["x"] - p["x"]) * d / lq, p["y"] + (q["y"] - p["y"]) * d / lq)
+        for k in range(17):
+            t = k / 16
+            aus.append({"x": (1 - t) ** 2 * von[0] + 2 * t * (1 - t) * p["x"] + t * t * bis[0], "y": (1 - t) ** 2 * von[1] + 2 * t * (1 - t) * p["y"] + t * t * bis[1]})
+    aus.append(punkte[-1])
+    return aus
+
+
 def spuren(mitte, z):
-    """Tyre ruts along a road's middle line: two broad tracks of packed snow, each a strip with u along the road."""
+    """Tyre ruts along a road's middle line, its corners taken in curves (`kurvig`): two broad tracks of packed
+    snow, each a strip with u along the road. On the inside of a tight bend an edge that would run backwards stays put,
+    as the road's edges do."""
+    mitte = kurvig(mitte)
     for versatz in (-11, 11):
         bm = bmesh.new()
         uv = bm.loops.layers.uv.new("spur")
@@ -714,7 +735,10 @@ def spuren(mitte, z):
             lang = math.hypot(dx, dy) or 1
             if i:
                 weg_ += math.hypot(p["x"] - mitte[i - 1]["x"], p["y"] - mitte[i - 1]["y"])
-            rand.append(([bm.verts.new(P(p["x"] - dy / lang * (versatz + e), p["y"] + dx / lang * (versatz + e), z)) for e in (-5.5, 5.5)], weg_))
+            ecken = [(p["x"] - dy / lang * (versatz + e), p["y"] + dx / lang * (versatz + e)) for e in (-5.5, 5.5)]
+            if rand:
+                ecken = [e if (e[0] - a.co.x / M) * dx + (e[1] + a.co.y * STAUCH / M) * dy >= 0 else (a.co.x / M, -a.co.y * STAUCH / M) for e, a in zip(ecken, rand[-1][0])]
+            rand.append(([bm.verts.new(P(x, y, z)) for x, y in ecken], weg_))
         for (a, ua), (b, ub) in zip(rand, rand[1:]):
             f = bm.faces.new((a[0], a[1], b[1], b[0]))
             for loop, wert in zip(f.loops, ((ua, 0), (ua, 1), (ub, 1), (ub, 0))):
