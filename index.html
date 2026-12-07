@@ -38,28 +38,19 @@
           <div class="menu-actions">
             <button type="button" id="restart" data-de="Runde neu starten">Restart course</button>
             <button type="button" class="club-oeffnen" data-de="Zur Bahntafel">Course selection</button>
-            <button
-              type="button"
-              id="ton"
-              aria-label="Game sound"
-              data-de-label="Spielton"
-              aria-pressed="true"
-              data-de="Ton an"
-            >
-              Sound on
-            </button>
-            <button
-              type="button"
-              id="musik"
-              aria-label="Music"
-              data-de-label="Musik"
-              aria-pressed="true"
-              data-de="Musik an"
-            >
-              Music on
-            </button>
-            <label class="lautstaerke"
-              ><span data-de="Effekte">Effects</span
+            <div class="lautstaerke">
+              <button
+                type="button"
+                id="ton"
+                class="tonknopf"
+                aria-label="Game sound"
+                data-de-label="Spielton"
+                aria-pressed="true"
+                data-de="Ton an"
+              >
+                Sound on
+              </button>
+              <span data-de="Effekte">Effects</span
               ><input
                 type="range"
                 id="lautstaerke-effekte"
@@ -68,9 +59,21 @@
                 step="5"
                 aria-label="Effects volume"
                 data-de-label="Lautstärke der Effekte"
-            /></label>
-            <label class="lautstaerke"
-              ><span data-de="Musik">Music</span
+              />
+            </div>
+            <div class="lautstaerke">
+              <button
+                type="button"
+                id="musik"
+                class="tonknopf"
+                aria-label="Music"
+                data-de-label="Musik"
+                aria-pressed="true"
+                data-de="Musik an"
+              >
+                Music on
+              </button>
+              <span data-de="Musik">Music</span
               ><input
                 type="range"
                 id="lautstaerke-musik"
@@ -79,7 +82,8 @@
                 step="5"
                 aria-label="Music volume"
                 data-de-label="Lautstärke der Musik"
-            /></label>
+              />
+            </div>
             <button type="button" id="zugmodus" aria-pressed="false" data-de="Überall ziehen: Aus">
               Pull anywhere: Off
             </button>

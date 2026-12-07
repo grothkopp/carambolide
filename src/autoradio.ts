@@ -78,8 +78,8 @@ class Autoradio {
     addEventListener("pagehide", () => this.merken());
     this.box.querySelector(".radio-zurueck")!.addEventListener("click", () => this.springe(-1));
     this.box.querySelector(".radio-weiter")!.addEventListener("click", () => this.springe(1));
-    for (const schalter of [this.musik, this.menue])
-      schalter?.addEventListener("click", () => this.umschalten());
+    // The menu's note `#musik` is bound with its slider (`reglerBinden`), which plays and pauses through `schalten`.
+    this.musik.addEventListener("click", () => this.umschalten());
     const anstoss = () => this.zeigen();
     for (const g of GESTEN) document.addEventListener(g, anstoss, { capture: true });
     this.audio.addEventListener(
@@ -131,10 +131,21 @@ class Autoradio {
     this.merken();
   }
 
+  // Whether the music plays, and what redraws the menu's slider when the radio's own button switches it.
+  get istAn() {
+    return this.an;
+  }
+  beiWechsel?: () => void;
+
+  schalten(an: boolean) {
+    if (an !== this.an) this.umschalten();
+  }
+
   private umschalten() {
     this.an = !this.an;
     this.merken();
     this.zeigen();
+    this.beiWechsel?.();
   }
 
   private springe(schritt: number) {

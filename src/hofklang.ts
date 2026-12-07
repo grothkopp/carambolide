@@ -80,12 +80,20 @@ export class YardAudio {
       sound = scene.sound as Phaser.Sound.WebAudioSoundManager;
     this.radio.verbinden(sound.context);
     folgen(({ effekte }) => (scene.sound.volume = effekte), regler.signal);
-    reglerBinden(regler.signal);
-    this.button.addEventListener("click", this.toggle);
+    // The note `#ton` and the effects' slider are one element (`reglerBinden`).
+    this.radio.beiWechsel = reglerBinden(regler.signal, {
+      effekte: {
+        an: () => !this.muted,
+        setzen: (an) => {
+          if (an === this.muted) this.toggle();
+        },
+      },
+      musik: { an: () => this.radio.istAn, setzen: (an) => this.radio.schalten(an) },
+    });
     this.kombo?.addEventListener("kasse", this.kasse);
     scene.events.once("shutdown", () => {
       regler.abort();
-      this.button.removeEventListener("click", this.toggle);
+      this.radio.beiWechsel = undefined;
       this.kombo?.removeEventListener("kasse", this.kasse);
       this.engine?.destroy();
     });

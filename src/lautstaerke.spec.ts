@@ -30,3 +30,33 @@ test("Effekte und Musik haben je einen Regler, die Effekte starten leiser als di
     .toEqual({ effekte: expect.closeTo(0.2, 3), musik: expect.closeTo(0.8, 3) });
   await expect(page.getByLabel("Lautstärke der Musik")).toHaveValue("80");
 });
+
+// Switch and slider are one element per channel (Stefan, 7 December 2026): the note mutes and unmutes, the slider
+// reads 0 while muted, and dragged to 0 it mutes; there is no switch of its own beside them.
+test("Note und Regler sind ein Element: ganz links ist aus, ein Klick auf die Note schaltet", async ({
+  page,
+}) => {
+  await page.goto("/examples/restwert/?bahn=hof");
+  await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
+  await page.locator("#spielmenue summary").click();
+  const menue = page.locator(".menu-actions");
+  await expect(menue.locator(".lautstaerke")).toHaveCount(2);
+  await expect(menue.locator("> #ton, > #musik")).toHaveCount(0);
+  const effekte = page.getByLabel("Lautstärke der Effekte"),
+    ton = page.locator(".lautstaerke #ton");
+  await effekte.fill("0");
+  await expect(ton).toHaveAttribute("aria-pressed", "false");
+  expect(await page.evaluate(`${yard}.audio.muted`)).toBe(true);
+  await ton.click();
+  await expect(ton).toHaveAttribute("aria-pressed", "true");
+  await expect(effekte).not.toHaveValue("0");
+  expect(await page.evaluate(`${yard}.audio.muted`)).toBe(false);
+  const musik = page.getByLabel("Lautstärke der Musik"),
+    note = page.locator(".lautstaerke #musik");
+  await note.click();
+  await expect(note).toHaveAttribute("aria-pressed", "false");
+  await expect(musik).toHaveValue("0");
+  await musik.fill("50");
+  await expect(note).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => pegel(page)).toMatchObject({ musik: expect.closeTo(0.5, 3) });
+});

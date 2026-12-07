@@ -1055,8 +1055,45 @@ body:has(#autoradio:not([hidden])) .funk {
     padding: 80px 0 40px;
   }
 }
+/* One element per channel (Stefan, 7 December 2026): a note that mutes, struck through in a circle while muted, and
+   the slider beside it. The button's words stay for screen readers; only the note shows. */
+.menu-actions .tonknopf {
+  position: relative;
+  flex: none;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  font-size: 0;
+}
+.tonknopf::before {
+  content: "♪";
+  display: block;
+  font-size: 24px;
+  line-height: 44px;
+  text-align: center;
+  color: var(--gold, #ffcf61);
+}
+.tonknopf[aria-pressed="false"]::before {
+  color: #9a8f86;
+}
+.tonknopf[aria-pressed="false"]::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px solid #e4574a;
+  border-radius: 50%;
+  background: linear-gradient(
+    45deg,
+    transparent calc(50% - 1px),
+    #e4574a calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+.lautstaerke span {
+  flex: 1;
+}
 .lautstaerke input {
-  flex: 0 1 140px;
+  flex: 0 1 120px;
   min-width: 0;
   min-height: 44px;
   accent-color: var(--gold, #ffcf61);
