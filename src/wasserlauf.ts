@@ -49,9 +49,26 @@ function flussarm(b: NonNullable<ReturnType<typeof becken>>, basis: number) {
   );
 }
 
+// 0 up to 0, 1 from 1 on, smooth between.
+function sanft(t: number) {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+}
+
 function uferprofil(id: string, x: number): Schnitt {
+  // West of the yard the stream runs 100 units further north, clear of the approach's bends, and turns south to the
+  // yard only past the last of them; east of the yard it keeps off the tow road (Stefan, 7 December 2026: the road
+  // ran through the river).
   if (id === "stauholz")
-    return { mitte: -52 + 14 * Math.sin((x - 128) / 54) - 8 * Math.cos(x / 31), halb: 17 };
+    return {
+      mitte:
+        -52 +
+        14 * Math.sin((x - 128) / 54) -
+        8 * Math.cos(x / 31) -
+        100 * sanft((-20 - x) / 130) -
+        35 * sanft((x - 300) / 80),
+      halb: 17,
+    };
   if (id === "palmenlager") return { mitte: -133 + 13 * Math.sin(x / 71) + 7 * Math.sin(x / 27), halb: 21 };
   if (id === "wurzelbogen") return { mitte: -85 + 10 * Math.sin(x / 36) + 7 * Math.cos(x / 57), halb: 8 };
   if (id === "raeumhof")

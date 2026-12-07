@@ -22,7 +22,7 @@ test.each([180, 240])(
 );
 
 test.each([180, 240])(
-  "The timber stream continues across the yard entrance and the road deck carries a car (%i)",
+  "The timber stream continues across the yard entrance and keeps off the approach road (%i)",
   (height) => {
     const bahn = anlauf("stauholz", height),
       fluss = wasserlauf("stauholz", height, bahn);
@@ -31,9 +31,12 @@ test.each([180, 240])(
       expect(imPolygon({ x, y }, fluss!.ufer)).toBe(true);
       if (x >= 0 && x < 300) expect(freiesWasser(fluss, { x, y })).toBe(true);
     }
-    const aufDeck = { x: -146, y: height * 0.6 - 24 };
-    expect(imPolygon(aufDeck, fluss!.ufer)).toBe(true);
-    expect(freiesWasser(fluss, aufDeck)).toBe(false);
+    // West of the yard no bank point lies on the approach's road: it ran through the stream twice (Stefan,
+    // 7 December 2026).
+    const strasse = [...bahn.links, ...[...bahn.rechts].reverse()],
+      westen = fluss!.ufer.filter((p) => p.x < -40 && p.x > -900);
+    expect(westen.length).toBeGreaterThan(100);
+    for (const p of westen) expect(imPolygon(p, strasse)).toBe(false);
     expect(wasserlauf("hof", height, anlauf("hof", height))).toBeUndefined();
   },
 );

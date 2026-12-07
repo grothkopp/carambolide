@@ -834,7 +834,9 @@ def gleis(k, x0, y0, x1, y1):
     for t in range(0, int(lang), 7):
         k.box("schwelle", (x0 + dx * t / lang, y0 + dy * t / lang), (dx, dy), 2.5, 24, 0.05, 0.1)
     for quer in (-7, 7):
-        k.box("stahl", mitte, (dx, dy), lang, 1.6, 0.1, 0.2, quer=quer * M)
+        # `quer` is in world units: in metres the rails had lain a tenth of a unit apart, as one rail down the middle
+        # of the sleepers (Stefan, 7 December 2026, on Wanted).
+        k.box("stahl", mitte, (dx, dy), lang, 1.6, 0.1, 0.2, quer=quer)
 
 
 def korridor(kor, oben, unten, links, rechts):
@@ -882,16 +884,18 @@ if kurs.get("korridor"):
     korridor(kurs["korridor"], voll["y"] - RAND, voll["y"] + voll["h"] + RAND, voll["x"] - RAND, voll["x"] + voll["w"] + RAND)
 
 # The parking bay, the stencil of `PickupZone` in abschlepper.ts: four corners and a P, painted on the yard. It
-# glows a little, so the goal reads away from the lamps as well.
+# glows a little, so the goal reads away from the lamps as well. In a depot it lies on the track's sleepers, under
+# its rails, as in the game: on the ground the track's ballast hid it (Stefan, 7 December 2026: no parking bay on
+# Wanted).
 if kurs.get("course", {}).get("park") and not WUESTE:
     px, py = kurs["course"]["park"][0], h * 0.6 + kurs["course"]["park"][1]
-    bucht = Kiste()
+    bucht, z0 = Kiste(), 0.1 if kurs.get("korridor", {}).get("typ") == "depot" else 0.0
     felder = [(-3, -5, 2, 11), (-1, -5, 5, 2), (2, -3, 2, 3), (-1, 0, 5, 2)]
     for x in (-22, 21):
         for y in (-14, 13):
             felder += [(x if x < 0 else x - 8, y, 10, 2), (x, y if y < 0 else y - 5, 2, 7)]
     for x, y, b, t in felder:
-        bucht.box("parkgelb", (px + x + b / 2, py + y + t / 2), (1, 0), b, t, 0.0, 0.02)
+        bucht.box("parkgelb", (px + x + b / 2, py + y + t / 2), (1, 0), b, t, z0, z0 + 0.02)
     bucht.fertig("parkbucht")
 
 # Centre line: dashes down the middle of the road, in the city.
@@ -1425,12 +1429,25 @@ if baeume:
 if kurs.get("lauf"):
     flaeche("fluss", kurs["lauf"]["ufer"], 0.006, "flusswasser" if DSCHUNGEL else "wasser")
     # Its first crossing is the road itself, which lies over the water. The others are plank decks, as wide as the
-    # water under them (`flussbild.ts` clips them the same way).
+    # water under them (`flussbild.ts` clips them the same way), crossed from west to east: planks laid across that
+    # way with a gap between them, each as long as the water under it is wide and a little onto the banks, only where
+    # the water fills the deck from edge to edge: where a river grazes a road the road goes on. One flat face read as
+    # gravel, in the render and in its painting (Stefan, 7 December 2026: ground in Canopy Winch's river).
+    bohlen = Kiste()
     for steg in kurs["lauf"]["bruecken"][1:]:
         xs, ys = [q["x"] for q in steg], [q["y"] for q in steg]
         deck = im_rechteck(kurs["lauf"]["ufer"], max(min(xs), voll["x"] - RAND), min(max(xs), voll["x"] + voll["w"] + RAND), min(ys), max(ys))
-        if len(deck) > 2:
-            flaeche("steg", deck, 0.009, "holz")
+        if len(deck) < 3:
+            continue
+        dx, hoehe = [q["x"] for q in deck], max(ys) - min(ys)
+        x = min(dx) + 1.0
+        while x < max(dx) - 1.0:
+            # Where the line across the deck at x enters and leaves it.
+            quer = [a["y"] + (b["y"] - a["y"]) * (x - a["x"]) / (b["x"] - a["x"]) for a, b in zip(deck, deck[1:] + deck[:1]) if (a["x"] <= x) != (b["x"] <= x)]
+            if quer and max(quer) - min(quer) > 0.8 * hoehe:
+                bohlen.box("holz", (x, (min(quer) + max(quer)) / 2), (0, 1), max(quer) - min(quer) + 1.5, 2.0, 0.07, 0.17, fase=0.02)
+            x += 2.6
+    bohlen.fertig("steg")
 # The ice world's yards are all seamless (`yardFloor` in comic-renderer.ts): the game shows the approach's land
 # through them, so the land above is their floor, and their own floor models stay out.
 if EIS and "ramp" in kurs.get("course", {}):

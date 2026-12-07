@@ -91,7 +91,7 @@ const places: Record<string, Setting> = {
   },
   stauholz: {
     north: [
-      ["timberShed", 29, 37, 8.5, 0.13],
+      ["timberShed", 29, 0, 8.5, 0.13],
       ["jungleLogs", 76, 29, 6, 0.22],
       ["jungleLogs", 98, 24, 5.1, 0.22],
       ["kapokPalm", 214, 13, 6.8, 0.66],
