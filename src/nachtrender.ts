@@ -184,7 +184,10 @@ class Nachtrender {
     const { scene } = this,
       id = kartenId(this.kurs(), fieldHeight(scene));
     this.abbauen();
-    // What the game paints itself in a picture's light hears which light shows, if any (`dickicht.ts`).
+    // The sheets' frames first: what hears of the light places sprites of them.
+    this.figuren.fertig();
+    // What the game paints itself in a picture's light hears which light shows, if any (`dickicht.ts`, `bergetor.ts`,
+    // `blechteile.ts`, `fahrspuren.ts`).
     scene.events.emit("renderlicht", bereit(scene.textures, id) ? licht(id) : undefined);
     if (!notiz(id)) return this.ton.aus();
     if (!bereit(scene.textures, id)) {
@@ -192,7 +195,6 @@ class Nachtrender {
       return this.nachladen(id);
     }
     this.tag = licht(id) === "tag";
-    this.figuren.fertig();
     this.figuren.setzeLicht(licht(id));
     this.legen(id);
     // The painted sprites take the night's tint only at night; by day only their rendered stand-ins come in.

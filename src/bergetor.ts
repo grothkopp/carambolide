@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
 import { TORHALBE } from "./kursrand";
+import { tagteil, tiefe } from "./nachtfiguren";
 
 // Two sliding steel leaves travel along the inside of the service-yard fence.
 function leaf(scene: Phaser.Scene) {
@@ -28,6 +29,10 @@ function post(scene: Phaser.Scene, y: number) {
 export class Bergetor {
   private readonly panels: Phaser.GameObjects.Graphics[];
   private readonly posts: Phaser.GameObjects.Graphics[];
+  // On a rendered picture by day the gate is rendered too (`figuren.py blech`): two leaves and two posts, which
+  // stand where the drawing would and sort among the sprites.
+  private bilder: Phaser.GameObjects.Image[] = [];
+  private tag = false;
   private fixtures: Fixture[] = [];
   private y = 0;
   private lift = -1;
@@ -35,6 +40,32 @@ export class Bergetor {
   constructor(scene: Phaser.Scene) {
     this.panels = [leaf(scene), leaf(scene)];
     this.posts = [post(scene, -TORHALBE), post(scene, TORHALBE)];
+    scene.events.on("renderlicht", this.beleuchten);
+    scene.events.once("shutdown", () => scene.events.off("renderlicht", this.beleuchten));
+  }
+
+  private beleuchten = (licht?: string) => {
+    this.tag = licht === "tag";
+    for (const g of [...this.panels, ...this.posts]) g.setVisible(!this.tag);
+    if (this.tag && !this.bilder.length)
+      this.bilder = ["torfluegel", "torfluegel", "torpfosten", "torpfosten"].map((name) => {
+        const t = tagteil(name);
+        return this.panels[0].scene.add
+          .image(0, 0, t.key, t.namen[0])
+          .setOrigin(0.5, t.fuss)
+          .setScale(t.skala * t.mass)
+          .setName("torbild");
+      });
+    for (const bild of this.bilder) bild.setVisible(this.tag);
+    this.stellen();
+  };
+
+  private stellen() {
+    if (!this.tag) return;
+    for (const [i, bild] of this.bilder.entries()) {
+      const y = i < 2 ? this.panels[i].y : this.y + (i === 2 ? -1 : 1) * TORHALBE;
+      bild.setPosition(WIDTH, y).setDepth(tiefe(y));
+    }
   }
 
   place(y: number, objects: Fixture[]) {
@@ -43,6 +74,7 @@ export class Bergetor {
     for (const p of this.posts) p.setPosition(WIDTH, y);
     this.lift = -1;
     this.slide(0);
+    this.stellen();
   }
 
   slide(open: number) {
@@ -52,5 +84,6 @@ export class Bergetor {
       fixture.y = this.y + (i === 0 ? -1 : 1) * (0.5 + open) * TORHALBE;
       this.panels[i].setPosition(WIDTH, fixture.y);
     }
+    this.stellen();
   }
 }

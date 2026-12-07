@@ -3,6 +3,7 @@ import { LACKE, lackId } from "./lackiererei";
 import { schaden } from "./wagenschaden";
 import { DICHTE } from "./bildraum";
 import { unterAbschlepper } from "./abschlepper";
+import { BLECHSKALA, RICHTUNGEN, dampf, tagtextur } from "./blechtag";
 
 type Stift = CanvasRenderingContext2D;
 type Wagen = { x: number; y: number; rotation: number; altitude: number };
@@ -110,8 +111,11 @@ function textur(scene: Phaser.Scene) {
 export class Blechteile {
   readonly liegen: Phaser.GameObjects.Image[] = [];
   private readonly rauch: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly dampf: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly scene: Phaser.Scene;
   private truck?: Phaser.GameObjects.Image;
+  // A rendered picture by day shows: parts and smoke take its light.
+  private tag = false;
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     const qualm = scene.textures.createCanvas("qualm", 12, 12)!;
@@ -130,14 +134,26 @@ export class Blechteile {
         alpha: { start: 0.5, end: 0 },
       })
       .setDepth(3.3);
+    this.dampf = dampf(scene);
+    scene.events.on("renderlicht", this.beleuchten);
+    scene.events.once("shutdown", () => scene.events.off("renderlicht", this.beleuchten));
   }
+
+  private beleuchten = (licht?: string) => {
+    this.tag = licht === "tag";
+    // Painted now, so a hard hit's frame does not pay for it.
+    if (this.tag) tagtextur(this.scene);
+  };
 
   reset() {
     this.scene.tweens.killTweensOf(this.liegen);
     for (const teil of this.liegen) teil.destroy();
     this.liegen.length = 0;
-    this.rauch.killAll();
-    this.rauch.emitting = false;
+    for (const rauch of [this.rauch, this.dampf]) {
+      rauch.killAll();
+      rauch.emitting = false;
+    }
+    if (this.tag) tagtextur(this.scene);
   }
 
   drop(stufe: number, car: Wagen) {
@@ -145,20 +161,35 @@ export class Blechteile {
     const seite = stufe % 2 ? 1 : -1,
       dx = Math.cos(car.rotation),
       dy = Math.sin(car.rotation);
+    const grad = (car.rotation * 180) / Math.PI,
+      ziel = {
+        x: car.x - dx * 9 - dy * seite * 15,
+        y: car.y - dy * 9 + dx * seite * 15,
+        duration: 460,
+        ease: "Cubic.Out",
+      };
+    if (this.tag) {
+      // An image's `z` draws nothing: here it carries the part's heading, which picks its frame.
+      const feld = (stufe - 2) * RICHTUNGEN,
+        bild = (z: number) => feld + (((Math.round(-z / 22.5) % RICHTUNGEN) + RICHTUNGEN) % RICHTUNGEN),
+        teil = this.scene.add.image(car.x, car.y, tagtextur(this.scene), bild(grad)).setDepth(2.7);
+      teil.setScale(BLECHSKALA).setZ(grad);
+      this.liegen.push(teil);
+      this.scene.tweens.add({
+        targets: teil,
+        ...ziel,
+        z: grad + seite * (60 + 25 * stufe),
+        onUpdate: () => teil.setFrame(bild(teil.z)),
+      });
+      return;
+    }
     const teil = this.scene.add
       .image(car.x, car.y, textur(this.scene), stufe - 2)
       .setScale(0.38 / K)
       .setDepth(2.7)
       .setFlipY(seite < 0);
     this.liegen.push(teil);
-    this.scene.tweens.add({
-      targets: teil,
-      x: car.x - dx * 9 - dy * seite * 15,
-      y: car.y - dy * 9 + dx * seite * 15,
-      angle: (car.rotation * 180) / Math.PI + seite * (60 + 25 * stufe),
-      duration: 460,
-      ease: "Cubic.Out",
-    });
+    this.scene.tweens.add({ targets: teil, ...ziel, angle: grad + seite * (60 + 25 * stufe) });
   }
 
   // The parts lie above the yard's 3D layer, which also draws the ground, the car and the tow truck: a part the car or
@@ -178,9 +209,11 @@ export class Blechteile {
   }
 
   smoke(car: Wagen) {
-    this.rauch.emitting = schaden.stufe >= 5;
-    if (!this.rauch.emitting) return;
-    this.rauch.setPosition(
+    const rauch = this.tag ? this.dampf : this.rauch;
+    (this.tag ? this.rauch : this.dampf).emitting = false;
+    rauch.emitting = schaden.stufe >= 5;
+    if (!rauch.emitting) return;
+    rauch.setPosition(
       car.x + 11 * Math.cos(car.rotation),
       car.y + 11 * Math.sin(car.rotation) - car.altitude - 7,
     );

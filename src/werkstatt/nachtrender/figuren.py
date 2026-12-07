@@ -1,6 +1,6 @@
 """Night study: renders the game's moving models as sprite sheets, lit for the night street.
 
-blender -b -P figuren.py -- <assets dir> <out dir> [wagen|teile|roller|stadt|eis|wind|schneemann] [tag]
+blender -b -P figuren.py -- <assets dir> <out dir> [wagen|teile|roller|stadt|eis|wind|schneemann|schnee|blech] [tag]
 
 Every sheet comes twice: `dunkel` in the cold light of the sky alone, `hell` with a sodium lamp overhead. The game
 lays the lit one over the dark one, the more the nearer a lamp stands. The camera is the street render's:
@@ -22,6 +22,10 @@ laid out in `stadt.json` like `teile.json`.
 bow at 16 headings through the arc it swings (`bogen` in `eis.json`: where the arc starts and how wide it is).
 `wind`: the windsocks' cloth alone, whose pole stands in the map: 24 frames of one slow sway in the wind, all blowing
 the same way (`windsack.ts`), laid out in `wind.json`.
+`blech`: what the car loses as it is dented (`blechteile.ts`: hub cap, door, exhaust, tailgate, 16 headings each,
+lying flat) and the tow gate (`bergetor.ts`: one sliding leaf and one post), built here, laid out in `blech.json`.
+Door and tailgate are in white paint, and the frames `<name>-lack` on the same sheet show their bodywork alone, so
+the game can tint them like the car.
 """
 import bpy, json, math, os, sys
 import numpy as np
@@ -196,7 +200,12 @@ def wagen(stufe):
     rendern(s, lampe, f"{AUS}/wagen-{stufe}", [(k % 8 * feld, k // 8 * feld, feld) for k in range(64)])
     if TAG:
         return
-    # The bodywork alone, white on nothing: every other material turns black and the light goes out.
+    lackmaske(s, hg, f"{AUS}/wagen-{stufe}-lack.png")
+
+
+def lackmaske(s, hg, pfad):
+    """The bodywork alone, white on nothing: every other material turns black and the light goes out. Returns the
+    picture's alpha, rows from the bottom."""
     for m in bpy.data.materials:
         n, l = m.node_tree.nodes, m.node_tree.links
         em = n.new("ShaderNodeEmission")
@@ -209,11 +218,11 @@ def wagen(stufe):
     for o in s.objects:
         if o.type == "MESH" and o.is_shadow_catcher:
             o.hide_render = True
-    pfad = f"{AUS}/wagen-{stufe}-lack.png"
     s.render.filepath = pfad
     bpy.ops.render.render(write_still=True)
     bild = bpy.data.images.load(pfad)
-    px = np.array(bild.pixels[:], dtype=np.float32).reshape(breit, breit, 4)
+    breit, hoch = bild.size
+    px = np.array(bild.pixels[:], dtype=np.float32).reshape(hoch, breit, 4)
     px[..., 3] = px[..., 0]
     px[..., :3] = 1
     bild.alpha_mode = "STRAIGHT"
@@ -221,6 +230,7 @@ def wagen(stufe):
     bild.filepath_raw = pfad
     bild.file_format = "PNG"
     bild.save()
+    return px[..., 3]
 
 
 def teile():
@@ -527,6 +537,161 @@ def schnee():
     print("schnee")
 
 
+def blech():
+    """What the car loses as it is dented and the tow gate, which the game has no models of. Everything is built in
+    the picture's own metres (7.3 world units each), so the game draws a frame at one sheet pixel per `DICHTE`."""
+    stoff = {}
+
+    def werkstoffe():
+        s_ = spielmesh.stoff
+        stoff.update({
+            "karosse": s_("karosse", 0.32, 0.25, 1.0, farbe=(0.8, 0.8, 0.8)),
+            "scheibe": s_("scheibe", 0.04, farbe=(0.012, 0.016, 0.02)),
+            "chrom": s_("chrom", 0.22, 0.95, farbe=(0.78, 0.8, 0.83)),
+            "gummi": s_("gummi", 0.8, farbe=(0.012, 0.012, 0.014)),
+            "rost": s_("rost", 0.75, 0.5, farbe=(0.23, 0.1, 0.05)),
+            "topf": s_("topf", 0.55, 0.8, farbe=(0.33, 0.3, 0.29)),
+            "schild": s_("schild", 0.4, farbe=(0.85, 0.8, 0.62)),
+            "stahl": s_("stahl", 0.5, 0.7, farbe=(0.2, 0.22, 0.24)),
+            "beton": s_("beton", 0.9, farbe=(0.36, 0.36, 0.34)),
+            "licht": s_("licht", 0.3, farbe=(1.0, 0.35, 0.02)),
+            "warn": s_("warn", 0.5, lack=0.3, farbe=(0.9, 0.55, 0.03)),
+        })
+        # The leaf's top in yellow and black, slanted stripes along its length.
+        n, l = stoff["warn"].node_tree.nodes, stoff["warn"].node_tree.links
+        wo, quer, band = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeVectorMath"), n.new("ShaderNodeMath")
+        quer.operation, band.operation = "DOT_PRODUCT", "PINGPONG"
+        quer.inputs[1].default_value, band.inputs[1].default_value = (1.4, 1.4, 0), 0.5
+        kante = n.new("ShaderNodeMath")
+        kante.operation, kante.inputs[1].default_value = "GREATER_THAN", 0.25
+        misch = n.new("ShaderNodeMix")
+        misch.data_type = "RGBA"
+        misch.inputs["A"].default_value, misch.inputs["B"].default_value = (0.015, 0.015, 0.018, 1), (0.9, 0.55, 0.03, 1)
+        l.new(wo.outputs["Object"], quer.inputs[0])
+        l.new(quer.outputs["Value"], band.inputs[0])
+        l.new(band.outputs[0], kante.inputs[0])
+        l.new(kante.outputs[0], misch.inputs["Factor"])
+        l.new(misch.outputs["Result"], next(k for k in n if k.type == "BSDF_PRINCIPLED").inputs["Base Color"])
+
+    def teil(eltern, art, ort_, mass, mat, drehung=(0, 0, 0), rund=0.012):
+        if art == "rohr":
+            bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=1, depth=1, location=ort_, rotation=drehung)
+        elif art == "kugel":
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=ort_, rotation=drehung)
+        else:
+            bpy.ops.mesh.primitive_cube_add(size=1, location=ort_, rotation=drehung)
+        o = bpy.context.object
+        o.scale, o.parent = mass, eltern
+        o.data.materials.append(stoff[mat])
+        if art == "kiste" and rund:  # a sheet-metal edge is never sharp
+            bpy.ops.object.transform_apply(scale=True)
+            fase = o.modifiers.new("fase", "BEVEL")
+            fase.width, fase.segments = rund, 3
+        bpy.ops.object.shade_smooth()
+        return o
+
+    def kappe(o):
+        teil(o, "rohr", (0, 0, 0.03), (0.37, 0.37, 0.03), "chrom")
+        teil(o, "kugel", (0, 0, 0.04), (0.33, 0.33, 0.06), "chrom")
+        teil(o, "kugel", (0, 0, 0.09), (0.11, 0.11, 0.035), "topf")
+        for k in range(8):
+            w = math.pi * k / 4
+            teil(o, "rohr", (0.235 * math.cos(w), 0.235 * math.sin(w), 0.082), (0.04, 0.04, 0.01), "gummi")
+        o.rotation_euler[1] = math.radians(5)  # it lies on its rim
+
+    def tuer(o):
+        teil(o, "kiste", (0, -0.13, 0.045), (1.32, 0.5, 0.07), "karosse", rund=0.03)
+        for x in (-0.63, 0.63):
+            teil(o, "kiste", (x, 0.24, 0.04), (0.06, 0.3, 0.05), "karosse")
+        teil(o, "kiste", (0, 0.38, 0.04), (1.32, 0.05, 0.05), "karosse")
+        teil(o, "kiste", (0, 0.24, 0.03), (1.2, 0.26, 0.015), "scheibe", rund=0)
+        teil(o, "kiste", (0.42, 0.02, 0.09), (0.16, 0.035, 0.03), "chrom", rund=0.01)
+        teil(o, "kiste", (0, -0.2, 0.085), (1.3, 0.035, 0.012), "gummi", rund=0.004)
+        teil(o, "kiste", (0, -0.36, 0.085), (1.3, 0.025, 0.012), "chrom", rund=0.004)
+        o.rotation_euler[0] = math.radians(3)
+
+    def rohr(o):
+        teil(o, "rohr", (0.1, 0, 0.06), (0.04, 0.04, 1.5), "rost", (0, math.pi / 2, 0))
+        teil(o, "rohr", (-0.28, 0, 0.11), (0.11, 0.15, 0.5), "topf", (0, math.pi / 2, 0))
+        teil(o, "rohr", (0.82, 0, 0.06), (0.05, 0.05, 0.14), "chrom", (0, math.pi / 2, 0))
+        teil(o, "rohr", (-0.72, 0.08, 0.06), (0.04, 0.04, 0.28), "rost", (0, math.pi / 2, math.radians(-38)))
+        teil(o, "kiste", (0.4, 0, 0.11), (0.05, 0.12, 0.012), "rost", rund=0)
+
+    def klappe(o):
+        teil(o, "kiste", (0, -0.25, 0.05), (1.52, 0.44, 0.08), "karosse", rund=0.035)
+        for x in (-0.72, 0.72):
+            teil(o, "kiste", (x, 0.2, 0.045), (0.08, 0.5, 0.06), "karosse")
+        teil(o, "kiste", (0, 0.44, 0.045), (1.52, 0.07, 0.06), "karosse")
+        teil(o, "kiste", (0, 0.2, 0.035), (1.38, 0.44, 0.015), "scheibe", rund=0)
+        teil(o, "kiste", (0, -0.3, 0.095), (0.4, 0.11, 0.012), "schild", rund=0.004)
+        teil(o, "kiste", (0, -0.14, 0.1), (0.3, 0.035, 0.03), "chrom", rund=0.01)
+        teil(o, "kiste", (0.2, 0.12, 0.06), (0.03, 0.34, 0.015), "gummi", (0, 0, math.radians(35)), rund=0)
+        o.rotation_euler[0] = math.radians(-3)
+
+    def fluegel(o):
+        """One sliding leaf, as long as the fence is open for (`TORHALBE` in kursrand.ts), running north."""
+        lang = 36 * M / STAUCH  # the picture foreshortens the ground's north
+        teil(o, "kiste", (0, 0, 0.4), (0.34, lang, 0.62), "stahl", rund=0.02)
+        teil(o, "kiste", (0, 0, 0.73), (0.5, lang, 0.06), "stahl", rund=0.02)
+        teil(o, "kiste", (0, 0, 0.77), (0.4, lang - 0.1, 0.04), "warn", rund=0.01)
+        for y in (-0.42, 0.42):
+            teil(o, "rohr", (0, y * lang, 0.08), (0.08, 0.08, 0.3), "gummi", (0, math.pi / 2, 0))
+
+    def pfosten(o):
+        teil(o, "kiste", (0, 0, 0.1), (0.8, 0.56, 0.2), "beton", rund=0.03)
+        teil(o, "kiste", (0, 0, 0.7), (0.62, 0.4, 1.1), "stahl", rund=0.03)
+        teil(o, "kiste", (0, 0, 1.28), (0.7, 0.48, 0.08), "beton", rund=0.02)
+        teil(o, "kugel", (0, 0, 1.36), (0.1, 0.1, 0.1), "licht")
+
+    # name, headings, frame in world units, where the ground point sits in the frame, what builds it
+    liste = [
+        ("torfluegel", 1, 48, 0.5, fluegel),
+        ("torpfosten", 1, 36, 0.62, pfosten),
+        ("blechkappe", 16, 18, 0.5, kappe),
+        ("blechtuer", 16, 18, 0.5, tuer),
+        ("blechrohr", 16, 18, 0.5, rohr),
+        ("blechklappe", 16, 18, 0.5, klappe),
+        ("blechtuer-lack", 16, 18, 0.5, None),
+        ("blechklappe-lack", 16, 18, 0.5, None),
+    ]
+    breit, x, y, zeile, plan = 2048, 0, 0, 0, {}
+    for name, zahl, einheiten, fuss, _ in liste:
+        feld = round(einheiten * DICHTE)
+        if x + zahl * feld > breit:
+            x, y, zeile = 0, y + zeile, 0
+        plan[name] = {"x": x, "y": y, "feld": feld, "zahl": zahl, "spalten": zahl, "mass": 7.3, "fuss": fuss}
+        x, zeile = x + zahl * feld, max(zeile, feld)
+    hoch = y + zeile
+    s, lampe, hg = szene(breit, hoch)
+    werkstoffe()  # after the scene, which starts from an empty file
+    felder = []
+    for name, zahl, _, fuss, baue in liste:
+        p = plan[name]
+        for k in range(zahl if baue else 0):
+            o = bpy.data.objects.new(name, None)
+            s.collection.objects.link(o)
+            baue(o)
+            o.location = ort(p["x"] + (k + 0.5) * p["feld"], p["y"] + fuss * p["feld"], breit, hoch)
+            o.rotation_euler[2] = 2 * math.pi * k / zahl
+            felder.append((p["x"] + k * p["feld"], p["y"], p["feld"]))
+    rendern(s, lampe, f"{AUS}/blech", felder)
+    # The bodywork of door and tailgate, each under its own frames' name with `-lack`.
+    maske = lackmaske(s, hg, f"{AUS}/blech-lack.png")
+    os.remove(f"{AUS}/blech-lack.png")
+    for licht in ("tag",) if TAG else ("dunkel", "hell"):
+        bild = bpy.data.images.load(f"{AUS}/blech-{licht}.png")
+        px = np.array(bild.pixels[:], dtype=np.float32).reshape(hoch, breit, 4)
+        for name in ("blechtuer", "blechklappe"):
+            von, nach = plan[name], plan[name + "-lack"]
+            oben = lambda p: slice(hoch - p["y"] - p["feld"], hoch - p["y"])  # rows count from the bottom
+            px[oben(nach), :16 * nach["feld"], :3] = 1
+            px[oben(nach), :16 * nach["feld"], 3] = maske[oben(von), :16 * von["feld"]]
+        bild.pixels[:] = px.ravel()
+        bild.save()
+    json.dump({"breit": breit, "hoch": hoch, "dichte": DICHTE, "teile": plan}, open(f"{AUS}/blech.json", "w"), indent=1)
+    print("blech", breit, hoch)
+
+
 def farbe(hexa):
     return tuple(spielmesh.linear(int(hexa[i:i + 2], 16)) for i in (1, 3, 5))
 
@@ -702,6 +867,9 @@ if NUR == "schneemann":
     raise SystemExit
 if NUR == "schnee":
     schnee()
+    raise SystemExit
+if NUR == "blech":
+    blech()
     raise SystemExit
 if NUR == "stadt":
     stadt()

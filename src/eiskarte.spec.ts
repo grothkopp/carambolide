@@ -76,3 +76,72 @@ test("Hase und Möwe sind gerenderte Bilder, solange die gemalte Karte liegt", a
   await offen(page, "&grafik=comic");
   expect(await tiere(page)).toBe(-1);
 });
+
+// What the game still drew itself on a painted map takes the map's light too (Stefan, 7 December 2026): the tow
+// gate and what the car loses are rendered pictures, the smoke a pale puff, a tyre track a groove with a lit edge.
+const hofteile = (page: Page) =>
+  page.evaluate<{
+    tor: number[];
+    gezeichnet: boolean;
+    teile: string[];
+    richtungen: number;
+    dampf: boolean[];
+    spur: number[];
+  }>(`(async () => {
+    const s = ${yard}, liste = s.children.list, fluegel = s.objects.filter((o) => o.mesh === "bergetor");
+    for (let i = 0; i < 7; i++) s.wear.dent(0.9);
+    const teil = s.wear.teile.liegen[1], bilder = new Set();
+    for (let i = 0; i < 30; i++) {
+      bilder.add(teil.frame.name);
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    // A track on the field, where it is painted into the tracks' own picture.
+    s.car.setPosition(160, s.ground.height / 2).setRotation(0.4);
+    s.tracks.beginShot(s.car, 0);
+    s.tracks.extend(30);
+    const c = s.tracks.history[0].canvas, d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let hell = 0, dunkel = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      if (d[i] > 200) hell++;
+      else if (d[i] < 40 && d[i + 2] < 40) dunkel++;
+    }
+    return {
+      tor: liste.filter((o) => o.name === "torbild" && o.visible).map((o) => o.y).sort((a, b) => a - b)
+        .map((y, i) => (i === 1 || i === 2 ? y - fluegel[i - 1].y : 0)),
+      gezeichnet: liste.filter((o) => o.name === "torfluegel").some((o) => o.visible),
+      teile: s.wear.teile.liegen.map((t) => t.texture.key),
+      richtungen: bilder.size,
+      dampf: [s.wear.teile.dampf.emitting, s.wear.teile.rauch.emitting],
+      spur: [hell, dunkel],
+    };
+  })()`);
+
+test("Tor, abgefallene Teile, Rauch und Spuren stehen im Licht der gemalten Karte", async ({ page }) => {
+  const errors = collectErrors(page);
+  await offen(page);
+  await expect
+    .poll(() => page.evaluate(`${yard}.children.list.some((o) => o.name === "nachtvorn")`))
+    .toBe(true);
+  const tag = await hofteile(page);
+  // Two posts and two leaves, each leaf where its fixture is.
+  expect.soft(tag.tor).toEqual([0, 0, 0, 0]);
+  expect.soft(tag.gezeichnet).toBe(false);
+  expect.soft(tag.teile).toEqual(Array.from({ length: 5 }, () => "tagblech-hof"));
+  // A part turns through its frames as it slides off.
+  expect.soft(tag.richtungen).toBeGreaterThan(1);
+  expect.soft(tag.dampf).toEqual([true, false]);
+  expect.soft(tag.spur[0]).toBeGreaterThan(0);
+  expect.soft(tag.spur[1]).toBe(0);
+  expect(errors).toEqual([]);
+
+  // The game's own picture keeps its drawing.
+  await offen(page, "&grafik=comic");
+  const comic = await hofteile(page);
+  expect.soft(comic.tor).toEqual([]);
+  expect.soft(comic.gezeichnet).toBe(true);
+  expect.soft(comic.teile).toEqual(Array.from({ length: 5 }, () => "blechteile-hof"));
+  expect.soft(comic.dampf).toEqual([false, true]);
+  expect.soft(comic.spur[0]).toBe(0);
+  expect.soft(comic.spur[1]).toBeGreaterThan(0);
+});

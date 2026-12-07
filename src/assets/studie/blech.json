@@ -1,0 +1,79 @@
+{
+  "breit": 2048,
+  "hoch": 736,
+  "dichte": 5.333333333333333,
+  "teile": {
+    "torfluegel": {
+      "x": 0,
+      "y": 0,
+      "feld": 256,
+      "zahl": 1,
+      "spalten": 1,
+      "mass": 7.3,
+      "fuss": 0.5
+    },
+    "torpfosten": {
+      "x": 256,
+      "y": 0,
+      "feld": 192,
+      "zahl": 1,
+      "spalten": 1,
+      "mass": 7.3,
+      "fuss": 0.62
+    },
+    "blechkappe": {
+      "x": 448,
+      "y": 0,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 7.3,
+      "fuss": 0.5
+    },
+    "blechtuer": {
+      "x": 0,
+      "y": 256,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 7.3,
+      "fuss": 0.5
+    },
+    "blechrohr": {
+      "x": 0,
+      "y": 352,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 7.3,
+      "fuss": 0.5
+    },
+    "blechklappe": {
+      "x": 0,
+      "y": 448,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 7.3,
+      "fuss": 0.5
+    },
+    "blechtuer-lack": {
+      "x": 0,
+      "y": 544,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 7.3,
+      "fuss": 0.5
+    },
+    "blechklappe-lack": {
+      "x": 0,
+      "y": 640,
+      "feld": 96,
+      "zahl": 16,
+      "spalten": 16,
+      "mass": 7.3,
+      "fuss": 0.5
+    }
+  }
+}

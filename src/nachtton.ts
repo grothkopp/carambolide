@@ -6,7 +6,7 @@ import type Phaser from "phaser";
 // with a rendered stand-in (`nachtreihe-stadt`, the city's e-scooters from `werkstatt/nachtrender/figuren.py`, which
 // looked flat beside the rendered props, Stefan, 6 December 2026) takes that instead, in its layout. By day nothing
 // is darkened; only the day's stand-ins come in (`tagreihe-eis`, the ice world's snowmen, and `tagkleintiere`, its
-// hare and gull).
+// hare and gull), and fallen parts and smoke bring their own day pictures (`blechteile.ts`).
 // A stand-in that holds only some of a sheet's frames: a strip of squares, these frames in this order.
 const FELDER: Record<string, string[]> = { tagkleintiere: ["hase0", "hase1", "moewe0", "moewe1"] };
 const TON = "rgba(7, 11, 26, 0.6)",

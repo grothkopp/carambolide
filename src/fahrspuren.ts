@@ -5,6 +5,10 @@ import { WIDTH, fieldHeight } from "./bildraum";
 const REAR = 8,
   SCALE = 2;
 const TREAD = "#211e24";
+// On a rendered picture by day (the ice world's low sun from the west) a track is a groove in snow and frost: its
+// floor in blue shadow, and the wall that faces the sun lit. The dark line reads on snow, the pale one on bare ice.
+const RILLE = "#1c3764",
+  KANTE = "#fff1dc";
 const OPACITY = [0.48, 0.31, 0.18, 0.09];
 export const TRACK_HEIGHT = 256;
 
@@ -17,6 +21,7 @@ export class SandTracks {
   private readonly pawprints: { x: number; y: number }[] = [];
   private floor?: (ctx: CanvasRenderingContext2D, scale: number) => void;
   private burnout = 0;
+  private tag = false;
   private composed = -1;
   private distance = 0;
   private x = 0;
@@ -39,8 +44,16 @@ export class SandTracks {
       return ctx;
     });
     scene.events.on("prerender", this.compose, this);
-    scene.events.once("shutdown", () => scene.events.off("prerender", this.compose, this));
+    scene.events.on("renderlicht", this.beleuchten);
+    scene.events.once("shutdown", () => {
+      scene.events.off("prerender", this.compose, this);
+      scene.events.off("renderlicht", this.beleuchten);
+    });
   }
+
+  private beleuchten = (licht?: string) => {
+    this.tag = this.anlauf.tag = licht === "tag";
+  };
 
   setFloor(draw?: (ctx: CanvasRenderingContext2D, scale: number) => void) {
     this.floor = draw;
@@ -119,12 +132,23 @@ export class SandTracks {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.fillStyle = TREAD;
-    for (const y of [-6, 4]) ctx.fillRect(from, y, end - from, 2);
-    if (this.burnout > 0 && from < this.burnout) {
-      const burnEnd = Math.min(end, this.burnout);
+    const burnEnd = this.burnout > 0 && from < this.burnout ? Math.min(end, this.burnout) : from;
+    if (this.tag) {
+      // The lit wall is the one on the groove's east side.
+      const ost = Math.sin(this.angle) < 0 ? 1 : -1;
+      for (const y of [-6, 4]) {
+        ctx.fillStyle = RILLE;
+        ctx.fillRect(from, y + 0.3, end - from, 1.4);
+        // Spinning wheels dig deeper.
+        if (burnEnd > from) ctx.fillRect(from, y - 0.3, burnEnd - from, 2.6);
+        ctx.fillStyle = KANTE;
+        ctx.fillRect(from, y + 1 + ost * 1.3 - 0.6, end - from, 1.2);
+      }
+    } else {
+      ctx.fillStyle = TREAD;
+      for (const y of [-6, 4]) ctx.fillRect(from, y, end - from, 2);
       ctx.fillStyle = "#16111c";
-      for (const y of [-6.5, 3.5]) ctx.fillRect(from, y, burnEnd - from, 3);
+      if (burnEnd > from) for (const y of [-6.5, 3.5]) ctx.fillRect(from, y, burnEnd - from, 3);
     }
     ctx.restore();
     this.revision++;
@@ -133,8 +157,8 @@ export class SandTracks {
   rebound(car: Phaser.GameObjects.Container, heading: number) {
     const sweep = Math.atan2(Math.sin(heading - car.rotation), Math.cos(heading - car.rotation));
     const ctx = this.history[0];
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = TREAD;
+    ctx.lineWidth = this.tag ? 1.4 : 2;
+    ctx.strokeStyle = this.tag ? RILLE : TREAD;
     for (const wheel of [-5, 5]) {
       const from = car.rotation + Math.atan2(wheel, -REAR);
       ctx.beginPath();
