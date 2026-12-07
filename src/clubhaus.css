@@ -669,6 +669,8 @@
   align-self: end;
 }
 .kartenfenster {
+  /* The world's map picture, which `weltatlas.ts` sets: the blurred backdrop of the whole-map view. */
+  --welt: none;
   grid-area: 2 / 1;
   overflow: auto;
   overscroll-behavior: contain;
@@ -740,8 +742,15 @@
   border: 2px solid #fff1c8;
   border-radius: 50%;
   background: #213e44;
-  box-shadow: 1px 3px #302534;
+  /* A dark ring, so a stop stands out on snow and grey streets too. */
+  box-shadow:
+    0 0 0 3px #1a141e8c,
+    1px 3px #302534;
   z-index: -1;
+}
+/* The course's name beside its stop, on a large screen only. */
+.weltkarte button span {
+  display: none;
 }
 .weltkarte button[aria-pressed="true"] {
   color: #302534;
@@ -769,10 +778,10 @@
 .weltkarte button.geplant::before,
 .weltkarte button.gesperrt::before {
   border-style: dashed;
-  background: #54454a;
+  background: #3c3140;
 }
 .weltkarte button.gesperrt {
-  color: #cfc3b3;
+  color: #f3e8d6;
 }
 .weltkarte button.gesperrt::after {
   content: "🔒";
@@ -823,5 +832,58 @@
   .welt-pfeil {
     min-height: 44px;
     padding: 2px 7px;
+  }
+}
+/* On a large screen the whole map of a world stands in the window, over a dimmed, blurred copy of itself, with
+   bigger stops that carry their course's name (Stefan, 7 December 2026: stretched to the width of a desktop the map
+   showed a slice, with stops off it, and its small grey numbers were hard to find). */
+@media (orientation: landscape) and (min-height: 560px) {
+  .kartenfenster {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  /* The whole map shows: nothing lies above or below it to count. */
+  .karten-mehr {
+    display: none;
+  }
+  .kartenfenster::before {
+    content: "";
+    position: absolute;
+    inset: -32px;
+    z-index: -1;
+    background: var(--welt) center / cover;
+    filter: blur(18px) brightness(0.45);
+  }
+  .weltkarte {
+    width: auto;
+    height: 100%;
+    min-height: 0;
+    margin-inline: auto;
+  }
+  .weltkarte button {
+    width: 56px;
+    height: 56px;
+    font-size: 20px;
+  }
+  .weltkarte button span {
+    display: block;
+    position: absolute;
+    left: calc(100% - 8px);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 3px 9px;
+    border-radius: 5px;
+    background: #2a2330e6;
+    color: #fff1d2;
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.25;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .weltkarte button[aria-pressed="true"] span {
+    background: #ffcf61;
+    color: #302534;
   }
 }

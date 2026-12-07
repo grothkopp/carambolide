@@ -23,8 +23,9 @@ function makeButtons(
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = className;
-    // A stop carries its number; a world's dot draws itself.
-    if (className === "halt") btn.textContent = String(i + 1);
+    // A stop carries its number, and its course's name, which shows beside it on a large screen; a world's dot
+    // draws itself.
+    if (className === "halt") btn.append(String(i + 1), document.createElement("span"));
     btn.addEventListener("click", () => choose(i), { signal });
     parent.append(btn);
     return btn;
@@ -43,6 +44,7 @@ function placeStops(stops: HTMLButtonElement[], world: World, selected: number, 
     stop.style.top = b.y + "%";
     stop.dataset.course = b.id;
     stop.setAttribute("aria-label", tr(b.name));
+    stop.querySelector("span")!.textContent = tr(b.name);
     stop.setAttribute("aria-pressed", String(i === selected));
     if (!playable(b.id)) {
       stop.classList.add("geplant");
@@ -95,6 +97,8 @@ function paintMap(dialog: HTMLDialogElement, world: World, selected: number, sco
   const art = dialog.querySelector<HTMLImageElement>(".weltkarte img")!;
   const src = maps[worlds.indexOf(world)];
   if (art.getAttribute("src") !== src) art.src = src;
+  // On a large screen the whole map stands in the middle, over a dimmed and blurred copy of itself.
+  dialog.querySelector<HTMLElement>(".kartenfenster")!.style.setProperty("--welt", `url("${src}")`);
   art.alt = tr(world.ort);
   dialog.querySelector(".weltlinie")!.textContent = tr(course.linie);
   dialog.querySelector(".weltleben")!.textContent = tr(world.leben);

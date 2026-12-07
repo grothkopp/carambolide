@@ -7,36 +7,36 @@
       {
         "name": "Übungshof",
         "id": "hof",
-        "x": 41,
-        "y": 53,
+        "x": 49,
+        "y": 52,
         "linie": "Ziele auf die schräge Leitplanke in der ersten Ecke. Zieh zurück und lass los. Am Kran im P parken."
       },
       {
         "name": "Prallhof",
         "id": "prallhof",
-        "x": 67,
-        "y": 32,
+        "x": 64,
+        "y": 42,
         "linie": "Zwei spitze Kehren vor dem Wrack. Wer die erste Bande schräg trifft, rollt über mehrere Kanten durch die Gasse."
       },
       {
         "name": "Verladeplatz",
         "id": "verladeplatz",
-        "x": 32,
-        "y": 35,
+        "x": 52,
+        "y": 33,
         "linie": "Beim Abschlag liegt das Ziel im Rücken. Um die Haarnadel zurück zum Bus, dann über die Rampe zum P."
       },
       {
         "name": "Staubtrichter",
         "id": "staubtrichter",
-        "x": 53,
-        "y": 72,
+        "x": 51,
+        "y": 24,
         "linie": "Vier Kehren im Zickzack. Wer jede Gerade mittig nimmt, prallt von Bande zu Bande in die nächste."
       },
       {
         "name": "Kippwerk",
         "id": "kippwerk",
-        "x": 72,
-        "y": 12,
+        "x": 67,
+        "y": 18,
         "linie": "Ein Sprint durch die Schrottsperre in den Steinbruch. Den Keil am X lösen, damit Kies die Senke zum Parkplatz füllt."
       }
     ]
