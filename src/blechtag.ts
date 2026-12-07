@@ -4,8 +4,8 @@ import { tagteil } from "./nachtfiguren";
 
 type Sonne = NonNullable<Parameters<typeof tagteil>[1]>;
 
-// What the car loses and its smoke on a rendered picture by day (Stefan, 7 December 2026: bring them into the
-// painted maps' style too), for `blechteile.ts`.
+// What the car loses on a rendered picture and its smoke on one by day (Stefan, 7 December 2026: bring them into
+// the painted maps' style too), for `blechteile.ts`.
 // The parts are rendered (`figuren.py blech`), in the order of `teile` in `blechteile.ts`: 16 headings
 // each, so a part turns by its frame and the sun stays where it is. Door and tailgate are in white paint, and the
 // paint shop's colour is multiplied into them through their mask frames, as into the car (`nachtwagen.ts`).
@@ -21,7 +21,7 @@ const reihe = (breit: number, hoch: number) => {
   return canvas.getContext("2d")!;
 };
 
-// The parts under a day's sun in the paint the car has now: a texture of its own, frame
+// The parts in a picture's light in the paint the car has now: a texture of its own, frame
 // `part * RICHTUNGEN + heading`.
 export function tagtextur(scene: Phaser.Scene, sonne: Sonne) {
   const key = `${sonne}blech-${lackId()}`;

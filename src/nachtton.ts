@@ -4,11 +4,16 @@ import type Phaser from "phaser";
 // things, parts fallen off the car, its smoke): darkened and cooled in place while a rendered street shows, and
 // put back when none does. The Canvas renderer has no tint, so the colour has to be in the texture. A painted sheet
 // with a rendered stand-in (`nachtreihe-stadt`, the city's e-scooters from `werkstatt/nachtrender/figuren.py`, which
-// looked flat beside the rendered props, Stefan, 6 December 2026) takes that instead, in its layout. By day nothing
+// looked flat beside the rendered props, Stefan, 6 December 2026) takes that instead, in its layout, and so do the
+// city's pigeons, bats and newspaper (`nachtkleintiere`), which looked flat on the painted map. By day nothing
 // is darkened; only the day's stand-ins come in (`tagreihe-eis`, the ice world's snowmen, and `tagkleintiere`, its
-// hare and gull), and fallen parts and smoke bring their own day pictures (`blechteile.ts`).
+// hare and gull), and smoke brings its own day picture; fallen parts are rendered pictures in every light
+// (`blechteile.ts`), so their painted sheet is darkened only where one fell before the picture showed.
 // A stand-in that holds only some of a sheet's frames: a strip of squares, these frames in this order.
-const FELDER: Record<string, string[]> = { tagkleintiere: ["hase0", "hase1", "moewe0", "moewe1"] };
+const FELDER: Record<string, string[]> = {
+  tagkleintiere: ["hase0", "hase1", "moewe0", "moewe1"],
+  nachtkleintiere: ["taube0", "taube1", "taubenflug0", "taubenflug1", "fleder0", "fleder1", "zeitung0"],
+};
 const TON = "rgba(7, 11, 26, 0.6)",
   GEMALT = /^(kleintiere|kaputtreihe-|blechteile-|qualm)/,
   echt = new Map<string, { von: HTMLCanvasElement; kopie: HTMLCanvasElement }>(),

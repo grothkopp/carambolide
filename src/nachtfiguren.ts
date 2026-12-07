@@ -18,6 +18,7 @@ import blechTag from "./assets/studie/blech-tag.webp";
 import teileNachmittag from "./assets/studie/teile-nachmittag.webp";
 import windNachmittag from "./assets/studie/wind-nachmittag.webp";
 import blechNachmittag from "./assets/studie/blech-nachmittag.webp";
+import blechNacht from "./assets/studie/blech-nacht.webp";
 import wuestenplan from "./assets/studie/wueste.json";
 import wuesteNachmittag from "./assets/studie/wueste-nachmittag.webp";
 import type { Licht as Tageslicht } from "./nachtwagen";
@@ -48,7 +49,8 @@ const DICHTE = plan.dichte;
 // mechanisms (`eis`), the desert yards' (`wueste`), the windsocks' cloth (`wind`) or what the car loses and the tow
 // gate (`blech`, which `blechteile.ts` and `bergetor.ts` place themselves). By night a set has a dark and a lit
 // sheet, by day one under that day's sun (`tag`, `nachmittag`), each where it has them at all: the city's vehicles
-// never leave the night, the ice world's never its day.
+// never leave the night, the ice world's never its day. Gate and fallen parts are single sprites, which nothing mixes
+// by the lamps: their set has one sheet for the night too (`nacht`), halfway between a dark and a lit one.
 type Sonne = Exclude<Tageslicht, "nacht">;
 type Tagblatt = { key: string; url: string };
 type Blatt = {
@@ -56,6 +58,7 @@ type Blatt = {
   keys: readonly string[];
   dunkel?: string;
   hell?: string;
+  nacht?: Tagblatt;
   tag?: Tagblatt;
   nachmittag?: Tagblatt;
 };
@@ -85,6 +88,8 @@ const SAETZE: Blatt[] = [
     {
       teile: blechplan.teile,
       keys: [],
+      // `nachtblech-nacht` is the parts' own texture in the paint Night shift (`blechtag.ts`).
+      nacht: { key: "nachtblech-halb", url: blechNacht },
       tag: { key: "nachtblech-tag", url: blechTag },
       nachmittag: { key: "nachtblech-nachmittag", url: blechNachmittag },
     },
@@ -126,8 +131,12 @@ function bildfeld(t: Teil, m: Model) {
 export const sonne = (licht?: string): Sonne | undefined =>
   licht === "tag" || licht === "nachmittag" ? licht : undefined;
 
-// A set's day sheet under a light's sun, if it has one.
-const sonnenblatt = (b: Blatt, licht: Tageslicht) => (licht === "nacht" ? undefined : b[licht]);
+// The light a rendered picture has, if one shows: gate and fallen parts are rendered in each.
+export const bildlicht = (licht?: string): Tageslicht | undefined =>
+  licht === "nacht" ? licht : sonne(licht);
+
+// The lights a set may have one sheet in (`Blatt`).
+const EINZELN = ["nacht", "tag", "nachmittag"] as const;
 
 // Where a thing standing at ground height y sorts among the others; the fan of the headlights lies at 2.9.
 export const tiefe = (y: number) => 3 + (y + 1000) / 20000;
@@ -146,9 +155,9 @@ function schein(x: number, y: number, lichter: readonly Licht[]) {
   return Math.min(1, summe);
 }
 
-// A part's sheet under a day's sun, its frames and how it is drawn, for what places sprites of its own
+// A part's one sheet in a light, its frames and how it is drawn, for what places sprites of its own
 // (`windsack.ts`, `bergetor.ts`, `blechteile.ts`).
-export const tagteil = (name: string, tag: Sonne = "tag") => ({
+export const tagteil = (name: string, tag: Tageslicht = "tag") => ({
   key: TEILE[name].blatt[tag]!.key,
   namen: NAMEN[name],
   fuss: TEILE[name].fuss,
@@ -158,13 +167,12 @@ export const tagteil = (name: string, tag: Sonne = "tag") => ({
 
 // The sheets' texture keys in a light, which a rendered picture needs loaded before it shows.
 export const figurenblaetter = (licht: Tageslicht) =>
-  SAETZE.flatMap((b) => (licht === "nacht" ? b.keys : (sonnenblatt(b, licht)?.key ?? [])));
+  SAETZE.flatMap((b) => [...(licht === "nacht" ? b.keys : []), b[licht]?.key ?? []].flat());
 export function ladeFiguren(load: Phaser.Loader.LoaderPlugin, licht: Tageslicht) {
   for (const b of SAETZE) {
-    const tag = sonnenblatt(b, licht);
+    const tag = b[licht];
     if (tag) load.image(tag.key, tag.url);
-    else if (licht === "nacht" && b.dunkel && b.hell)
-      load.image(b.keys[0], b.dunkel).image(b.keys[1], b.hell);
+    if (licht === "nacht" && b.dunkel && b.hell) load.image(b.keys[0], b.dunkel).image(b.keys[1], b.hell);
   }
 }
 
@@ -198,7 +206,7 @@ export class Nachtfiguren {
   // Every model's frames on every sheet that has loaded, once.
   fertig() {
     for (const [name, t] of Object.entries(TEILE))
-      for (const key of [...t.blatt.keys, t.blatt.tag?.key ?? "", t.blatt.nachmittag?.key ?? ""]) {
+      for (const key of [...t.blatt.keys, ...EINZELN.map((licht) => t.blatt[licht]?.key ?? "")]) {
         if (!this.scene.textures.exists(key) || this.gerahmt.has(key + name)) continue;
         this.gerahmt.add(key + name);
         const textur = this.scene.textures.get(key);
@@ -265,7 +273,7 @@ export class Nachtfiguren {
 
   // A set's sheets in the course's light, if it has any there.
   private blatt(b: Blatt) {
-    const tag = sonnenblatt(b, this.licht);
+    const tag = b[this.licht];
     if (this.licht !== "nacht") return tag && [tag.key, tag.key];
     return b.keys.length ? b.keys : undefined;
   }

@@ -12,6 +12,7 @@ import type { Anlauf } from "./anfahrten";
 import { kegel } from "./stadthof-bild";
 import reiheStadt from "./assets/studie/reihe-stadt.webp";
 import reiheEis from "./assets/studie/reihe-eis.webp";
+import tiereStadt from "./assets/studie/kleintiere-nacht.webp";
 import tiereEis from "./assets/studie/kleintiere-tag.webp";
 import huegelEis from "./assets/studie/huegel-tag.webp";
 
@@ -37,11 +38,14 @@ const ERSETZT = [
   RAND = { nacht: "#06080c", tag: "#8a99af", nachmittag: "#cc966b" };
 
 // The sprites' sheets a picture needs before it shows, in its light, and with them the rendered stand-ins for what
-// the game paints in code (`nachtton.ts`: the city's scooters by night, the ice world's snowmen, hare and gull by
-// day) and the mounds its snow drift is heaped from (`dickicht.ts`). The desert has none: what the game paints
+// the game paints in code (`nachtton.ts`: the city's scooters, pigeons, bats and newspaper by night, the ice world's
+// snowmen, hare and gull by day) and the mounds its snow drift is heaped from (`dickicht.ts`). The desert has none: what the game paints
 // there in code stays as it paints it.
 const DAZU: Record<keyof typeof RAND, [string, string][]> = {
-  nacht: [["nachtreihe-stadt", reiheStadt]],
+  nacht: [
+    ["nachtreihe-stadt", reiheStadt],
+    ["nachtkleintiere", tiereStadt],
+  ],
   tag: [
     ["tagreihe-eis", reiheEis],
     ["tagkleintiere", tiereEis],

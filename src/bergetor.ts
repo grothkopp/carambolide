@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
 import { TORHALBE } from "./kursrand";
-import { sonne, tagteil, tiefe } from "./nachtfiguren";
+import { bildlicht, tagteil, tiefe } from "./nachtfiguren";
 
 // Two sliding steel leaves travel along the inside of the service-yard fence.
 function leaf(scene: Phaser.Scene) {
@@ -29,8 +29,8 @@ function post(scene: Phaser.Scene, y: number) {
 export class Bergetor {
   private readonly panels: Phaser.GameObjects.Graphics[];
   private readonly posts: Phaser.GameObjects.Graphics[];
-  // On a rendered picture by day the gate is rendered too (`figuren.py blech`): two leaves and two posts, which
-  // stand where the drawing would and sort among the sprites.
+  // On a rendered picture the gate is rendered too (`figuren.py blech`), in the picture's light: two leaves and
+  // two posts, which stand where the drawing would and sort among the sprites.
   private bilder: Phaser.GameObjects.Image[] = [];
   private tag = false;
   private fixtures: Fixture[] = [];
@@ -45,10 +45,10 @@ export class Bergetor {
   }
 
   private beleuchten = (licht?: string) => {
-    const tag = sonne(licht);
+    const tag = bildlicht(licht);
     this.tag = !!tag;
     for (const g of [...this.panels, ...this.posts]) g.setVisible(!this.tag);
-    // Its leaves and posts from the sheet under that day's sun.
+    // Its leaves and posts from the sheet in that light.
     for (const [i, name] of (tag ? ["torfluegel", "torfluegel", "torpfosten", "torpfosten"] : []).entries()) {
       const t = tagteil(name, tag);
       (this.bilder[i] ??= this.panels[0].scene.add

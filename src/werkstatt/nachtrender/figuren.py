@@ -29,6 +29,8 @@ the same way (`windsack.ts`), laid out in `wind.json`.
 lying flat) and the tow gate (`bergetor.ts`: one sliding leaf and one post), built here, laid out in `blech.json`.
 Door and tailgate are in white paint, and the frames `<name>-lack` on the same sheet show their bodywork alone, so
 the game can tint them like the car.
+By night it also writes `blech-nacht`, the mean of the dark and the lit sheet: the game shows gate and parts from
+one sheet.
 `wueste`: what moves in the desert's yards, from the game's models, laid out in `wueste.json`: the bus that holds the
 loading yard's deck up, through the arc it slips (`bogen`), that deck and the tipper's skip as they pitch about
 their hinges (`kipp`: the pitch of the first frame and how far the frames go on from it), the gravel the skip sheds
@@ -814,6 +816,7 @@ def blech():
     # The bodywork of door and tailgate, each under its own frames' name with `-lack`.
     maske = lackmaske(s, hg, f"{AUS}/blech-lack.png")
     os.remove(f"{AUS}/blech-lack.png")
+    blaetter = []
     for licht in (LICHT,) if TAG else ("dunkel", "hell"):
         bild = bpy.data.images.load(f"{AUS}/blech-{licht}.png")
         px = np.array(bild.pixels[:], dtype=np.float32).reshape(hoch, breit, 4)
@@ -823,6 +826,13 @@ def blech():
             px[oben(nach), :16 * nach["feld"], :3] = 1
             px[oben(nach), :16 * nach["feld"], 3] = maske[oben(von), :16 * von["feld"]]
         bild.pixels[:] = px.ravel()
+        bild.save()
+        blaetter.append(px)
+    if not TAG:
+        # Gate and parts are single sprites, which the game does not mix by the lamps: one sheet for the night,
+        # halfway between the dark and the lit one.
+        bild.pixels[:] = ((blaetter[0] + blaetter[1]) / 2).ravel()
+        bild.filepath_raw = f"{AUS}/blech-nacht.png"
         bild.save()
     json.dump({"breit": breit, "hoch": hoch, "dichte": DICHTE, "teile": plan}, open(f"{AUS}/blech.json", "w"), indent=1)
     print("blech", breit, hoch)

@@ -4,7 +4,7 @@ import { schaden } from "./wagenschaden";
 import { DICHTE } from "./bildraum";
 import { unterAbschlepper } from "./abschlepper";
 import { BLECHSKALA, RICHTUNGEN, dampf, tagtextur } from "./blechtag";
-import { sonne } from "./nachtfiguren";
+import { bildlicht } from "./nachtfiguren";
 
 type Stift = CanvasRenderingContext2D;
 type Wagen = { x: number; y: number; rotation: number; altitude: number };
@@ -115,8 +115,8 @@ export class Blechteile {
   private readonly dampf: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly scene: Phaser.Scene;
   private truck?: Phaser.GameObjects.Image;
-  // A rendered picture by day shows, under this sun: the parts take its light, and on the snow the smoke is steam.
-  private tag?: ReturnType<typeof sonne>;
+  // A rendered picture shows, in this light: the parts take it, and on the snow the smoke is steam.
+  private tag?: ReturnType<typeof bildlicht>;
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     const qualm = scene.textures.createCanvas("qualm", 12, 12)!;
@@ -141,7 +141,7 @@ export class Blechteile {
   }
 
   private beleuchten = (licht?: string) => {
-    this.tag = sonne(licht);
+    this.tag = bildlicht(licht);
     // Painted now, so a hard hit's frame does not pay for it.
     if (this.tag) tagtextur(this.scene, this.tag);
   };

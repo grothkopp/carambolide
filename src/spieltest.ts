@@ -162,3 +162,26 @@ export async function touchShot(page: Page) {
     await page.waitForFunction("window.game.scene.getScenes(true)[0].speed === 0");
   };
 }
+
+// How far the game's own sheet of roadside animals is from the rendered strip `statt`, in the frames the strip
+// holds: 0 when they are the strip's pictures, -1 when the strip is not loaded.
+export function tierabstand(page: Page, statt: string, felder: string[]) {
+  return page.evaluate<number>(`(() => {
+    const t = window.game.scene.getScenes(true)[0].textures;
+    if (!t.exists("${statt}")) return -1;
+    const blatt = t.get("kleintiere"), bild = blatt.getSourceImage(), strip = t.get("${statt}").getSourceImage();
+    let abstand = 0, zahl = 0;
+    for (const [i, name] of ${JSON.stringify(felder)}.entries()) {
+      const f = blatt.get(name), v = document.createElement("canvas");
+      v.width = f.cutWidth;
+      v.height = f.cutHeight;
+      const g = v.getContext("2d");
+      g.drawImage(strip, i * strip.height, 0, strip.height, strip.height, 0, 0, v.width, v.height);
+      const a = g.getImageData(0, 0, v.width, v.height).data,
+        b = bild.getContext("2d").getImageData(f.cutX, f.cutY, v.width, v.height).data;
+      for (let k = 0; k < a.length; k++) abstand += Math.abs(a[k] - b[k]);
+      zahl += a.length;
+    }
+    return abstand / zahl;
+  })()`);
+}

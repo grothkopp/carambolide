@@ -36,3 +36,14 @@ Gemessen am 6. Dezember 2026: ein Layout in etwa drei Minuten, eine Karte aus 24
 Gemessen am 7. Dezember 2026 für die Wüste, auf einem Apple M4 Pro neben anderer Last: ein Layout (etwa 5600 × 3900 px) in zwei bis drei Minuten, eine Karte aus 24 bis 30 Stücken mit acht Stücken zugleich in vier bis sechs Minuten Malzeit, die Blätter `wueste`, `blech`, `wind` und `teile` in je unter einer Minute, die sieben Wagenblätter zusammen in viereinhalb.
 
 Gemessen auf einem Apple M4 Pro: eine Karte (4080 × 4964 px, 96 Proben) in etwa zwei Minuten, alle Figurenblätter zusammen in etwa acht.
+
+## Gemalte Karten der Stadt
+
+Die Karten der Stadt sind gemalt wie die von Eis und Wüste, in der Stimmung „N8 Regennacht, Natrium“ (Stefan, 7. Dezember 2026: tiefes Bernstein-Orange der Laternen mit langen Spiegelungen auf nassem Asphalt, die Nacht daneben kalt blaugrün, Regen nur am Boden; Vorlage im Vault unter `Work/Grafikstudie/Stadtwelt/Gemalt-N8-regennacht-natrium.jpg`, als `<ablage>/stil.png`). Das Layout ist der Nachtrender, den `bahn.mjs` ins Spiel legt; `malen.py legen` überschreibt danach dessen Kacheln und Atlas. Je Bahn und Format:
+
+1. Karte rendern wie oben (`bahn.mjs` oder `export.mjs` und `szene.py`). Die Notiz neben dem Layout nennt kein Licht oder `nacht`.
+2. `malen.py schneiden`, `malen`, `fuegen` und `legen` wie bei der Eiswelt. In der Nacht bekommt das Bildmodell zu jedem Stück eine aufgehellte Kopie (`hell.png`), nur damit es sieht, was im Dunkeln steht. Einen einheitlich hellen Boden wie Schnee oder Sand gibt es nachts nicht: `fuegen` gleicht die Stücke stattdessen an eine Regel an, die es aus allen Stücken der Karte schätzt, wie hell und wie warm das Gemalte bei gegebener Helligkeit und Wärme des Layouts ist (`nachtmass`), und zieht jedes Stück weich auf diesen Wert (Faktor 0,6 bis 1,6).
+
+Zur gemalten Stadt gehören zwei Blätter aus `figuren.py`, beide ohne viertes Argument: `stadttiere` (`kleintiere-nacht.png`: Taube, Taube im Flug, Fledermaus und Zeitung in den Feldern von `kleintierbild.ts`, mit `cwebp -q 88 -alpha_q 100 -m 6` nach `assets/studie/kleintiere-nacht.webp`) und `blech`, das nachts neben `blech-dunkel` und `blech-hell` deren Mittel `blech-nacht.png` schreibt (Schlepptor und abgefallene Teile, nach `assets/studie/blech-nacht.webp`).
+
+Gemessen am 7. Dezember 2026 auf einem Apple M4 Pro neben anderer Last: eine Karte aus 21 bis 35 Stücken mit acht Stücken zugleich in viereinhalb bis sieben Minuten Malzeit samt Fügen, das Blatt `blech` in einer halben Minute. Eine gemalte Stadtkarte wiegt je Format 2,0 bis 2,6 MB (WebP, Qualität 82).
