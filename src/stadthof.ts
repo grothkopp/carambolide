@@ -22,8 +22,11 @@ const VAN_SPAN = 188;
 const VAN_STEP = 94;
 const VAN_COUNT = 13;
 const TRAIN_CYCLE = 256;
-const TRAIN_STEP = 128;
-const TRAIN_COUNT = 11;
+// The freight train's wagons in order, a boxcar (true) or a flatcar (false), `WAGEN` units apart, going round as one
+// long train: a flatcar comes after three, two, four or five boxcars, so a jump wants a look up the line first
+// (Stefan, 7 December 2026: not every other wagon flat).
+const ZUG = [3, 2, 4, 2, 3, 5, 2, 3].flatMap((n) => [...Array<boolean>(n).fill(true), false]);
+const WAGEN = 64;
 
 function wrap(v: number, span: number) {
   return ((v % span) + span) % span;
@@ -44,8 +47,8 @@ export class Stadthof {
   private bridge = 0;
   private lowering = false;
   private readonly vanYs = Array.from({ length: VAN_COUNT }, () => 0);
-  private readonly boxYs = Array.from({ length: TRAIN_COUNT }, () => 0);
-  private readonly flatYs = Array.from({ length: TRAIN_COUNT }, () => 0);
+  private readonly boxYs = ZUG.filter((hoch) => hoch).map(() => 0);
+  private readonly flatYs = ZUG.filter((hoch) => !hoch).map(() => 0);
   private readonly pitBox = { x: 0, base: 0, w: 0, h: 0 };
   private readonly trainState = { x: 157, base: 108, height: 180, danger: false, pulse: false };
 
@@ -141,17 +144,19 @@ export class Stadthof {
     const vanPhase = wrap((this.elapsed / this.period) * VAN_SPAN, VAN_STEP);
     const vanMid = Math.floor(VAN_COUNT / 2);
     for (let i = 0; i < VAN_COUNT; i++) this.vanYs[i] = this.base + vanPhase + (i - vanMid) * VAN_STEP;
-    const trainPhase = wrap((this.elapsed / this.period) * TRAIN_CYCLE, TRAIN_STEP);
-    const trainMid = Math.floor(TRAIN_COUNT / 2);
-    for (let i = 0; i < TRAIN_COUNT; i++) {
-      const origin = this.base + trainPhase + (i - trainMid) * TRAIN_STEP;
-      this.boxYs[i] = origin;
-      this.flatYs[i] = origin + TRAIN_STEP / 2;
+    const lang = ZUG.length * WAGEN,
+      trainPhase = (this.elapsed / this.period) * TRAIN_CYCLE;
+    let box = 0,
+      flach = 0;
+    for (let i = 0; i < ZUG.length; i++) {
+      const y = this.base + wrap(trainPhase + i * WAGEN, lang) - lang / 2;
+      if (ZUG[i]) this.boxYs[box++] = y;
+      else this.flatYs[flach++] = y;
     }
   }
 
   private boxcarAt(y: number, gap = 30) {
-    for (let i = 0; i < TRAIN_COUNT; i++) if (Math.abs(y - this.boxYs[i]) <= gap) return true;
+    for (let i = 0; i < this.boxYs.length; i++) if (Math.abs(y - this.boxYs[i]) <= gap) return true;
     return false;
   }
 

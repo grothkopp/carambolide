@@ -144,3 +144,20 @@ test("Ziellinie erscheint beim Zielen, Clubrunde überlebt Neuladen", async ({ p
   expect(after.aiming).toBe(false);
   expect(errors).toEqual([]);
 });
+
+// A flatcar comes only now and then, after two to five boxcars, not every other wagon (Stefan, 7 December 2026: so
+// the jump wants a look up the line first).
+test("Flachwagen: Flache Wagen kommen unregelmäßig zwischen mehreren hohen", async ({ page }) => {
+  await page.goto("/examples/restwert/?bahn=flachwagen");
+  await imZielhof(page);
+  const hohe = await page.evaluate<number[]>(`(() => {
+    const c = ${yard}.city, wagen = [...c.boxYs.map((y) => [y, 1]), ...c.flatYs.map((y) => [y, 0])].sort((a, b) => a[0] - b[0]);
+    const zahlen = [];
+    let n = 0;
+    for (const [, hoch] of wagen) if (hoch) n++; else { zahlen.push(n); n = 0; }
+    return zahlen.slice(1);
+  })()`);
+  expect(hohe.length).toBeGreaterThan(3);
+  expect(Math.min(...hohe)).toBeGreaterThanOrEqual(2);
+  expect(new Set(hohe).size).toBeGreaterThan(1);
+});
