@@ -57,3 +57,27 @@ test("Ein schneller Schwung über den Startpunkt hinaus schnippt in die gezogene
   await page.waitForFunction(`${yard}.speed === 0`, undefined, { timeout: 15_000 });
   expect(await page.evaluate<number>(`${yard}.car.x`)).toBeGreaterThan(start + 5);
 });
+
+// Stefan's desktop Chrome took the mouse off the canvas mid-pull (`lostpointercapture` in `?zug=pruefen`, 11 December
+// 2026) and the flick broke off. A mouse that loses the capture still flicks: on the release when its button is still
+// held, at once when the browser says it is up already.
+test("Verliert die Maus mitten im Zug den Griff, schnippt der Wagen trotzdem", async ({ page }) => {
+  for (const taste of [1, 0]) {
+    await page.goto("/examples/restwert/?bahn=hof");
+    await imZielhof(page);
+    const car = await carScreen(page),
+      start = await page.evaluate<number>(`${yard}.car.x`);
+    await page.mouse.move(car.x + 3, car.y + 2);
+    await page.mouse.down();
+    await page.mouse.move(car.x - 120, car.y, { steps: 6 });
+    await page.evaluate(`(() => {
+      const c = window.game.canvas, id = ${yard}.pointer;
+      if (${taste}) c.releasePointerCapture(id);
+      else c.dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: id, pointerType: "mouse", buttons: 0, clientX: ${car.x - 120}, clientY: ${car.y} }));
+    })()`);
+    await page.mouse.up();
+    await expect.poll(() => page.evaluate<number>(`${yard}.strokes`)).toBe(1);
+    await page.waitForFunction(`${yard}.speed === 0`, undefined, { timeout: 15_000 });
+    expect(await page.evaluate<number>(`${yard}.car.x`)).toBeGreaterThan(start + 5);
+  }
+});

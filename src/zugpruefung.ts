@@ -116,7 +116,22 @@ export function zugPruefen(scene: Phaser.Scene) {
   document.addEventListener("pointermove", p.zug, optionen);
   document.addEventListener("pointerup", p.los, optionen);
   for (const art of ["lostpointercapture", "pointercancel"])
-    scene.game.canvas.addEventListener(art, () => hof.pointer !== null && p.dazu(art), optionen);
+    scene.game.canvas.addEventListener(
+      art,
+      (e) => {
+        const z = e as PointerEvent,
+          unter = document.elementFromPoint(z.clientX, z.clientY);
+        if (hof.pointer === null) return;
+        p.dazu(`${art}, Tasten ${z.buttons}, bei ${Math.round(z.clientX)},${Math.round(z.clientY)}`);
+        p.dazu(
+          `Fenster ${innerWidth}×${innerHeight}, darunter ${unter ? unter.tagName + " " + unter.id : "nichts"}`,
+        );
+        if (!document.hasFocus()) p.dazu("ohne Fokus");
+        const vorher = hof.strokes;
+        setTimeout(() => hof.strokes > vorher && p.dazu("trotzdem geschnippt"));
+      },
+      optionen,
+    );
   window.addEventListener(
     "blur",
     () => hof.pointer !== null && p.dazu("Fenster verliert den Fokus"),

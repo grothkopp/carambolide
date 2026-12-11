@@ -7,7 +7,7 @@ import type { Hofkamera } from "./hofkamera";
 import { bindPan } from "./kartenblick";
 import { setupLanguage } from "./sprache";
 import { bindMenu } from "./menue";
-import { bindPullMode, isNearCar } from "./steuerung";
+import { bindPullMode, griffVerloren, isNearCar } from "./steuerung";
 import "@fontsource/bangers/latin-400.css";
 import Phaser from "phaser";
 import { WIDTH, DETAIL, canvasHeight, fieldHeight } from "./bildraum";
@@ -84,9 +84,13 @@ export function bindYard(scene: Phaser.Scene, controls: YardControls) {
   document.querySelector<HTMLElement>("#ladebild")!.hidden = true;
   document.querySelector<HTMLButtonElement>("#replay")!.addEventListener("click", controls.restart, options);
   canvas.addEventListener("pointerdown", controls.begin, options);
-  canvas.addEventListener("pointermove", controls.move, options);
-  canvas.addEventListener("pointerup", controls.end, options);
-  canvas.addEventListener("lostpointercapture", controls.cancel, options);
+  window.addEventListener("pointermove", controls.move, options);
+  window.addEventListener("pointerup", controls.end, options);
+  canvas.addEventListener(
+    "lostpointercapture",
+    (e) => (griffVerloren(e) ? e.buttons & 1 || controls.end(e) : controls.cancel(e)),
+    options,
+  );
   canvas.addEventListener("pointercancel", controls.cancel, options);
   window.addEventListener("blur", controls.abort, options);
   portrait.addEventListener("change", controls.resize, options);

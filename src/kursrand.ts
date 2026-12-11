@@ -2,7 +2,7 @@ import type { Anlauf, Punkt } from "./anfahrten";
 import { RAND, UMLAND, WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
 import { durchstich } from "./abkuerzung";
-import { skateWaende, type Kunst } from "./skatepark";
+import { abseits, skateWaende, type Kunst } from "./skatepark";
 import { abzweigWaende, koeder } from "./abzweig";
 
 export type Wand = {
@@ -81,14 +81,7 @@ export function ausdehnung(bahn: Anlauf, h: number) {
 export function streugut(bahn: Anlauf) {
   const mesh = { wueste: "oilDrum", dschungel: "slatBox", eis: "roadTyre", stadt: "yardCone" } as const;
   // No props where a skatepark element stands or the car lands after it.
-  const frei = (x: number, y: number) =>
-    bahn.skatepark.every((e) => {
-      const t = (x - e.ein.x) * e.u.x + (y - e.ein.y) * e.u.y,
-        quer = Math.abs((y - e.ein.y) * e.u.x - (x - e.ein.x) * e.u.y);
-      return (
-        quer > bahn.breite || t < -20 || t > Math.hypot(e.kunst.aus.x - e.ein.x, e.kunst.aus.y - e.ein.y) + 20
-      );
-    });
+  const frei = (x: number, y: number) => abseits(bahn.skatepark, { x, y }, bahn.breite);
   const strasse = bahn.punkte.slice(1).flatMap((b, i) => {
     const a = bahn.punkte[i],
       dx = b.x - a.x,

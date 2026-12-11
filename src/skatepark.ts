@@ -56,6 +56,14 @@ export const richtung = (a: Punkt, b: Punkt) => {
 };
 export const auf = (a: Punkt, u: Punkt, s: number) => ({ x: a.x + u.x * s, y: a.y + u.y * s });
 
+// Whether `p` stands clear of every element and the stretch the car lands on after it: no prop goes there.
+export const abseits = (liste: Element[], p: Punkt, breite: number) =>
+  liste.every((e) => {
+    const t = (p.x - e.ein.x) * e.u.x + (p.y - e.ein.y) * e.u.y,
+      quer = Math.abs((p.y - e.ein.y) * e.u.x - (p.x - e.ein.x) * e.u.y);
+    return quer > breite || t < -20 || t > Math.hypot(e.kunst.aus.x - e.ein.x, e.kunst.aus.y - e.ein.y) + 20;
+  });
+
 // The elements of one course, from its plan in course-local stops: `kurve` a corner, `rampe` and `looping` a leg
 // and the fraction along it.
 export function elemente(punkte: Punkt[], plan: Plan | undefined, breite: number): Element[] {
@@ -128,7 +136,7 @@ function steilkurve(waende: Wand[], e: Element, breite: number) {
   }
 }
 
-// The banks the elements bring: a ramp's face spans the road, and a loop is a box whose entry face carries the trick.
+// The banks the elements bring: a ramp's face spans the road, its lip a solid edge, and a loop is a box whose entry face carries the trick.
 export function skateWaende<W extends Wand>(waende: W[], liste: Element[], breite: number): W[] {
   const halb = breite / 2 + 2;
   const neu = [...waende];
@@ -141,6 +149,14 @@ export function skateWaende<W extends Wand>(waende: W[], liste: Element[], breit
       a = auf(e.ein, q, -halb),
       b = auf(e.ein, q, halb);
     neu.push({ von: a, bis: b, bande: true, kunst: e.kunst, unsichtbar: true } as W);
+    // The ramp's lip is an edge: a car rolling back at it from the landing stops there (Stefan, 11 December 2026).
+    if (e.art === "rolle")
+      neu.push({
+        von: auf(a, e.u, RAMPE.laenge),
+        bis: auf(b, e.u, RAMPE.laenge),
+        bande: false,
+        unsichtbar: true,
+      } as W);
     if (e.art !== "looping") continue;
     const c = auf(b, e.u, e.laenge),
       d = auf(a, e.u, e.laenge);

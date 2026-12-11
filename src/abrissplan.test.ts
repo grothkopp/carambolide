@@ -39,3 +39,18 @@ test.each([180, 240])(
     }
   },
 );
+
+// No post of the row stands on a skatepark element or its landing (Stefan, 11 December 2026: on Tipper Works the
+// cacti stood on the ramp).
+test.each([180, 240])("the row keeps off every skatepark element and its landing (%i)", (height) => {
+  for (const id of ids) {
+    const bahn = anlauf(id, height);
+    for (const p of reihe(bahn))
+      for (const e of bahn.skatepark) {
+        const t = (p.x - e.ein.x) * e.u.x + (p.y - e.ein.y) * e.u.y,
+          quer = Math.abs((p.y - e.ein.y) * e.u.x - (p.x - e.ein.x) * e.u.y),
+          bis = Math.hypot(e.kunst.aus.x - e.ein.x, e.kunst.aus.y - e.ein.y);
+        expect(quer > bahn.breite || t < -20 || t > bis + 20, `${id} ${e.art}`).toBe(true);
+      }
+  }
+});

@@ -1,5 +1,6 @@
 import type { Anlauf, Punkt } from "./anfahrten";
 import type { SmallProp } from "./kleinteileplan";
+import { abseits } from "./skatepark";
 
 const SPERRGUT = {
   wueste: ["oilDrum", "roadTyre", "slatBox", "ochreDrum", "roadTyre", "blueDrum"],
@@ -76,10 +77,13 @@ export function reihe(bahn: Anlauf): Punkt[] {
     .sort((a, b) => b.laenge - a.laenge);
   const versuche = [...wahl, { i: 0, ...strecke(bahn, 0) }].flatMap((s) =>
     (s.i % 2 === 0 ? [-1, 1] : [1, -1]).flatMap((seite) =>
-      [0.5, 0.62, 0.38, 0.72].map((mitte) => pfosten(bahn, s, seite, mitte)),
+      [0.5, 0.62, 0.38, 0.72, 0.85].map((mitte) => pfosten(bahn, s, seite, mitte)),
     ),
   );
-  return versuche.find((reihe) => reihe.every((p) => frei(p, rand))) ?? [];
+  return (
+    versuche.find((reihe) => reihe.every((p) => frei(p, rand) && abseits(bahn.skatepark, p, bahn.breite))) ??
+    []
+  );
 }
 
 export function schneise(bahn: Anlauf) {

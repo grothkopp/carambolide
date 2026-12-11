@@ -22,7 +22,6 @@ export const spielmeldungen: Record<string, string> = {
   "Im Wasser · neuer Anlauf": "In the water · try again",
   "Keil am gelben X lösen · Süden frei": "Knock out the wedge at the yellow X or go around the south side",
   "In der Senke · Keil am X lösen": "In the hollow · hit the X to release the wedge",
-  "In der Senke · neuer Anlauf": "In the hollow · try again",
   "Im Staubtrichter · außen herum": "In the dust bowl · go around the rim",
   "Eislippe · mit Schwung über den Riss": "Ice ramp · build up speed to clear the crack",
   "Busflanke anstoßen · Rampe lösen": "Hit the side of the bus to lower the ramp",

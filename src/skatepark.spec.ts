@@ -129,3 +129,21 @@ for (const { name, bahn } of ELEMENTE)
     expect(await page.evaluate<string>(`[...window.gesehen].join(" | ")`)).toContain(name);
     expect(errors).toEqual([]);
   });
+
+// The ramp's lip is an edge (Stefan, 11 December 2026): a car rolling back at it from the landing stops before it
+// instead of driving down over the ramp.
+test("rolle: von der Landung zurück bleibt der Wagen vor der Kante stehen", async ({ page }) => {
+  const e = await vor(page, 1);
+  await page.evaluate(`(() => {
+    const s = ${yard}, k = s.bahn.skatepark[0];
+    s.car.setPosition(k.kunst.aus.x + k.u.x * 10, k.kunst.aus.y + k.u.y * 10).setRotation(Math.atan2(-k.u.y, -k.u.x));
+    s.view.shotStopped();
+  })()`);
+  const start = await pose(page);
+  await (
+    await touchShot(page)
+  )(start.x - e.u.x * 300, start.y - e.u.y * 300);
+  const ende = await pose(page);
+  expect(voraus(e, ende)).toBeGreaterThan(34);
+  expect(voraus(e, ende)).toBeLessThan(voraus(e, start) - 20);
+});

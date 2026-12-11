@@ -46,6 +46,7 @@ function ladeAlles(load: Phaser.Loader.LoaderPlugin, id: string) {
   return true;
 }
 
+const warten = (an: boolean) => (document.querySelector<HTMLElement>("#ladebild")!.hidden = !an);
 const bereit = (textures: Phaser.Textures.TextureManager, id: string) =>
   geladen(textures, id) && figuren(id).every((key) => textures.exists(key));
 
@@ -171,13 +172,30 @@ class Nachtrender {
     ersatz.zeichnen = undefined;
   }
 
-  // A picture that is not there yet loads, and shows if its course is still the one played.
+  // A picture that is not there yet loads, and shows as soon as its own files are in if its course is still the one
+  // played; until then the course waits under the loading picture, not on the game's own drawn map (Stefan,
+  // 11 December 2026: on Palm Camp the drawn map showed first). A picture that fails to load leaves the drawn one.
   private nachladen(id: string) {
-    const { load } = this.scene;
-    if (!ladeAlles(load, id)) return;
-    load.once("complete", () => {
-      if (kartenId(this.kurs(), fieldHeight(this.scene)) === id) this.zeigen();
-    });
+    const { load } = this.scene,
+      hier = () => kartenId(this.kurs(), fieldHeight(this.scene)) === id,
+      meter = document.querySelector<HTMLProgressElement>("#ladebild progress")!;
+    const stand = (anteil: number) => (meter.value = anteil),
+      fertig = () => {
+        if (!bereit(this.scene.textures, id)) return;
+        aus();
+        if (hier()) this.zeigen();
+      },
+      schluss = () => {
+        aus();
+        if (hier() && !bereit(this.scene.textures, id)) warten(false);
+      },
+      aus = () => {
+        load.off("filecomplete", fertig).off("progress", stand).off("complete", schluss);
+      };
+    warten(true);
+    meter.value = 0;
+    ladeAlles(load, id);
+    load.on("filecomplete", fertig).on("progress", stand).once("complete", schluss);
     load.start();
   }
 
@@ -186,6 +204,7 @@ class Nachtrender {
     const { scene } = this,
       id = kartenId(this.kurs(), fieldHeight(scene));
     this.abbauen();
+    warten(false);
     // The sheets' frames first: what hears of the light places sprites of them.
     this.figuren.fertig();
     // What the game paints itself in a picture's light hears which light shows, if any (`dickicht.ts`, `bergetor.ts`,

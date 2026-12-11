@@ -39,12 +39,15 @@ export class Sandgrube {
   private baseline = 0;
   progress = 0;
   moving = false;
+  // A car that reaches the hollow while the gravel still slides: the rest pours under it at once.
+  private eilig = false;
   place(course: Course, height: number) {
     this.baseline = height * 0.6;
     this.pit = "pit" in course ? course.pit : undefined;
     this.course = "tipper" in course ? course : undefined;
     this.progress = 0;
     this.moving = false;
+    this.eilig = false;
     this.models.length = 0;
     if (!this.course) return "";
     for (const mesh of ["tipperBed", "quarryGravel", "quarryGravel", "chock"])
@@ -58,7 +61,7 @@ export class Sandgrube {
   }
   tick(delta: number) {
     if (!this.moving || !this.course) return false;
-    this.progress = Math.min(1, this.progress + delta / 950);
+    this.progress = Math.min(1, this.progress + delta / (this.eilig ? 120 : 950));
     positionTipper(this.models, this.course, this.baseline, this.progress);
     this.moving = this.progress < 1;
     return !this.moving;
@@ -68,6 +71,9 @@ export class Sandgrube {
     const [cx, cy, rx, ry] = this.pit;
     if (((x - cx) / rx) ** 2 + ((y - this.baseline - cy) / ry) ** 2 >= 1) return "";
     if (!this.course) return "Im Staubtrichter · außen herum";
-    return this.moving ? "In der Senke · neuer Anlauf" : "In der Senke · Keil am X lösen";
+    // From the release on the hollow holds the car (Stefan, 11 December 2026: through the X and over the hollow in
+    // one flick still fell in).
+    this.eilig ||= this.moving;
+    return this.moving ? "" : "In der Senke · Keil am X lösen";
   }
 }

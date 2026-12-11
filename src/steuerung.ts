@@ -206,3 +206,8 @@ export function bindPullMode(menu: HTMLDetailsElement, signal: AbortSignal) {
   render();
   return () => anywhere;
 }
+
+// A mouse that loses the capture mid-pull keeps its flick (Stefan, 11 December 2026: his desktop Chrome took it and
+// the flick broke off): released already, it flicks now; still held, its release flicks, heard on the window (`bindYard` in `hofstart.ts`).
+export const griffVerloren = (e: PointerEvent) =>
+  e.type === "lostpointercapture" && e.pointerType === "mouse";
