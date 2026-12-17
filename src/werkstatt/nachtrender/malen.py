@@ -45,6 +45,8 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 HIER = os.path.dirname(os.path.abspath(__file__))
 STUDIE = os.path.join(HIER, "..", "..", "assets", "studie")
+# Every painting runs as an ephemeral Codex session, which writes no session files (Stefan, 17 December 2026).
+MALER = ["codex", "exec", "--ephemeral", "--skip-git-repo-check"]
 BREIT, HOCH = 1536, 864  # what the image model paints
 SAUM = 96  # px over which two pieces blend, in the middle of their overlap
 KANTE = 32  # px along a piece's edge that are not used: the model often smears its outermost rows
@@ -222,7 +224,7 @@ def male(ordner, n, stil, licht):
         try:
             with open(f"{arbeit}/codex.log", "w") as log:
                 subprocess.run(
-                    ["codex", "exec", "--skip-git-repo-check", "-C", arbeit, "--approve-for-me", *(x for b in bilder for x in ("-i", b))],
+                    [*MALER, "-C", arbeit, "--approve-for-me", *(x for b in bilder for x in ("-i", b))],
                     input=WELTEN[licht][0], text=True, cwd=arbeit, stdout=log, stderr=subprocess.STDOUT, timeout=1200,
                 )
         except subprocess.TimeoutExpired:
@@ -297,7 +299,7 @@ def busch(ablage):
     grund.convert("RGB").save(f"{arbeit}/render.png")
     shutil.copy(os.environ.get("STIL_BILD") or os.path.join(os.path.dirname(ablage), "stil.png"), f"{arbeit}/stil.png")
     with open(f"{arbeit}/codex.log", "w") as log:
-        subprocess.run(["codex", "exec", "--skip-git-repo-check", "-C", arbeit, "--approve-for-me", "-i", "render.png", "-i", "stil.png"],
+        subprocess.run([*MALER, "-C", arbeit, "--approve-for-me", "-i", "render.png", "-i", "stil.png"],
                        input=BUSCH, text=True, cwd=arbeit, stdout=log, stderr=subprocess.STDOUT, timeout=1200)
     gemalt = Image.open(f"{arbeit}/gemalt.png").convert("RGB").resize((BREIT, HOCH), Image.LANCZOS).crop((0, oben, 2 * breit, oben + 2 * hoch))
     farbe = np.asarray(gemalt.resize((breit, hoch), Image.LANCZOS), dtype=np.float32) / 255
@@ -332,7 +334,7 @@ def blatt(ablage, name):
             shutil.copy(stil, f"{arbeit}/stil.png")
             with open(f"{arbeit}/codex.log", "w") as log:
                 subprocess.run(
-                    ["codex", "exec", "--skip-git-repo-check", "-C", arbeit, "--approve-for-me", "-i", "render.png", "-i", "stil.png"],
+                    [*MALER, "-C", arbeit, "--approve-for-me", "-i", "render.png", "-i", "stil.png"],
                     input=auftrag, text=True, cwd=arbeit, stdout=log, stderr=subprocess.STDOUT, timeout=1200,
                 )
             if not os.path.exists(f"{arbeit}/gemalt.png"):
