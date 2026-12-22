@@ -23,14 +23,14 @@ import { Hofkamera } from "./hofkamera";
 import { travel } from "./fahrweg";
 import type { Fixture } from "./hofplan";
 import { mountComic } from "./wuestencomic";
-import { APRON, DETAIL, fieldHeight } from "./bildraum";
+import { APRON, DETAIL, MAX_SPEED, fieldHeight } from "./bildraum";
 import Phaser from "phaser";
 import { PickupZone } from "./abschlepper";
 import { ReliefSprite } from "./relief";
 import { makeArt } from "./art";
 import { loadSounds, YardAudio } from "./hofklang";
 import { SandTracks } from "./fahrspuren";
-import { drawPowerArrow, drawSightline, launchSpeed, MAX_SPEED, pullAim } from "./zugpfeil";
+import { drawPowerArrow, drawSightline, launchSpeed, pullAim } from "./zugpfeil";
 import { ScrapHeap } from "./schrott";
 
 class Yard extends Phaser.Scene {

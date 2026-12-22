@@ -1,4 +1,5 @@
-import type { Setting } from "./biomkulisse";
+type Prop = [string, number, number, number, number?];
+type Setting = { north: Prop[]; south: Prop[]; distant: Prop[] };
 
 export const packeis: Record<string, Setting> = {
   schlepperkaje: {

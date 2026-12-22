@@ -1,13 +1,35 @@
-import type { YardParts } from "./hofablauf";
+import type { Auszeit } from "./auszeit";
+import type { YardAudio } from "./hofklang";
+import type { Hofkamera } from "./hofkamera";
+import type { Holztransport } from "./holztransport";
+import type { Karambol } from "./karambol";
+import type { Pendelsteg } from "./pendelsteg";
+import type { ReliefSprite } from "./relief";
 import { setText } from "./sprache";
+import type { Stadthof } from "./stadthof";
+import type { Verladung } from "./verladung";
+
+// The parts of the yard a mishap reaches, out of `YardParts` in hofablauf.ts, which holds the mishap itself.
+type Hof = {
+  car: ReliefSprite;
+  city: Stadthof;
+  ferry: Pendelsteg;
+  fx: Karambol;
+  audio: YardAudio;
+  view: Hofkamera;
+  beat: Auszeit;
+  note: HTMLElement;
+  jump: Verladung;
+  wood: Holztransport;
+};
 
 // Water, pits, trains and vans send the car back to where its shot began.
 export class Missgeschick {
-  private readonly yard: YardParts;
+  private readonly yard: Hof;
   private x = 0;
   private y = 0;
   private heading = 0;
-  constructor(yard: YardParts) {
+  constructor(yard: Hof) {
     this.yard = yard;
   }
 

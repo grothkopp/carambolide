@@ -1,11 +1,9 @@
-import { WIDTH } from "./bildraum";
+import { MAX_SPEED, WIDTH } from "./bildraum";
 import { firstContact, type Fixture } from "./hofplan";
-import type { Hofkamera } from "./hofkamera";
 import type Phaser from "phaser";
 
 const MAX_PULL = 90,
   DEAD_ZONE = 3;
-export const MAX_SPEED = 444;
 // The first three quarters keep the putting scale. Only the red part of the arrow adds extra torque.
 export function launchSpeed(power: number) {
   return 360 * power + (MAX_SPEED - 360) * Math.max(0, 4 * power - 3);
@@ -29,7 +27,7 @@ export function drawPowerArrow(
   arrow: Phaser.GameObjects.Graphics,
   car: Phaser.GameObjects.Container,
   power: number,
-  view: Hofkamera,
+  view: { x: number; y: number; width: number; height: number },
 ) {
   const { width, height } = view;
   const x = car.x - view.x,

@@ -93,7 +93,7 @@
       [162, 62, 0]
     ],
     "par": 3,
-    "sterne": [1250, 2000],
+    "sterne": [2200, 4000],
     "job": "Den Keil mit dem gelben X am Schüttwagen lösen.",
     "pit": [177, 0, 25, 24],
     "tipper": true

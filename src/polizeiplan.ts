@@ -1,4 +1,4 @@
-import type { Punkt } from "./anfahrten";
+import type { Punkt } from "./bildraum";
 import plaene from "./polizei.json" with { type: "json" };
 
 // Where a police car waits across an approach (quest 41, Stefan, 6 December 2026): `polizei.json` names the leg

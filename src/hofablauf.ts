@@ -1,5 +1,5 @@
 import { setText } from "./sprache";
-import { MAX_SPEED } from "./zugpfeil";
+import { MAX_SPEED } from "./bildraum";
 import { caromHit } from "./carambolage";
 import { abrissHit, abrissLaunch } from "./abriss";
 import { kaputtHint, showKaputt } from "./abriss-anzeige";

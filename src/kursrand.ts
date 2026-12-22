@@ -2,20 +2,10 @@ import type { Anlauf, Punkt } from "./anfahrten";
 import { RAND, UMLAND, WIDTH } from "./bildraum";
 import type { Fixture } from "./hofplan";
 import { durchstich } from "./abkuerzung";
-import { abseits, skateWaende, type Kunst } from "./skatepark";
+import { abseits, skateWaende } from "./skatepark";
 import { abzweigWaende, koeder } from "./abzweig";
+import type { Wand } from "./wand";
 
-export type Wand = {
-  von: Punkt;
-  bis: Punkt;
-  bande: boolean;
-  torfluegel?: true;
-  starttor?: true;
-  bruch?: 1 | 2;
-  tor?: { ux: number; uy: number; weit: number };
-  kunst?: Kunst;
-  unsichtbar?: true;
-};
 const point = (x: number, y: number) => ({ x, y });
 export const TORHALBE = 36;
 export function kursrand(bahn: Anlauf, h: number, torY: number) {

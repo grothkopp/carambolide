@@ -1,6 +1,6 @@
 import type { Fahrgrund } from "./fahrgrund";
 import { firstContact, type Fixture } from "./hofplan";
-import { MAX_SPEED } from "./zugpfeil";
+import { MAX_SPEED } from "./bildraum";
 import { ausgang, fall, KEGEL } from "./skatepark";
 
 // The plank piece where a shortcut leaves the road gives way when the car hits it this hard, square on.

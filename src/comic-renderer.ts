@@ -1,4 +1,3 @@
-import type { Course } from "./hofplan";
 import { APRON, BOTTOM, DETAIL } from "./bildraum";
 
 import { vertex, fragment, texture, shadowTarget } from "./hoflicht";
@@ -23,24 +22,7 @@ export type Model = {
   hingeZ?: number;
 };
 
-type Floor = Model & { clipWidth?: number; landscape?: number; mood?: number; ramp?: number[] };
-
-const SEAMLESS = new Set(["groundIce", "groundJungle", "groundCity", "groundBowl", "groundQuarry"]);
-const MOOD: Record<string, number> = { groundJungle: 1, groundIce: 2, groundCity: 3 };
-
-export function yardFloor(course: Course, height: number, suffix = ""): Floor {
-  const habitat = "habitat" in course ? course.habitat : course.ground;
-  const ramp = course.ground === "groundPressruecken" && "ramp" in course ? course.ramp : undefined;
-  return {
-    mesh: course.ground + height + suffix,
-    x: 0,
-    y: 0,
-    size: 6,
-    landscape: SEAMLESS.has(habitat) ? 2 : 1,
-    mood: MOOD[habitat] ?? 0,
-    ramp: ramp ? [ramp.foot, height * 0.6 - ramp.lane, ramp.lip, height * 0.6 + ramp.lane] : undefined,
-  };
-}
+export type Floor = Model & { clipWidth?: number; landscape?: number; mood?: number; ramp?: number[] };
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
   const sh = gl.createShader(type)!;

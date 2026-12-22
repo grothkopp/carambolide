@@ -1,8 +1,8 @@
 import { APRON, DETAIL, WIDTH } from "../bildraum";
 import { Buskeil } from "../buskeil";
-import { yardFloor, type ComicRenderer, type Model } from "../comic-renderer";
+import type { ComicRenderer, Model } from "../comic-renderer";
 import type { SandTracks } from "../fahrspuren";
-import { fixtures, scenery, type Course } from "../hofplan";
+import { fixtures, scenery, yardFloor, type Course } from "../hofplan";
 import { smallMeshes } from "../kleinteileplan";
 import { surface } from "./bildflaeche";
 

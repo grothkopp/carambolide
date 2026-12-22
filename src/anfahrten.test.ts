@@ -4,7 +4,8 @@ import { anlauf, type Punkt } from "./anfahrten";
 import { kursrand, wandKoerper } from "./kursrand";
 import { travel } from "./fahrweg";
 import type { Fixture } from "./hofplan";
-import { launchSpeed, MAX_SPEED } from "./zugpfeil";
+import { MAX_SPEED } from "./bildraum";
+import { launchSpeed } from "./zugpfeil";
 import { Fahrgrund } from "./fahrgrund";
 import { ausgang } from "./skatepark";
 

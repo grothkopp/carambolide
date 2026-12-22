@@ -1,5 +1,5 @@
 import type { Punkt } from "./anfahrten";
-import type { Wand } from "./kursrand";
+import type { Wand } from "./wand";
 import { carReach } from "./bildraum";
 import { zeichneKrone } from "./naturwelt";
 import { dachaufbau } from "./stadtlicht";

@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import type { Anlauf } from "./anfahrten";
 import { zufall } from "./anfahrtsbild-gelaende";
 import { korridor, schneise } from "./abrissplan";
+import { segAbstand } from "./abzweig";
 
 const PIXEL = 2,
   FELD = 5,
@@ -51,6 +52,10 @@ export class Dickicht {
   private oben = 0;
   private drin = false;
   private ruhe = 0;
+  // Reused at every step: the step's ends and the middle of the cell at hand.
+  private readonly von = { x: 0, y: 0 };
+  private readonly bis = { x: 0, y: 0 };
+  private readonly mitte = { x: 0, y: 0 };
   // What `place` heaped up, for painting it once more in the light of a rendered picture.
   private haufen?: { kleckse: Klecks[]; stoff: Stoff; rand: Punkt[]; voll: number };
   constructor(scene: Phaser.Scene) {
@@ -181,15 +186,42 @@ export class Dickicht {
     return zeile * this.spalten + spalte;
   }
 
+  // Clears the cells whose middle lies under the drawn swath. Judged by the distance to the way, so the same way
+  // clears the same cells wherever the steps along it fall.
+  private lichten(x: number, y: number, toX: number, toY: number) {
+    const halb = SPUR / 2,
+      { von, bis, mitte } = this;
+    von.x = x;
+    von.y = y;
+    bis.x = toX;
+    bis.y = toY;
+    let frisch = false;
+    for (
+      mitte.x = this.raster(Math.min(x, toX) - halb, this.links);
+      mitte.x <= Math.max(x, toX) + halb;
+      mitte.x += FELD
+    )
+      for (
+        mitte.y = this.raster(Math.min(y, toY) - halb, this.oben);
+        mitte.y <= Math.max(y, toY) + halb;
+        mitte.y += FELD
+      ) {
+        const i = this.zelle(mitte.x, mitte.y);
+        if (!this.feld[i] || segAbstand(mitte, von, bis) > halb) continue;
+        this.feld[i] = 0;
+        frisch = true;
+      }
+    return frisch;
+  }
+
+  // The middle of the cell a coordinate lies in.
+  private raster(v: number, anfang: number) {
+    return anfang + (Math.floor((v - anfang) / FELD) + 0.5) * FELD;
+  }
+
   cross(x: number, y: number, toX: number, toY: number) {
     if (!this.feld.length) return false;
-    let frisch = false;
-    for (let dx = -FELD; dx <= FELD; dx += FELD)
-      for (let dy = -FELD; dy <= FELD; dy += FELD) {
-        const i = this.zelle(toX + dx, toY + dy);
-        if (this.feld[i]) frisch = true;
-        if (i < this.feld.length) this.feld[i] = 0;
-      }
+    const frisch = this.lichten(x, y, toX, toY);
     this.ruhe = frisch ? 0 : this.ruhe + Math.hypot(toX - x, toY - y);
     if (this.ruhe > 30) this.drin = false;
     if (!frisch) return false;

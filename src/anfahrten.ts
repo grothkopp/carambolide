@@ -1,4 +1,4 @@
-import { carReach } from "./bildraum";
+import { carReach, type Punkt } from "./bildraum";
 import courses from "./bahnen.json" with { type: "json" };
 import linien from "./anfahrtslinien.json" with { type: "json" };
 import abkuerzungen from "./abkuerzungen.json" with { type: "json" };
@@ -7,7 +7,7 @@ import abzweigplaene from "./abzweige.json" with { type: "json" };
 import { elemente } from "./skatepark";
 import { GASSE, kreuzung, seitenstrassen, type Kreuzung } from "./polizeiplan";
 
-export type Punkt = { x: number; y: number };
+export type { Punkt };
 type Biom = "wueste" | "dschungel" | "eis" | "stadt";
 type Seite = "west" | "sued";
 type Plan = { biom: Biom; seite: Seite; lage: number; breite: number };

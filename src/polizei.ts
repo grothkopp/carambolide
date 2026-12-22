@@ -1,9 +1,23 @@
 import type Phaser from "phaser";
 import { groundAngle } from "./bildraum";
-import type { YardParts } from "./hofablauf";
+import type { Blechspuren } from "./blechspuren";
+import type { YardAudio } from "./hofklang";
+import type { Hofkamera } from "./hofkamera";
+import type { Missgeschick } from "./missgeschick";
+import type { ReliefSprite } from "./relief";
 import type { Kreuzung } from "./polizeiplan";
 import { lackierteTextur, WAGENFELD } from "./wagenlack";
 import { SEITE } from "./polizeiplan";
+
+// The parts of the yard the police reaches, out of `YardParts` in hofablauf.ts, which holds the police itself.
+type Hof = {
+  speed: number;
+  car: ReliefSprite;
+  audio: YardAudio;
+  view: Hofkamera;
+  wear: Blechspuren;
+  mishap: Missgeschick;
+};
 
 // Wanted (quest 41, Stefan, 6 December 2026): a police car waits with its blue light flashing in a side street
 // across the approach. A moving car that comes within AUSLOESER before the crossing, fast enough to reach it, sets
@@ -97,7 +111,7 @@ export class Polizei {
     this.licht!.setPosition(x, y - 9);
   }
 
-  tick(p: YardParts, delta: number) {
+  tick(p: Hof, delta: number) {
     if (!this.k || this.zustand === "aus" || this.zustand === "steht") return;
     const k = this.k,
       dx = p.car.x - k.p.x,
@@ -110,7 +124,7 @@ export class Polizei {
   }
 
   // A car about to reach the crossing, or standing at it, sets it off.
-  private ausloesen(p: YardParts, laengs: number, quer: number) {
+  private ausloesen(p: Hof, laengs: number, quer: number) {
     if (Math.abs(quer) >= this.k!.halb) return;
     const kommt = laengs > -AUSLOESER && laengs < 0 && p.speed ** 2 / 360 > -laengs,
       steht = p.speed === 0 && Math.abs(laengs) <= STEHEN;
@@ -122,7 +136,7 @@ export class Polizei {
 
   // Across the road. A car in the way is rammed and shoved along in front of it to the far end of the side street
   // opposite, and only there sent back to where its flick began (Stefan, 6 December 2026).
-  private fahren(p: YardParts, delta: number, laengs: number, quer: number) {
+  private fahren(p: Hof, delta: number, laengs: number, quer: number) {
     const von = this.k!.halb + WARTEN,
       tempo = (2 * von) / DAUER,
       ende = this.gerammt ? (von + SEITE - LAENGE - 2 * WAGEN) / tempo : DAUER;
@@ -145,7 +159,7 @@ export class Polizei {
   }
 
   // The rammed car, `quer` to the right of the crossing's middle, still where it was along the road.
-  private schieben(p: YardParts, laengs: number, quer: number) {
+  private schieben(p: Hof, laengs: number, quer: number) {
     const k = this.k!;
     p.car.setPosition(k.p.x + k.u.x * laengs + k.q.x * quer, k.p.y + k.u.y * laengs + k.q.y * quer);
   }

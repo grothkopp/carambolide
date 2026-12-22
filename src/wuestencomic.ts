@@ -9,11 +9,11 @@ import { rampImage, tipperImage } from "./rampenbild";
 import type { Blechspuren } from "./blechspuren";
 import type Phaser from "phaser";
 import { APRON, DETAIL, RAND, WIDTH, canvasHeight, fieldHeight, groundAngle } from "./bildraum";
-import { ComicRenderer, yardFloor, type Model } from "./comic-renderer";
+import { ComicRenderer, type Model } from "./comic-renderer";
 import type { ScrapHeap } from "./schrott";
 import type { PickupZone } from "./abschlepper";
 
-import { fixtures, scenery, type Course } from "./hofplan";
+import { fixtures, scenery, yardFloor, type Course } from "./hofplan";
 import type { SandTracks } from "./fahrspuren";
 
 const scrapModels: Record<string, string> = {

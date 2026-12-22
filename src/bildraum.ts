@@ -5,6 +5,9 @@ export const UMLAND = 320;
 export const WIDTH = 320;
 export const APRON = 9;
 export const BOTTOM = 9;
+// A car's top speed in units a second, at a full pull.
+export const MAX_SPEED = 444;
+export type Punkt = { x: number; y: number };
 // Support of the rolling car's 24 × 12 ground footprint on a separating axis.
 export function carReach(along: number, across: number) {
   return 12 * Math.abs(along) + 6 * Math.abs(across);

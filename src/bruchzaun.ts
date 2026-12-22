@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import type { Wand } from "./kursrand";
+import type { Wand } from "./wand";
 
 // Weathered planks a shade off the banks beside them, a patched spot rather than a door; on ice, packed snow.
 const STOFF = {

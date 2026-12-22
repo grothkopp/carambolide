@@ -1,6 +1,4 @@
-import type { Punkt } from "./anfahrten";
-import { carReach } from "./bildraum";
-import { MAX_SPEED } from "./zugpfeil";
+import { MAX_SPEED, carReach, type Punkt } from "./bildraum";
 
 // Skatepark elements on an approach (`skatepark.json`, Stefan, 5 December 2026): a banked turn in place of a
 // corner's outer bank, a sideways ramp across a straight and a loop on a straight. Each is a bank with a trick

@@ -87,3 +87,21 @@ test("Auf der Abkürzung des Verladeplatzes steht ein Kaktus, den man umfährt",
   );
   await expect.poll(amWeg).toBe(false);
 });
+
+// The game's steps fall on other points of the way in every run: the swath must not depend on them.
+test("Derselbe Weg lichtet dieselbe Schneise, wo auch immer die Schritte liegen", async ({ page }) => {
+  const height = await open(page, "stauholz");
+  const [tee, bend] = anlauf("stauholz", height).punkte;
+  const reste = await page.evaluate<number[]>(`(() => {
+    const d = ${yard}.wear.dickicht, von = ${JSON.stringify(tee)}, bis = ${JSON.stringify(bend)};
+    const lang = Math.hypot(bis.x - von.x, bis.y - von.y);
+    const an = (t) => [von.x + ((bis.x - von.x) * t) / lang, von.y + ((bis.y - von.y) * t) / lang];
+    return Array.from({ length: 16 }, (_, n) => {
+      ${yard}.restart();
+      for (let t = 0, bis = (1.6 * (n + 1)) / 16; t < lang; t = bis, bis = Math.min(lang, bis + 1.6))
+        d.cross(...an(t), ...an(bis));
+      return d.dicht;
+    });
+  })()`);
+  expect(new Set(reste).size, reste.join(" ")).toBe(1);
+});

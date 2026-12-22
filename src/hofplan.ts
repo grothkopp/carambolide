@@ -1,7 +1,7 @@
 import { carReach } from "./bildraum";
 import { biomKulisse } from "./biomkulisse";
 import courses from "./bahnen.json";
-import type { Model } from "./comic-renderer";
+import type { Floor, Model } from "./comic-renderer";
 import type { Kunst } from "./skatepark";
 
 // x/y denote ground contact on the orthographic driving plane. Footprints use model metres.
@@ -16,6 +16,24 @@ export type Fixture = Model & {
 };
 
 export type Course = (typeof courses)[keyof typeof courses];
+
+const SEAMLESS = new Set(["groundIce", "groundJungle", "groundCity", "groundBowl", "groundQuarry"]);
+const MOOD: Record<string, number> = { groundJungle: 1, groundIce: 2, groundCity: 3 };
+
+export function yardFloor(course: Course, height: number, suffix = ""): Floor {
+  const habitat = "habitat" in course ? course.habitat : course.ground;
+  const ramp = course.ground === "groundPressruecken" && "ramp" in course ? course.ramp : undefined;
+  return {
+    mesh: course.ground + height + suffix,
+    x: 0,
+    y: 0,
+    size: 6,
+    landscape: SEAMLESS.has(habitat) ? 2 : 1,
+    mood: MOOD[habitat] ?? 0,
+    ramp: ramp ? [ramp.foot, height * 0.6 - ramp.lane, ramp.lip, height * 0.6 + ramp.lane] : undefined,
+  };
+}
+
 const hulls: Record<string, [number, number]> = { rootFoot: [1.45, 1.45], breakerBow: [8.6, 3.2] };
 function yardFixtures(h: number, course: Extract<Course, { hindernis: string }>): Fixture[] {
   const [x, y, angle] = course.wreck;
