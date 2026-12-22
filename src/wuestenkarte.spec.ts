@@ -5,8 +5,8 @@ test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion:
 const yard = "window.game.scene.getScenes(true)[0]";
 const bereit = "window.game?.scene.getScenes(true)[0]?.view?.height";
 
-// The desert stands in its afternoon (Stefan, 7 December 2026: light L2 of the vault's
-// `Work/Grafikstudie/Wuestenwelt`): its sprites come from the sheets rendered under that sun, and what moves in its
+// The desert stands in its afternoon (Stefan, 7 December 2026: light L2,
+// `werkstatt/nachtrender/stil/wueste-l2-nachmittag.jpg`): its sprites come from the sheets rendered under that sun, and what moves in its
 // yards shows as a sprite, the loading yard's deck and the tipper's skip by their pitch. The skatepark elements stand
 // in the picture (Stefan, 7 December 2026), so the game paints no layer of its own for them.
 test("Die Wüste liegt im Nachmittagslicht, mit Bus, Rampe und Kipper als Bildern", async ({ page }) => {

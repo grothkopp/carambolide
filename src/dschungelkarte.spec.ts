@@ -5,7 +5,7 @@ test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion:
 const yard = "window.game.scene.getScenes(true)[0]";
 const bereit = "window.game?.scene.getScenes(true)[0]?.view?.height";
 
-// The jungle stands at noon (Stefan, 7 December 2026: look E2 of the vault's `Work/Grafikstudie/Dschungelwelt`,
+// The jungle stands at noon (Stefan, 7 December 2026: look E2, `werkstatt/nachtrender/stil/dschungel-e2-mittag-bluehwild.jpg`,
 // flowering and overgrown): its sprites come from the sheets rendered under that sun, and what moves in its yards
 // shows as a sprite, the ferry's deck, the logjam's log by its heading and the winch's bridge by its pitch.
 test("Der Dschungel liegt im Mittagslicht, mit Fähre, Sperrstamm und Brücke als Bildern", async ({
