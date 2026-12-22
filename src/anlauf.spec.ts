@@ -106,7 +106,7 @@ for (const [id, finish] of Object.entries(finishes)) {
   test("Vom langen Abschlag bis zur Abholung: " + id, async ({ page }, info) => {
     test.setTimeout(70000);
     const errors = collectErrors(page);
-    await page.goto("/examples/restwert/?bahn=" + id);
+    await page.goto("/?bahn=" + id);
     await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
     await page.screenshot({ path: info.outputPath("abschlag.png") });
     const banks = await countBanks(page);
@@ -167,7 +167,7 @@ for (const offset of [-1, 1]) {
   test(
     "Prallhof: Auch neben dem Idealwinkel trägt der Drive durch zwei Kehren (" + offset + ")",
     async ({ page }) => {
-      await page.goto("/examples/restwert/?bahn=prallhof");
+      await page.goto("/?bahn=prallhof");
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
       const height = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height");
       const [tee, bend, , exit] = anlauf("prallhof", height).punkte;

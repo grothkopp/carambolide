@@ -7,7 +7,7 @@ const yard = "window.game.scene.getScenes(true)[0]";
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 
 async function open(page: Page, id: string) {
-  await page.goto("/examples/restwert/?bahn=" + id);
+  await page.goto("/?bahn=" + id);
   await imZielhof(page);
   return page.evaluate<number>(`${yard}.ground.height * 0.6`);
 }

@@ -14,7 +14,7 @@ for (const canvas of [false, true]) {
         );
       await page.setViewportSize({ width: 375, height: 667 });
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto("/examples/restwert/?bahn=stauholz");
+      await page.goto("/?bahn=stauholz");
       await imZielhof(page);
       const start = await pose(page),
         flick = await touchShot(page);

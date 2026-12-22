@@ -16,9 +16,9 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 640, height: 900 }, deviceScaleFactor: 1 });
-  await page.goto((process.argv[2] ?? "http://127.0.0.1:5173") + "/examples/restwert/bahnen.json");
+  await page.goto((process.argv[2] ?? "http://127.0.0.1:5173") + "/src/bahnen.json");
   const pictures = await page.evaluate(async (ids) => {
-    const base = "/examples/restwert/";
+    const base = "/src/";
     const { ComicRenderer, yardFloor } = await import(base + "comic-renderer.ts");
     const { fixtures, scenery } = await import(base + "hofplan.ts");
     const { Sandgrube } = await import(base + "sandgrube.ts");

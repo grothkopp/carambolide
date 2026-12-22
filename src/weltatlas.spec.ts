@@ -7,7 +7,7 @@ test("Vier Weltkarten führen per Pfeile durch zwanzig Bahnen und starten den Ve
   page,
 }, info) => {
   await unlockAll(page);
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   // The menu is the map of the worlds; its only list is the language.
   const atlas = page.getByRole("dialog", { name: "Carambolide" });
   await expect(atlas.locator(".kartenbuehne").getByRole("combobox")).toHaveCount(0);
@@ -49,7 +49,7 @@ test("Vier Weltkarten führen per Pfeile durch zwanzig Bahnen und starten den Ve
 
 test("Der Weltwechsel übernimmt die Auswahl, auch nach einer Bahn", async ({ page }) => {
   await unlockAll(page);
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const atlas = page.locator("#clubhaus");
   await selectWorld(atlas, "Eis");
   await expect(atlas.locator("h3")).toHaveText("Räumhof");
@@ -79,7 +79,7 @@ test("Die Weltkarte füllt das Fenster und der Startknopf startet den ersten Kur
   page,
 }) => {
   await unlockAll(page);
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const atlas = page.locator("#clubhaus");
   for (const [width, height] of [
     [320, 568],
@@ -103,7 +103,7 @@ test("Die Weltkarte füllt das Fenster und der Startknopf startet den ersten Kur
 });
 
 test("Die Pfeiltasten wechseln die Welt auch vor lauter gesperrten Bahnen", async ({ page }) => {
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const atlas = page.getByRole("dialog", { name: "Carambolide" });
   await expect(atlas.locator(".welt-titel")).toHaveText("Wüste");
   for (const world of ["Dschungel", "Eis", "Stadt"]) {

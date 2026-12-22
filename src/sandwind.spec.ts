@@ -15,7 +15,7 @@ const LAUF = 110;
 // its sand shoulders may blow.
 const ASPHALT = 46;
 const offen = async (page: Page) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
 };
 const fahnen = (page: Page) =>

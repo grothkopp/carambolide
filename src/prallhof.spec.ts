@@ -10,7 +10,7 @@ for (const touch of [false, true])
     });
     test("Bahnwechsel, Umweg, Bande und getrennte Rekorde", async ({ page }, info) => {
       const errors = collectErrors(page);
-      await page.goto("/examples/restwert/?bahn=hof");
+      await page.goto("/?bahn=hof");
       await imZielhof(page);
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.car");
       const box = (await page.locator("canvas").boundingBox())!;

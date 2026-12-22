@@ -1,7 +1,8 @@
-This licence covers the source code of Carambolide: everything in this folder that is code, data or
-a build output of code, including the tools in `werkstatt/` and the 3D models they build
-(`assets/*.bin`). It does not cover the pictures, the music or the name Carambolide, and it does
-not cover the hackers&wizards kit outside this folder, which is MIT-licensed. [CREDITS.md](CREDITS.md)
+This licence covers the source code of Carambolide: everything in `src/` and `index.html` that is
+code, data or a build output of code, including the tools in `src/werkstatt/` and the 3D models they
+build (`src/assets/*.bin`). It does not cover the pictures, the music or the name Carambolide, and it does
+not cover the build, test and agent files taken from the hackers&wizards kit, which are MIT-licensed
+([licenses/agentic-game-factory.txt](licenses/agentic-game-factory.txt)). [CREDITS.md](CREDITS.md)
 lists what is under which terms.
 
 Required Notice: Copyright (c) 2026 Stefan Grothkopp

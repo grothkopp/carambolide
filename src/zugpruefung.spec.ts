@@ -5,7 +5,7 @@ test.use({ viewport: { width: 1280, height: 720 } });
 const yard = "window.game.scene.getScenes(true)[0]";
 
 test("Die Zugprüfung nennt angenommene und abgewiesene Drücke", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hof&zug=pruefen");
+  await page.goto("/?bahn=hof&zug=pruefen");
   await page.waitForFunction(
     "((s) => s?.view?.height > 0 && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
   );

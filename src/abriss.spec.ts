@@ -7,7 +7,7 @@ const yard = "window.game.scene.getScenes(true)[0]";
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 
 async function open(page: Page, id: string) {
-  await page.goto("/examples/restwert/?bahn=" + id);
+  await page.goto("/?bahn=" + id);
   await page.waitForFunction(
     "((s) => s?.view?.height > 0 && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
   );

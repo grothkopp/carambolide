@@ -9,7 +9,7 @@ const yard = "window.game.scene.getScenes(true)[0]";
 const stand = () => `({ strokes: ${yard}.strokes, speed: ${yard}.speed })`;
 
 test("Ein Schnipper mit Schwung nach vorn fährt los, Verweilen am Startpunkt bricht ab", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await imZielhof(page);
   const car = await carScreen(page),
     start = await page.evaluate<number>(`${yard}.car.x`);
@@ -43,7 +43,7 @@ test("Ein Schnipper mit Schwung nach vorn fährt los, Verweilen am Startpunkt br
 test("Ein schneller Schwung über den Startpunkt hinaus schnippt in die gezogene Richtung", async ({
   page,
 }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await imZielhof(page);
   const car = await carScreen(page),
     start = await page.evaluate<number>(`${yard}.car.x`);
@@ -63,7 +63,7 @@ test("Ein schneller Schwung über den Startpunkt hinaus schnippt in die gezogene
 // held, at once when the browser says it is up already.
 test("Verliert die Maus mitten im Zug den Griff, schnippt der Wagen trotzdem", async ({ page }) => {
   for (const taste of [1, 0]) {
-    await page.goto("/examples/restwert/?bahn=hof");
+    await page.goto("/?bahn=hof");
     await imZielhof(page);
     const car = await carScreen(page),
       start = await page.evaluate<number>(`${yard}.car.x`);

@@ -36,7 +36,7 @@ for (const touch of [false, true]) {
       await page.setViewportSize(touch ? { width: 375, height: 667 } : { width: 960, height: 600 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       const errors = collectErrors(page);
-      await page.goto("/examples/restwert/");
+      await page.goto("/");
       const press = async (id: string) => (touch ? page.locator(id).tap() : page.locator(id).click());
       await expect(page.getByRole("button", { name: "Clubrunde starten" })).toBeVisible();
       await press("#clubrunde-start");

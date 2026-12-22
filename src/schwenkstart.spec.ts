@@ -4,7 +4,7 @@ import { carOnScreen, carPointer, pointerFor } from "./spieltest";
 const scene = "window.game?.scene.getScenes(true)[0]";
 
 async function openDuringPan(page: Page) {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction(`${scene}?.view?.height > 0`);
   expect(await page.evaluate(`${scene}.view.progress()`)).toBeLessThan(1);
   expect(await carOnScreen(page)).toBe(false);
@@ -21,7 +21,7 @@ test("A click on the court during the opening pan brings the camera to the car",
 });
 
 test("A click away from the rolling car leaves the camera with the car", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   const point = await carPointer(page, false);
   await point("start");
   await point("move", -260, 0);

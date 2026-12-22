@@ -39,7 +39,7 @@ for (const [width, height, touch] of [
     });
     test("Parkfeld überrollen, anhalten, abgeholt werden und neu starten", async ({ page }, info) => {
       const errors = collectErrors(page);
-      await page.goto("/examples/restwert/?bahn=hof");
+      await page.goto("/?bahn=hof");
       await imZielhof(page);
       const start = await pose(page);
       const heap = () =>
@@ -101,7 +101,7 @@ for (const renderer of ["comic-webgl", "canvas"]) {
         await page.addInitScript(`const get = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function(type,...args) {return type.includes("webgl") ? null : get.call(this,type,...args)}`);
       }
-      await page.goto("/examples/restwert/?bahn=hof&grafik=comic");
+      await page.goto("/?bahn=hof&grafik=comic");
       await expect(page.locator("canvas")).toHaveAttribute("data-renderer", renderer);
       // Pause on the way out once the loaded car has crossed the old edge of the yard.
       await page.evaluate(`(() => {
@@ -140,7 +140,7 @@ for (const renderer of ["comic-webgl", "canvas"]) {
 
 test("Beim Abfahren bewegt sich der Wagen auf der Ladefläche auch im Bildschirmbild", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "comic-webgl");
   const distance = await page.evaluate<number>(`(async () => {
     const s=window.game.scene.getScenes(true)[0], {car, zone}=s;

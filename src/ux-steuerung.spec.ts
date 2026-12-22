@@ -6,7 +6,7 @@ test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion:
 
 test("Weltatlas wechselt per Pfeile, Wischgeste und Tastatur ohne Dropdown", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const atlas = page.locator("#clubhaus");
   await expect(atlas.locator(".kartenbuehne").getByRole("combobox")).toHaveCount(0);
   await expect(atlas.locator(".welt-titel")).toHaveText("Wüste");
@@ -43,7 +43,7 @@ test("Am Wagen ziehen schnippt, abseits verschiebt die Karte, Option im Menü sc
   page,
 }) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
   const getView = () =>
     page.evaluate(
@@ -97,7 +97,7 @@ test("Am Wagen ziehen schnippt, abseits verschiebt die Karte, Option im Menü sc
 });
 
 test("Level schalten sich erst nach Abschluss der vorherigen Bahn frei", async ({ page }) => {
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const board = page.locator("#clubhaus");
   await expect(board.locator("#abschlag")).toBeEnabled();
   await board.locator('[data-course="prallhof"]').tap();
@@ -124,7 +124,7 @@ test("Level schalten sich erst nach Abschluss der vorherigen Bahn frei", async (
 
 test("Nach der letzten Bahn erscheint das Finale und führt ins Menü statt im Kreis", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=hochbahn");
+  await page.goto("/?bahn=hochbahn");
   await imZielhof(page);
   const start = await pose(page);
   const flick = await touchShot(page);
@@ -147,7 +147,7 @@ test("Beim Ziehen bleibt der Wagen als Zoom-Fokuspunkt fix, manueller Rauszoom b
   page,
 }) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.goto("/?bahn=prallhof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
   const getView = () =>
     page.evaluate(
@@ -209,7 +209,7 @@ test.describe("auf dem kleinsten Handy", () => {
   // A neighbour's name had shortened to one letter and dots, and the world's "15" stood alone on a line (blind
   // review, 6 December 2026).
   test("Im Atlas ist kein Weltname abgeschnitten und die Sternzahl bleibt zusammen", async ({ page }) => {
-    await page.goto("/examples/restwert/");
+    await page.goto("/");
     const atlas = page.locator("#clubhaus");
     await atlas.locator(".welt-rechts").tap();
     await expect(atlas.locator(".welt-links")).toContainText("Wüste");
@@ -229,7 +229,7 @@ test.describe("auf dem kleinsten Handy", () => {
       page,
     }) => {
       await page.addInitScript((l) => localStorage.setItem("carambolet:language", l), sprache);
-      await page.goto("/examples/restwert/");
+      await page.goto("/");
       const board = page.locator("#clubhaus");
       await expect(board.locator("#abschlag")).toBeEnabled();
       // The map's stops come with the menu's script.

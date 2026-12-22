@@ -20,7 +20,7 @@ test("Der Dschungel liegt im Mittagslicht, mit Fähre, Sperrstamm und Brücke al
       };
     })()`);
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=seilfaehre");
+  await page.goto("/?bahn=seilfaehre");
   await page.waitForFunction(bereit);
   await expect
     .poll(async () => (await tag()).blaetter)
@@ -30,13 +30,13 @@ test("Der Dschungel liegt im Mittagslicht, mit Fähre, Sperrstamm und Brücke al
   expect(await page.evaluate(`${yard}.children.list.some((o) => o.name === "treibeis" && o.visible)`)).toBe(
     false,
   );
-  await page.goto("/examples/restwert/?bahn=stauholz");
+  await page.goto("/?bahn=stauholz");
   await page.waitForFunction(bereit);
   // The log lies across the road; released, it swings through its arc as it drifts off.
   await expect.poll(async () => (await tag()).bilder).toContain("sperrstamm:11");
   await page.evaluate(`${yard}.wood.release()`);
   await expect.poll(async () => (await tag()).bilder).toContain("sperrstamm:0");
-  await page.goto("/examples/restwert/?bahn=kronenwinde");
+  await page.goto("/?bahn=kronenwinde");
   await page.waitForFunction(bereit);
   // The bridge stands raised; let go, it sinks onto the channel.
   await expect.poll(async () => (await tag()).bilder).toContain("haengebruecke:0");
@@ -53,7 +53,7 @@ test("Der Dschungel liegt im Mittagslicht, mit Fähre, Sperrstamm und Brücke al
   await expect.poll(async () => (await tiefe("__BASE")) - (await tiefe("haengebruecke"))).toBeGreaterThan(0);
   // Root Arch's arch lies over the car wherever it drives through, its south side too (Stefan, 7 December 2026: the car
   // was under half of the arch and over the other half).
-  await page.goto("/examples/restwert/?bahn=wurzelbogen");
+  await page.goto("/?bahn=wurzelbogen");
   await page.waitForFunction(bereit);
   await expect
     .poll(() => page.evaluate(`${yard}.children.list.some((o) => o.name === "nachtvorn")`))

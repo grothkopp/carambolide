@@ -16,7 +16,7 @@ const kasse = (page: Page) =>
   page.evaluate<number[]>(`window.klaenge.filter(([kind]) => kind === "kombo").map(([, step]) => step)`);
 
 async function open(page: Page, id: string) {
-  await page.goto("/examples/restwert/?bahn=" + id);
+  await page.goto("/?bahn=" + id);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1500);
 }
@@ -70,7 +70,7 @@ for (const { weit, ...viewport } of [
 test.describe("bei einer Panne", () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
   test("geht die laufende Kombo verloren", async ({ page }) => {
-    await page.goto("/examples/restwert/?bahn=staubtrichter");
+    await page.goto("/?bahn=staubtrichter");
     await imZielhof(page);
     const baseline = await page.evaluate<number>(`${yard}.ground.height * 0.6`);
     await page.evaluate(`${yard}.fx.combo.trick("sprung"); void 0`);

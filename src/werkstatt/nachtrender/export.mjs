@@ -20,11 +20,11 @@ const page = await browser.newPage({
   viewport: hoch ? { width: 375, height: 667 } : { width: 1280, height: 800 },
 });
 page.on("pageerror", (e) => console.log("ERR", e.message));
-await page.goto(`${base}/examples/restwert/?bahn=${bahn}`);
+await page.goto(`${base}/?bahn=${bahn}`);
 await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
 await page.waitForTimeout(1500);
 const data = await page.evaluate(`(async () => {
-  const R = "/examples/restwert/";
+  const R = "/src/";
   const s = window.game.scene.getScenes(true)[0];
   const [{ kursrand }, { bandenplan }, sw, { zufall, strassenStil }, { korridorFuer }, courses, { reihe, sperre }, hof, { wuerfel, tafelberg }] = await Promise.all([
     import(R + "kursrand.ts"), import(R + "bandenplan.ts"), import(R + "stadtwelt.ts"), import(R + "anfahrtsbild-gelaende.ts"), import(R + "stadtkorridor.ts"), import(R + "bahnen.json?import"), import(R + "abrissplan.ts"),

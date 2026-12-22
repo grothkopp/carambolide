@@ -6,7 +6,7 @@ const yard = "window.game.scene.getScenes(true)[0]";
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion: "reduce" });
 
 async function open(page: Page) {
-  await page.goto("/examples/restwert/?bahn=verladeplatz");
+  await page.goto("/?bahn=verladeplatz");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
 }
@@ -77,7 +77,7 @@ const passagen = [
 ] as const;
 
 async function passage(page: Page, id: string, [x, y]: readonly [number, number], start?: readonly number[]) {
-  await page.goto("/examples/restwert/?bahn=" + id);
+  await page.goto("/?bahn=" + id);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
   if (start)
@@ -123,7 +123,7 @@ test("Räumhof: Durch die Halle über dem Eiskanal sind es zwei Schnipper bis zu
 });
 
 test("Hinterhof: Mit der Passage sind es drei Schnipper bis zum Hof statt vier", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hinterhof");
+  await page.goto("/?bahn=hinterhof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
   const [tee, ecke] = await page.evaluate<{ x: number; y: number }[]>(`${yard}.bahn.punkte.slice(0, 2)`);

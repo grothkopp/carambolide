@@ -11,7 +11,7 @@ const treibgut = (page: Page) =>
     `${yard}.children.list.filter((o) => o.name === "treibgut" && o.visible).flatMap((o) => [o.x, o.y])`,
   );
 const offen = async (page: Page) => {
-  await page.goto("/examples/restwert/?bahn=seilfaehre");
+  await page.goto("/?bahn=seilfaehre");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await expect.poll(async () => (await treibgut(page)).length).toBeGreaterThan(0);
 };
@@ -41,13 +41,13 @@ test("Wellen sind so groß wie der Fluss breit, Blätter und Eisschollen bleiben
       const l = ${yard}.children.list.filter((o) => o.name === "${name}");
       return { klein: l.filter((o) => Number(o.frame.name) < 8).map((o) => o.scaleX), gross: l.filter((o) => Number(o.frame.name) >= 8).map((o) => o.scaleX) };
     })()`);
-  await page.goto("/examples/restwert/?bahn=stauholz");
+  await page.goto("/?bahn=stauholz");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await expect.poll(async () => (await masse("treibgut")).gross.length).toBeGreaterThan(0);
   const dschungel = await masse("treibgut");
   expect(Math.max(...dschungel.klein)).toBeLessThanOrEqual(0.25);
   expect(Math.max(...dschungel.gross)).toBeGreaterThan(0.4);
-  await page.goto("/examples/restwert/?bahn=raeumhof");
+  await page.goto("/?bahn=raeumhof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await expect.poll(async () => (await masse("treibeis")).klein.length).toBeGreaterThan(0);
   expect(Math.max(...(await masse("treibeis")).klein)).toBeLessThanOrEqual(0.25);

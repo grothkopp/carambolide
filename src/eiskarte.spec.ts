@@ -18,7 +18,7 @@ const stand = (page: Page) =>
     };
   })()`);
 const offen = async (page: Page, zusatz = "") => {
-  await page.goto("/examples/restwert/?bahn=raeumhof" + zusatz);
+  await page.goto("/?bahn=raeumhof" + zusatz);
   await page.waitForFunction(bereit);
 };
 

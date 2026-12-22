@@ -17,7 +17,7 @@ type Element = { ein: { x: number; y: number }; u: { x: number; y: number }; aus
 
 // Sets the car 36 units before element `i`'s entry on its course, heading in, and returns the element.
 async function vor(page: Page, i: number) {
-  await page.goto("/examples/restwert/?bahn=" + ELEMENTE[i].bahn);
+  await page.goto("/?bahn=" + ELEMENTE[i].bahn);
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
   return page.evaluate<Element>(`(() => {
@@ -117,7 +117,7 @@ test("rolle: noch langsamer ist es ein Hopser über die Kante", async ({ page })
 for (const { name, bahn } of ELEMENTE)
   test(`Die Referenzlinie von ${bahn} nimmt ${name} mit`, async ({ page }) => {
     const errors = collectErrors(page);
-    await page.goto("/examples/restwert/?bahn=" + bahn);
+    await page.goto("/?bahn=" + bahn);
     await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
     await page.evaluate(`{
       window.gesehen = new Set();

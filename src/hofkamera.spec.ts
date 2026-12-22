@@ -11,7 +11,7 @@ const view = (page: Page) =>
   })()`) as Promise<{ x: number; y: number; width: number; height: number }>;
 
 test("Vom Parkplatz zum Start, vom kurzen Putt zur ganzen Bahn", async ({ page }, info) => {
-  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.goto("/?bahn=prallhof");
   const marker = page.locator("#parkzeiger");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
   const goal = await view(page);
@@ -65,7 +65,7 @@ test("Zwei Finger verschieben die Karte und der nächste Schnipper holt den Wage
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("carambolide:pull-anywhere", "1"));
-  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.goto("/?bahn=prallhof");
   await page.waitForFunction(
     "((s) => s?.view?.height && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
   );
@@ -106,7 +106,7 @@ test("Auf dem Desktop erkunden Rechtsziehen, Umschalt-Linksziehen und Mausrad de
   page,
 }) => {
   await page.setViewportSize({ width: 960, height: 600 });
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
   const home = await view(page);
   await page.mouse.move(450, 290);
@@ -135,7 +135,7 @@ test("Auf dem Desktop erkunden Rechtsziehen, Umschalt-Linksziehen und Mausrad de
 
 test("Eine Pinch-Geste zoomt und schiebt denselben Kartenpunkt ohne Schnipper", async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem("carambolide:pull-anywhere", "1"));
-  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.goto("/?bahn=prallhof");
   await page.waitForFunction(
     "((s) => s?.view?.height && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
   );
@@ -170,7 +170,7 @@ test("Eine Pinch-Geste zoomt und schiebt denselben Kartenpunkt ohne Schnipper", 
 });
 
 test("Ziehen über die Bahntafel markiert keinen Text und die Bahn bleibt anwählbar", async ({ page }) => {
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const title = page.locator("#clubtitel");
   await expect(title).toBeVisible();
   const box = (await title.boundingBox())!;

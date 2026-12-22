@@ -1,0 +1,48 @@
+{
+  "name": "carambolide",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Junkyard minigolf in the browser: flick a battered station wagon into the yellow parking bay.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "repository": "https://github.com/grothkopp/carambolide",
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
+    "bun": ">=1.4.5"
+  },
+  "scripts": {
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "format": "bun --bun prettier --write .",
+    "lint": "oxlint --disable-nested-config --deny-warnings --type-aware . && eslint --max-warnings 0 . && stylelint --max-warnings 0 \"index.html\" \"src/**/*.css\" && dependency-cruise --config .dependency-cruiser.cjs -- src tests scripts",
+    "test": "vitest run",
+    "test:boot": "bun --bun playwright test tests/boot.spec.ts",
+    "test:e2e": "bun --bun playwright test",
+    "check:quick": "prettier --check . && bun run lint && bun --bun tsc && bun run test",
+    "check": "bun run check:quick && bun run build && bun run test:e2e",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config --local core.hooksPath .githooks || true"
+  },
+  "dependencies": {
+    "@fontsource/bangers": "5.3.0",
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@puppeteer/browsers": "3.3.0",
+    "@types/node": "26.6.11",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "postcss-html": "2.0.1",
+    "prettier": "3.10.1",
+    "stylelint": "18.1.0",
+    "stylelint-value-no-unknown-custom-properties": "7.0.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

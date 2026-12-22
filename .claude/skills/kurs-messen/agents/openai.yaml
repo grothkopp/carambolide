@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kurs messen"
+  short_description: "Measure a course's points and set its star thresholds"
+  default_prompt: "Use $kurs-messen to measure the course and set its star thresholds."

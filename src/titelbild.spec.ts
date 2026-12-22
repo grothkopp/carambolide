@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("A cached launch shows the Carambolide title and advances the loading bar before the board opens", async ({
   page,
 }) => {
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   await expect(page.getByRole("dialog", { name: "Carambolide" })).toBeVisible();
   await page.addInitScript(() => {
     const samples: number[] = [];
@@ -60,7 +60,7 @@ for (const [width, height] of [
       if (r.resourceType() === "font") fonts.push(r.url());
     });
     await page.setViewportSize({ width, height });
-    await page.goto("/examples/restwert/", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     // The title's own face of the Bangers file, which waits for the font instead of showing a fallback.
     const worn = { family: '"Bangers Titel"', weight: "400", loaded: "loaded", turned: true, shadows: 9 };
     await expect.poll(() => page.evaluate(lettering("#ladebild b"))).toEqual(worn);

@@ -35,7 +35,7 @@ async function crash(browser: Browser) {
 }
 
 test("A graphics process that restarts while the yard loads leaves no empty track", async ({ page, own }) => {
-  await page.goto("/examples/restwert/?bahn=prallhof&grafik=comic", { waitUntil: "commit" });
+  await page.goto("/?bahn=prallhof&grafik=comic", { waitUntil: "commit" });
   await page.waitForSelector("#yard canvas", { state: "attached" });
   const reloaded = page.waitForRequest((r) => r.isNavigationRequest());
   await crash(own);
@@ -53,7 +53,7 @@ for (const [width, height] of [
     own,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/examples/restwert/?bahn=prallhof&grafik=comic");
+    await page.goto("/?bahn=prallhof&grafik=comic");
     await imZielhof(page);
     await expect.poll(async () => Math.min(...(await page.evaluate<number[]>(picture)))).toBeGreaterThan(500);
     const reloaded = page.waitForEvent("load");

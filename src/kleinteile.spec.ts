@@ -38,7 +38,7 @@ for (const renderer of ["comic-webgl", "canvas"]) {
         return type.includes("webgl")?null:original.call(this,type,...args)}`);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 960, height: 600 });
-    await page.goto("/examples/restwert/?bahn=hof");
+    await page.goto("/?bahn=hof");
     await expect(page.locator("canvas")).toHaveAttribute("data-renderer", renderer);
     const before = await blueDrumPixels(page);
     await drive(page);
@@ -76,7 +76,7 @@ for (const [id, label, startX, dy, heading, fragment, count] of [
 ] as const) {
   test(`${label} bleiben bei der Vorbeifahrt stehen und brechen bei Kontakt`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/examples/restwert/?bahn=" + id);
+    await page.goto("/?bahn=" + id);
     await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "comic-webgl");
     const bits = () =>
       page.evaluate<number>(`${yard}.wear.small.models.filter(m => m.mesh === "${fragment}").length`);

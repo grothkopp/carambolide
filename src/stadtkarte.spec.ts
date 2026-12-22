@@ -12,7 +12,7 @@ const notiz = JSON.parse(
   readFileSync(new URL("./assets/studie/hinterhof-nacht-quer.json", import.meta.url), "utf8"),
 ) as { leben: { fenster: number[][] } };
 const offen = async (page: Page, zusatz = "") => {
-  await page.goto("/examples/restwert/?bahn=hinterhof" + zusatz);
+  await page.goto("/?bahn=hinterhof" + zusatz);
   await page.waitForFunction(bereit);
 };
 

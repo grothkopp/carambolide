@@ -28,7 +28,7 @@ const namen = [
 
 /** @param {string[]} namen */
 async function einrichten(namen) {
-  const dir = "/examples/restwert/";
+  const dir = "/src/";
   const { ComicRenderer } = await import(dir + "comic-renderer.ts");
   const { surface } = await import(dir + "werkstatt/bildflaeche.ts");
   const { DETAIL, APRON, BOTTOM } = await import(dir + "bildraum.ts");
@@ -132,7 +132,7 @@ function rollen() {
 /** @param {number} breite @param {() => Record<string, string>} werk */
 async function bilder(breite, werk = zeichnen) {
   const page = await browser.newPage({ viewport: { width: breite, height: 640 }, deviceScaleFactor: 1 });
-  await page.goto((process.argv[2] ?? "http://127.0.0.1:5173") + "/examples/restwert/bahnen.json");
+  await page.goto((process.argv[2] ?? "http://127.0.0.1:5173") + "/src/bahnen.json");
   await page.evaluate(einrichten, namen);
   const pictures = await page.evaluate(werk);
   await page.close();

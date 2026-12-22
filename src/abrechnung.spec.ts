@@ -3,7 +3,7 @@ import { collectErrors } from "./spieltest";
 
 // Verladeplatz has par 6: nine flicks with 1,030 combo points end on 500 + 1,030 − 3 × 150 = 1,080.
 async function result(page: Page) {
-  await page.goto("/examples/restwert/?bahn=verladeplatz");
+  await page.goto("/?bahn=verladeplatz");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.selection");
   await page.evaluate(`{
     window.shown = [];
@@ -51,7 +51,7 @@ test.describe("bei reduzierter Bewegung", () => {
 });
 
 test("Unter der Richtzahl zählt die Abrechnung 500 je gesparten Schnipper dazu", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.goto("/?bahn=prallhof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.selection");
   // Par 5 in three flicks: 1,030 + 500 + 2 × 500 = 2,530.
   await page.evaluate("window.game.scene.getScenes(true)[0].selection.result(3, 2530, false, 1030); void 0");

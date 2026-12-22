@@ -26,7 +26,7 @@ for (const [width, height] of [
         hasTouch: true,
         reducedMotion: "reduce",
       });
-      await page.goto("/examples/restwert/?bahn=hof");
+      await page.goto("/?bahn=hof");
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
       const pull = Math.min((width * 90) / 320, height * 0.46);
       const setup = await zurQuerlinie(page, true);
@@ -56,7 +56,7 @@ for (const [width, height] of [
 
 test("Ein kräftiger Schnipper hält die Übersicht bis zum Ausrollen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   const point = await carPointer(page, false);
   await point("start");
@@ -82,7 +82,7 @@ for (const [width, height] of [
         hasTouch: true,
         reducedMotion: "reduce",
       });
-      await page.goto("/examples/restwert/?bahn=hof");
+      await page.goto("/?bahn=hof");
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
       const pull = Math.min((width * 90) / 320, height * 0.46);
       for (const x of [14, 306]) {

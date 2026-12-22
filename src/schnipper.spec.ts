@@ -11,7 +11,7 @@ for (const touch of [false, true]) {
       hasTouch: touch,
     });
     const errors = collectErrors(page);
-    await page.goto("/examples/restwert/?bahn=hof");
+    await page.goto("/?bahn=hof");
     await page.waitForFunction(
       "window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')",
       undefined,
@@ -60,7 +60,7 @@ test("Voller Auszug hinterlässt zwei Reifenspuren, die über vier Schnipper ver
   page,
 }, info) => {
   await page.setViewportSize({ width: 960, height: 600 });
-  await page.goto("/examples/restwert/?bahn=hof&grafik=comic");
+  await page.goto("/?bahn=hof&grafik=comic");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const box = (await page.locator("canvas").boundingBox())!;
   const scale = box.width / 320;
@@ -111,7 +111,7 @@ test("Bande, befestigter Südrand und erneuter Versuch zählen je einen gültige
   page,
 }, info) => {
   await page.setViewportSize({ width: 960, height: 600 });
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   const box = (await page.locator("canvas").boundingBox())!;
   const scale = box.width / 320;

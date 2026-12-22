@@ -9,7 +9,7 @@ test("Change language mid-round and keep the car, flick count and earlier scores
     sessionStorage.setItem("restwert:langbahn:hof:bestmarke", "3");
     sessionStorage.setItem("restwert:langbahn:hof:letzte", "Letzte Runde · 3 Schnipper ★");
   });
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await expect(page.locator("#ladebild")).toBeHidden();
   await expect(page.locator("#best")).toHaveText("Best 3");
   const tee = await pose(page);
@@ -36,7 +36,7 @@ test("Change language mid-round and keep the car, flick count and earlier scores
 });
 
 test("An English one-flick pickup names the earned stars", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await expect(page.locator("#ladebild")).toBeHidden();
   await imZielhof(page);
   const tee = await pose(page);

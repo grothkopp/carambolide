@@ -23,7 +23,7 @@ function stille() {
 const songs = ["Schrottplatz Blues", "Kaputt", "Abschlepper"].map((titel) => ({ titel, url: stille() }));
 
 async function open(page: Page, mitSongs = true) {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.audio?.radio");
   if (mitSongs)
     await page.evaluate(

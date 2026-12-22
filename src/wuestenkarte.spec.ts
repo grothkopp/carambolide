@@ -21,7 +21,7 @@ test("Die Wüste liegt im Nachmittagslicht, mit Bus, Rampe und Kipper als Bilder
       };
     })()`);
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=verladeplatz");
+  await page.goto("/?bahn=verladeplatz");
   await page.waitForFunction(bereit);
   await expect
     .poll(async () => (await tag()).blaetter)
@@ -37,7 +37,7 @@ test("Die Wüste liegt im Nachmittagslicht, mit Bus, Rampe und Kipper als Bilder
   await expect
     .poll(async () => (await tag()).bilder)
     .toEqual(expect.arrayContaining(["bus:0", "groundDock240-deck:5"]));
-  await page.goto("/examples/restwert/?bahn=kippwerk");
+  await page.goto("/?bahn=kippwerk");
   await page.waitForFunction(bereit);
   await expect
     .poll(async () => (await tag()).bilder)
@@ -58,7 +58,7 @@ test("Die aufgestellte Rampe steht vor dem Bus, die gefallene liegt unter allem"
       const bus = bild("bus"), deck = bild("groundDock240-deck");
       return { bus: bus?.depth ?? -1, deck: deck?.depth ?? -1, deckbild: String(deck?.frame.name) };
     })()`);
-  await page.goto("/examples/restwert/?bahn=verladeplatz");
+  await page.goto("/?bahn=verladeplatz");
   await page.waitForFunction(bereit);
   await expect.poll(async () => (await tiefe()).deck).toBeGreaterThan(0);
   const oben = await tiefe();
@@ -77,7 +77,7 @@ test("Ohne WebGL bleibt das Bild des Spiels, mit seinen Requisiten", async ({ pa
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
       return type.includes("webgl") ? null : original.call(this, type, ...args);
     };`);
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction(bereit);
   await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "canvas");
   await page.waitForTimeout(1500);
@@ -101,10 +101,10 @@ test("Eidechse, Geier und Steppenläufer sind gerenderte Bilder, solange die gem
 }) => {
   const tiere = () =>
     tierabstand(page, "nachmittagkleintiere", ["echse0", "echse1", "geier0", "geier1", "ballen0"]);
-  await page.goto("/examples/restwert/?bahn=staubtrichter");
+  await page.goto("/?bahn=staubtrichter");
   await page.waitForFunction(bereit);
   await expect.poll(async () => geladen(await tiere())).toBeLessThan(1);
-  await page.goto("/examples/restwert/?bahn=staubtrichter&grafik=comic");
+  await page.goto("/?bahn=staubtrichter&grafik=comic");
   await page.waitForFunction(bereit);
   expect(await tiere()).toBe(-1);
 });
@@ -112,7 +112,7 @@ test("Eidechse, Geier und Steppenläufer sind gerenderte Bilder, solange die gem
 // The loop's near half is a cut-out piece over the stunt's car (depth 3.05), so the car goes behind it (Stefan,
 // 7 December 2026: split the loop in two, so the car is covered where it should be).
 test("Der vordere Bogen des Loopings liegt über dem Wagen im Stunt", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.goto("/?bahn=prallhof");
   await page.waitForFunction(bereit);
   const bogen = () =>
     page.evaluate<number[]>(`(() => {

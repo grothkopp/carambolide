@@ -3,7 +3,7 @@ import { collectErrors } from "./spieltest";
 
 // The result of the twentieth course without driving it: the scene's own course choice shows it.
 async function finish(page: Page) {
-  await page.goto("/examples/restwert/?bahn=hochbahn");
+  await page.goto("/?bahn=hochbahn");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.selection");
   await page.evaluate(
     "{ const s = window.game.scene.getScenes(true)[0].selection; s.record.finish(5, 1400); s.result(5, 1400, false, 900); void 0 }",

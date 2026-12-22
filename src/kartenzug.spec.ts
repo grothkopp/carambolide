@@ -17,7 +17,7 @@ async function pan(page: Page, from: [number, number], to: [number, number]) {
 }
 
 test("After the map was panned, a pull held still keeps its aim", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   const control = await carPointer(page, false);
   await control("start");
   await control("move", -80, 0);
@@ -41,7 +41,7 @@ test("After the map was panned, a pull held still keeps its aim", async ({ page 
 });
 
 test("A car panned off screen leaves a chip that brings the camera back", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction(
     "((s) => s?.view?.height > 0 && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
   );

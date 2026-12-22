@@ -10,7 +10,7 @@ async function open(page: Page, done: number) {
     },
     order.slice(0, done),
   );
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   await expect(page.locator("#clubhaus")).toBeVisible();
 }
 

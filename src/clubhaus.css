@@ -57,7 +57,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("../../node_modules/@fontsource/bangers/files/bangers-latin-400-normal.woff2") format("woff2");
+  src: url("../node_modules/@fontsource/bangers/files/bangers-latin-400-normal.woff2") format("woff2");
 }
 /* The game's lettering, everywhere its title stands. Sizes in em keep outline and shadow in proportion. */
 .ladestand b,

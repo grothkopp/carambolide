@@ -4,7 +4,7 @@ import { carScreen, collectErrors, pointerFor, pose, touchShot } from "./spielte
 const yard = "window.game.scene.getScenes(true)[0]";
 
 async function open(page: Page) {
-  await page.goto("/examples/restwert/?bahn=flachwagen");
+  await page.goto("/?bahn=flachwagen");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
 }

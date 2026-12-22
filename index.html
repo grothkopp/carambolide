@@ -8,13 +8,13 @@
     <!-- The loading screen opens with the lettering: without this the title first shows in a fallback font. -->
     <link
       rel="preload"
-      href="../../node_modules/@fontsource/bangers/files/bangers-latin-400-normal.woff2"
+      href="./node_modules/@fontsource/bangers/files/bangers-latin-400-normal.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="./clubhaus.css" />
-    <link rel="stylesheet" href="./spielfeld.css" />
+    <link rel="stylesheet" href="./src/clubhaus.css" />
+    <link rel="stylesheet" href="./src/spielfeld.css" />
   </head>
   <body>
     <main inert aria-label="Playing field" data-de-label="Spielhof">
@@ -173,13 +173,13 @@
       </div>
       <dialog id="abspann" aria-label="Credits" data-de-label="Abspann">
         <div class="abspann-band" aria-hidden="true">
-          <img src="./assets/weltwechsel-wueste-dschungel-quer.webp" alt="" />
-          <img src="./assets/abspann-1-quer.webp" alt="" />
-          <img src="./assets/weltwechsel-dschungel-eis-quer.webp" alt="" />
-          <img src="./assets/abspann-2-quer.webp" alt="" />
-          <img src="./assets/weltwechsel-eis-stadt-quer.webp" alt="" />
-          <img src="./assets/abspann-3-quer.webp" alt="" />
-          <img src="./assets/abspann-ende-quer.webp" alt="" />
+          <img src="./src/assets/weltwechsel-wueste-dschungel-quer.webp" alt="" />
+          <img src="./src/assets/abspann-1-quer.webp" alt="" />
+          <img src="./src/assets/weltwechsel-dschungel-eis-quer.webp" alt="" />
+          <img src="./src/assets/abspann-2-quer.webp" alt="" />
+          <img src="./src/assets/weltwechsel-eis-stadt-quer.webp" alt="" />
+          <img src="./src/assets/abspann-3-quer.webp" alt="" />
+          <img src="./src/assets/abspann-ende-quer.webp" alt="" />
         </div>
         <button type="button" class="abspann-ueberspringen" data-de="Überspringen">Skip</button>
         <button
@@ -300,8 +300,11 @@
     </main>
     <div id="ladebild" role="status" aria-label="Loading game" data-de-label="Spiel wird geladen">
       <picture>
-        <source media="(max-width: 640px) and (orientation: portrait)" srcset="./assets/ladebild-hoch.webp" />
-        <img src="./assets/ladebild.webp" fetchpriority="high" alt="" />
+        <source
+          media="(max-width: 640px) and (orientation: portrait)"
+          srcset="./src/assets/ladebild-hoch.webp"
+        />
+        <img src="./src/assets/ladebild.webp" fetchpriority="high" alt="" />
       </picture>
       <div class="ladestand">
         <b>Carambolide</b
@@ -391,6 +394,6 @@
         </div>
       </div>
     </dialog>
-    <script type="module" src="./main.ts"></script>
+    <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

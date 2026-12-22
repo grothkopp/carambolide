@@ -14,7 +14,7 @@ type Kreuzung = {
 };
 
 async function open(page: Page, vor: number) {
-  await page.goto("/examples/restwert/?bahn=wagenschuppen");
+  await page.goto("/?bahn=wagenschuppen");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
   return page.evaluate<Kreuzung>(`(() => {
@@ -93,7 +93,7 @@ test("Wer an der Kreuzung stehen bleibt, wird auch gerammt", async ({ page }) =>
 // The straight is long enough that a full flick from the tee comes to the crossing too slow (Stefan, 6 December
 // 2026: the police must not stand where a full flick always gets past).
 test("Mit voller Kraft vom Abschlag kommt man zu langsam an der Polizei an", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=wagenschuppen");
+  await page.goto("/?bahn=wagenschuppen");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
   const tee = await pose(page);

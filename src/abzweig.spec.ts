@@ -6,7 +6,7 @@ test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion:
 const yard = "window.game.scene.getScenes(true)[0]";
 
 async function open(page: import("@playwright/test").Page) {
-  await page.goto("/examples/restwert/?bahn=wurzelbogen");
+  await page.goto("/?bahn=wurzelbogen");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
 }
 

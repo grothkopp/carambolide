@@ -18,7 +18,7 @@ async function schnippen(page: Page, grad: number) {
 }
 
 test("Am Sperrstamm gleitet ein schräger Schnipper am Stamm entlang", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=stauholz");
+  await page.goto("/?bahn=stauholz");
   await page.waitForFunction(
     "((s) => s?.view?.height > 0 && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
   );

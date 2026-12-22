@@ -5,7 +5,7 @@ import { carScreen, pointerFor, pose, pullForRange, unlockFor } from "./spieltes
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 test("Von zwei Runden zählt die bessere, auch im neuen Tab", async ({ page, context }) => {
   await unlockFor(page, "prallhof");
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const board = page.getByRole("dialog", { name: "Carambolide" });
   await expect(board).toBeVisible();
   const info = board.locator("#bahninfo");
@@ -41,7 +41,7 @@ test("Von zwei Runden zählt die bessere, auch im neuen Tab", async ({ page, con
   await expect(info.locator('[data-earned="true"]')).toHaveCount(3);
   await page.close();
   const fresh = await context.newPage();
-  await fresh.goto("/examples/restwert/");
+  await fresh.goto("/");
   await fresh.getByRole("button", { name: "Prallhof", exact: true }).click();
   const saved = fresh.locator("#bahninfo");
   await expect(saved.locator('[data-earned="true"]')).toHaveCount(3);
@@ -55,7 +55,7 @@ test("Die lange Bahn lässt Bestmarken und Sterne des alten Hofs im Speicher", a
     sessionStorage.setItem("restwert:hof:bestmarke", "2");
     localStorage.setItem("restwert:club:hof:2:x", "1");
   });
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const card = page.locator("#bahninfo");
   await expect(card).toBeVisible();
   await expect(card).not.toContainText("Bestmarke 2");
@@ -77,7 +77,7 @@ test("Das Comic-Ladebild bleibt bis zum Eintreffen der Spielmodelle sichtbar", a
     await gate;
     await route.continue();
   });
-  await page.goto("/examples/restwert/", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const loading = page.locator("#ladebild");
   try {
     await expect(loading).toBeVisible();
@@ -107,7 +107,7 @@ test("Der Titel des Ladebilds erscheint erst in seiner eigenen Schrift", async (
     await gate;
     await route.continue();
   });
-  await page.goto("/examples/restwert/", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const titel = page.locator(".ladestand b");
   try {
     await expect(titel).toBeVisible();
@@ -134,7 +134,7 @@ test("Der Titel des Ladebilds erscheint erst in seiner eigenen Schrift", async (
 
 test("Die Hochformatkarte hält beide Halte und den Abschlag auf dem Bildschirm", async ({ page }) => {
   await unlockFor(page, "prallhof");
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const board = page.getByRole("dialog");
   const map = board.locator(".weltkarte img");
   for (const [width, height] of [

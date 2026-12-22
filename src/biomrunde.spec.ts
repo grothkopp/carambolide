@@ -31,7 +31,7 @@ for (const trip of trips) {
   test(trip.name + " vom Weltatlas über das X zur Abholung und zurück", async ({ page }, info) => {
     const errors = collectErrors(page);
     await unlockFor(page, trip.id);
-    await page.goto("/examples/restwert/");
+    await page.goto("/");
     await imZielhof(page);
     const atlas = page.locator("#clubhaus");
     await selectWorld(atlas, trip.world);
@@ -55,7 +55,7 @@ for (const trip of trips) {
 }
 
 test("Auf dem blauen Eis trägt derselbe Schnipper weiter als auf festem Schnee", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=raeumhof");
+  await page.goto("/?bahn=raeumhof");
   await imZielhof(page);
   await expect(page.locator("#bahn")).toHaveText("Räumhof");
   const baseline = (await pose(page)).y + 23;

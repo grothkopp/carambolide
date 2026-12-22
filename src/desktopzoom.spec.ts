@@ -9,7 +9,7 @@ const RAST = Math.exp(0.2);
 test("Das Mausrad hält am Desktop zwei Rasten vor dem weitesten und drei vor dem nächsten Blick", async ({
   page,
 }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction(
     "((s) => s?.view?.height && s.view.progress() === 1)(window.game?.scene.getScenes(true)[0])",
   );

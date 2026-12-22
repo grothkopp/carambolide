@@ -47,7 +47,7 @@ const bilder = (page: Page) =>
 // The sheet's frame for a heading: 64 of them, counted against the clock on the ground.
 const richtung = (winkel: number) => (64 + Math.round((groundAngle(winkel) * 64) / (2 * Math.PI))) % 64;
 const offen = async (page: Page, zusatz = "") => {
-  await page.goto("/examples/restwert/?bahn=hinterhof" + zusatz);
+  await page.goto("/?bahn=hinterhof" + zusatz);
   await page.waitForFunction(bereit);
 };
 
@@ -176,7 +176,7 @@ for (const [format, viewport] of [
           { karte } = JSON.parse(
             readFileSync(new URL(`./assets/studie/${bahn}-nacht-${format}.json`, import.meta.url), "utf8"),
           ) as { karte: { spalten: number; zeilen: number } };
-        await page.goto(`/examples/restwert/?bahn=${bahn}`);
+        await page.goto(`/?bahn=${bahn}`);
         await page.waitForFunction(bereit);
         expect(await bilder(page)).toMatchObject({
           kacheln: karte.spalten * karte.zeilen,
@@ -200,13 +200,13 @@ test("Die Eiswelt liegt im Tageslicht, mit Scholle und Eisbrecher-Bug als Bilder
       };
     })()`);
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=schollenpost");
+  await page.goto("/?bahn=schollenpost");
   await page.waitForFunction(bereit);
   await expect
     .poll(async () => (await tag()).blaetter)
     .toEqual(["nachteis-tag", "nachtteile-tag", "nachtwagen-dunkel", "nachtwagen-hell"]);
   expect(await tag()).toMatchObject({ kegel: false, teile: expect.arrayContaining(["iceFloe"]) });
-  await page.goto("/examples/restwert/?bahn=eisbrecher");
+  await page.goto("/?bahn=eisbrecher");
   await page.waitForFunction(bereit);
   await expect.poll(async () => (await tag()).teile).toEqual(expect.arrayContaining(["breakerBow"]));
   expect(errors).toEqual([]);

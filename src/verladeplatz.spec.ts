@@ -4,7 +4,7 @@ import { carPointer, collectErrors, pose, pullForRange } from "./spieltest";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
 async function yard(page: Page) {
-  await page.goto("/examples/restwert/?bahn=verladeplatz");
+  await page.goto("/?bahn=verladeplatz");
   await imZielhof(page);
   await expect(page.locator("#bahn")).toHaveText("Verladeplatz");
   const start = await pose(page);

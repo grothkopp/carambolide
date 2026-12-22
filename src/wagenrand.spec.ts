@@ -5,7 +5,7 @@ test.use({ viewport: { width: 375, height: 667 }, reducedMotion: "reduce" });
 
 for (const side of ["links", "rechts"]) {
   test("Die Karosserie bleibt am Bahnrand vollständig sichtbar: " + side, async ({ page }, info) => {
-    await page.goto("/examples/restwert/?bahn=hof");
+    await page.goto("/?bahn=hof");
     await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "comic-webgl");
     const setup = await zurQuerlinie(page, false);
     await page.mouse.move(185, 380);

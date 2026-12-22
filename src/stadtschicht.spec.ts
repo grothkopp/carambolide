@@ -11,7 +11,7 @@ test("Lieferfenster: Lieferwagen stoppt den Schuss, die Lücke trägt bis zur Ab
   page,
 }, info) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=lieferfenster");
+  await page.goto("/?bahn=lieferfenster");
   await imZielhof(page);
   const baseline = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height * 0.6");
   const flick = await touchShot(page);
@@ -34,7 +34,7 @@ test("Lieferfenster: Lieferwagen stoppt den Schuss, die Lücke trägt bis zur Ab
 
 test("Flachwagen: Hoher Güterwagen blockiert, Flachwagen lässt sich überspringen", async ({ page }, info) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=flachwagen");
+  await page.goto("/?bahn=flachwagen");
   await imZielhof(page);
   const baseline = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height * 0.6");
   const flick = await touchShot(page);
@@ -51,7 +51,7 @@ test("Flachwagen: Hoher Güterwagen blockiert, Flachwagen lässt sich übersprin
 });
 
 test("Flachwagen: Neben der Rampe führt kein Weg über das Gleis", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=flachwagen");
+  await page.goto("/?bahn=flachwagen");
   await imZielhof(page);
   const row = (await page.evaluate<number>(`${yard}.ground.height * 0.6`)) + 45;
   const flick = await touchShot(page);
@@ -65,7 +65,7 @@ test("Flachwagen: Neben der Rampe führt kein Weg über das Gleis", async ({ pag
 });
 
 test("Lieferfenster: Wer auf der Spur hält, wird ohne Extraschnipper zurückgehupt", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=lieferfenster");
+  await page.goto("/?bahn=lieferfenster");
   await imZielhof(page);
   const baseline = await page.evaluate<number>(`${yard}.ground.height * 0.6`);
   const flick = await touchShot(page);
@@ -91,7 +91,7 @@ test("Lieferfenster: Wer auf der Spur hält, wird ohne Extraschnipper zurückgeh
 
 test("Unter der Hochbahn: Baugrube fängt den Wagen, X senkt die Rampe zum P", async ({ page }, info) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=hochbahn");
+  await page.goto("/?bahn=hochbahn");
   await imZielhof(page);
   const baseline = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height * 0.6");
   const flick = await touchShot(page);
@@ -112,7 +112,7 @@ for (const [id, x, dy, note] of [
   ["kronenwinde", 175, -30, "Im Wasser · neuer Anlauf"],
 ] as const)
   test(`Neben der gesenkten Brücke schickt ${id} niemanden mehr zum X`, async ({ page }) => {
-    await page.goto("/examples/restwert/?bahn=" + id);
+    await page.goto("/?bahn=" + id);
     await imZielhof(page);
     const baseline = await page.evaluate<number>(`${yard}.ground.height * 0.6`);
     const flick = await touchShot(page);
@@ -125,7 +125,7 @@ for (const [id, x, dy, note] of [
 
 test("Ziellinie erscheint beim Zielen, Clubrunde überlebt Neuladen", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   await page.locator("#clubrunde-start").tap();
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height > 0");
   await expect(page.locator("#clubrunde-stand")).toContainText("1/3");
@@ -148,7 +148,7 @@ test("Ziellinie erscheint beim Zielen, Clubrunde überlebt Neuladen", async ({ p
 // A flatcar comes only now and then, after two to five boxcars, not every other wagon (Stefan, 7 December 2026: so
 // the jump wants a look up the line first).
 test("Flachwagen: Flache Wagen kommen unregelmäßig zwischen mehreren hohen", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=flachwagen");
+  await page.goto("/?bahn=flachwagen");
   await imZielhof(page);
   const hohe = await page.evaluate<number[]>(`(() => {
     const c = ${yard}.city, wagen = [...c.boxYs.map((y) => [y, 1]), ...c.flatYs.map((y) => [y, 0])].sort((a, b) => a[0] - b[0]);
@@ -164,7 +164,7 @@ test("Flachwagen: Flache Wagen kommen unregelmäßig zwischen mehreren hohen", a
 
 // The vans come in a few close behind one another, then a gap of its own length (Stefan, 7 December 2026).
 test("Lieferfenster: Lieferwagen fahren in Pulks mit unterschiedlich langen Lücken", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=lieferfenster");
+  await page.goto("/?bahn=lieferfenster");
   await imZielhof(page);
   const abstaende = await page.evaluate<number[]>(`(() => {
     const ys = [...${yard}.city.vanYs].sort((a, b) => a - b);
@@ -179,7 +179,7 @@ test("Lieferfenster: Lieferwagen fahren in Pulks mit unterschiedlich langen Lüc
 // Round after round, no van or wagon jumps on the screen: the line wraps only far off the course.
 for (const bahn of ["lieferfenster", "flachwagen"])
   test(`${bahn}: Verkehr läuft ohne Sprung durch den Umlauf`, async ({ page }) => {
-    await page.goto(`/examples/restwert/?bahn=${bahn}`);
+    await page.goto(`/?bahn=${bahn}`);
     await imZielhof(page);
     const sprung = await page.evaluate<number>(`(() => {
       const s = ${yard}, c = s.city, lage = () => [...c.vanYs, ...c.boxYs, ...c.flatYs];

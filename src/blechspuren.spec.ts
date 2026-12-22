@@ -45,7 +45,7 @@ for (const renderer of ["comic-webgl", "canvas"]) {
           return type.includes("webgl")?null:original.call(this,type,...args);
         };`);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/examples/restwert/?bahn=prallhof&grafik=comic");
+    await page.goto("/?bahn=prallhof&grafik=comic");
     await expect(page.locator("canvas")).toHaveAttribute("data-renderer", renderer);
     const intact = await bumperPicture(page, info, "heile Stoßstange");
     const flick = await shot(page);
@@ -98,7 +98,7 @@ test("Die gleiche Parklinie bringt mit heiler und verbeulter Stoßstange die gle
   page,
 }) => {
   await page.setViewportSize({ width: 960, height: 600 });
-  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.goto("/?bahn=prallhof");
   await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "comic-webgl");
   const flick = await shot(page);
   // This golden line uses the full 90-unit pull available on a 16:10 court.

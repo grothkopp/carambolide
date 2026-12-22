@@ -12,7 +12,7 @@ for (const [id, species] of [
   test(
     "Ein Schnipper scheucht " + species + " auf, ein Neustart bringt das Tier zurück",
     async ({ page }) => {
-      await page.goto("/examples/restwert/?bahn=" + id);
+      await page.goto("/?bahn=" + id);
       await imZielhof(page);
       await expect(page.locator("#ladebild")).toBeHidden();
       const scene = "window.game.scene.getScenes(true)[0]";
@@ -44,7 +44,7 @@ test("Ohne WebGL hüpft der Schneehase im Canvas vor der Motorhaube weg", async 
     HTMLCanvasElement.prototype.getContext=function(type,...args){
       return type.includes("webgl")?null:original.call(this,type,...args);
     };`);
-  await page.goto("/examples/restwert/?bahn=raeumhof");
+  await page.goto("/?bahn=raeumhof");
   await imZielhof(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-renderer", "canvas");
   const hare = "window.game.scene.getScenes(true)[0].children.getByName('wildtier')";

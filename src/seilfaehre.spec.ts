@@ -13,7 +13,7 @@ for (const canvas of [false, true]) {
       HTMLCanvasElement.prototype.getContext=function(type,...args){ return type.includes("webgl")?null:original.call(this,type,...args); };`);
       const errors = collectErrors(page);
       await unlockFor(page, "seilfaehre");
-      await page.goto("/examples/restwert/");
+      await page.goto("/");
       await imZielhof(page);
       const atlas = page.locator("#clubhaus");
       await selectWorld(atlas, "Dschungel");

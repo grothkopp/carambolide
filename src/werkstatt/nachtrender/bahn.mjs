@@ -1,7 +1,7 @@
 // Renders one course's pictures in both screen formats and lays them into the game: the course's data from the
 // running game (`export.mjs`), the scene in Blender (`szene.py`), tiles of at most 2048 px and the notes
 // `nachtkarte.ts` reads. Needs Blender 5.3, ImageMagick, cwebp and the game's dev server.
-// bun examples/restwert/werkstatt/nachtrender/bahn.mjs <dev server origin> <course id> <scratch dir> [quer|hoch]
+// bun src/werkstatt/nachtrender/bahn.mjs <dev server origin> <course id> <scratch dir> [quer|hoch]
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

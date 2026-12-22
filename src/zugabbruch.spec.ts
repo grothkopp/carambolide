@@ -7,7 +7,7 @@ test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion:
 const yard = "window.game.scene.getScenes(true)[0]";
 
 async function open(page: Page) {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.waitForTimeout(1200);
   const car = await carScreen(page);

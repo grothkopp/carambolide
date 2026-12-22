@@ -51,7 +51,7 @@ for (const trip of trips) {
     async ({ page }, info) => {
       const errors = collectErrors(page);
       await unlockAll(page);
-      await page.goto("/examples/restwert/");
+      await page.goto("/");
       await imZielhof(page);
       const atlas = page.locator("#clubhaus");
       await atlas.getByRole("button", { name: trip.name, exact: true }).tap();
@@ -94,7 +94,7 @@ for (const canvas of [false, true])
       await page.addInitScript(`const original=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,...args){ return type.includes("webgl")?null:original.call(this,type,...args); };`);
     for (const id of ["staubtrichter", "kippwerk"]) {
-      await page.goto("/examples/restwert/?bahn=" + id);
+      await page.goto("/?bahn=" + id);
       await imZielhof(page);
       await expect(page.locator("#bahn")).toHaveText(id === "kippwerk" ? "Kippwerk" : "Staubtrichter", {
         timeout: 2000,

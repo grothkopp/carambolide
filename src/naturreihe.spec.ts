@@ -32,7 +32,7 @@ for (const [bahn, welt, licht] of [
     page,
   }) => {
     const offen = async (zusatz = "") => {
-      await page.goto(`/examples/restwert/?bahn=${bahn}${zusatz}`);
+      await page.goto(`/?bahn=${bahn}${zusatz}`);
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
     };
     await offen();

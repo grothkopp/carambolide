@@ -9,7 +9,7 @@ test("Prallhof: Zwei Banden in einem Schnipper zählen als Carambolage bis in di
 }) => {
   test.setTimeout(70000);
   const errors = collectErrors(page);
-  await page.goto("/examples/restwert/?bahn=prallhof");
+  await page.goto("/?bahn=prallhof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   const height = await page.evaluate<number>("window.game.scene.getScenes(true)[0].ground.height");
   const [tee, bend] = anlauf("prallhof", height).punkte;
@@ -44,7 +44,7 @@ test("Prallhof: Zwei Banden in einem Schnipper zählen als Carambolage bis in di
 });
 
 test("Ein Schnipper ohne Bande lässt Wertung und Bestmarke leer", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   const p = await carPointer(page, true);
   await p("start");
@@ -56,7 +56,7 @@ test("Ein Schnipper ohne Bande lässt Wertung und Bestmarke leer", async ({ page
 });
 
 test("Ein Wagen, der am Abschlag zwischen zwei Leitplanken pendelt, verdient kein ◆", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   const p = await carPointer(page, true);
   await page.evaluate(`{

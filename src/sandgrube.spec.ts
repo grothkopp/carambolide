@@ -8,7 +8,7 @@ test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion:
 const yard = "window.game.scene.getScenes(true)[0]";
 
 test("Durch das X und im selben Zug über die Senke fällt der Wagen nicht hinein", async ({ page }) => {
-  await page.goto("/examples/restwert/?bahn=kippwerk");
+  await page.goto("/?bahn=kippwerk");
   await imZielhof(page);
   const b = await page.evaluate<number>(`${yard}.pit.baseline`);
   // On the line from the X to the hollow's middle, 40 units before the X.

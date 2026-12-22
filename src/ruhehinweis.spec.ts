@@ -16,7 +16,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
     test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, reducedMotion });
     test("Der Abschlag zeigt Ring und Zugrichtung", async ({ page }) => {
       const errors = collectErrors(page);
-      await page.goto("/examples/restwert/?bahn=hof");
+      await page.goto("/?bahn=hof");
       await carScreen(page);
       const first = await drawnHint(page);
       // Two rings and the cue's dots and handle: well over a dozen draw commands.
@@ -31,7 +31,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
 }
 
 test("Die Tafel des Übungshofs sagt, wie man zieht", async ({ page }) => {
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   await expect(page.locator("#bahninfo h3")).toHaveText("Practice Yard");
   await expect(page.locator("#bahninfo .zughilfe")).toHaveText("Pull back from the car and let go.");
   await page.locator('.halt[data-course="prallhof"]').click();
@@ -41,7 +41,7 @@ test("Die Tafel des Übungshofs sagt, wie man zieht", async ({ page }) => {
 test.describe("auf dem kleinsten Handy", () => {
   test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
   test("Die Zughilfe schiebt die Tafel nicht über den ersten Halt", async ({ page }) => {
-    await page.goto("/examples/restwert/");
+    await page.goto("/");
     await expect(page.locator("#bahninfo .zughilfe")).toBeVisible();
     const label = (await page.locator('[data-course="hof"]').boundingBox())!;
     const panel = (await page.locator("#bahninfo").boundingBox())!;

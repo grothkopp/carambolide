@@ -13,7 +13,7 @@ for (const trip of trips) {
   test(trip.name + " über den Holzweg in zwei Zügen abschließen", async ({ page }, info) => {
     const errors = collectErrors(page);
     await unlockAll(page);
-    await page.goto("/examples/restwert/");
+    await page.goto("/");
     await imZielhof(page);
     const atlas = page.locator("#clubhaus");
     await selectWorld(atlas, "Dschungel");
@@ -49,7 +49,7 @@ for (const canvas of [false, true]) {
       HTMLCanvasElement.prototype.getContext=function(type,...args){ return type.includes("webgl")?null:original.call(this,type,...args); };`);
       const errors = collectErrors(page);
       for (const trip of trips.slice(1)) {
-        await page.goto("/examples/restwert/?bahn=" + trip.name.toLowerCase());
+        await page.goto("/?bahn=" + trip.name.toLowerCase());
         await imZielhof(page);
         await expect(page.locator("#bahn")).toHaveText(trip.name);
         await expect(page.locator("canvas")).toHaveAttribute(

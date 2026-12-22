@@ -13,7 +13,7 @@ const pegel = (page: import("@playwright/test").Page) =>
 test("Effekte und Musik haben je einen Regler, die Effekte starten leiser als die Musik", async ({
   page,
 }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   const start = await pegel(page);
   expect(start.effekte).toBeLessThan(start.musik);
@@ -36,7 +36,7 @@ test("Effekte und Musik haben je einen Regler, die Effekte starten leiser als di
 test("Note und Regler sind ein Element: ganz links ist aus, ein Klick auf die Note schaltet", async ({
   page,
 }) => {
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.view?.height");
   await page.locator("#spielmenue summary").click();
   const menue = page.locator(".menu-actions");

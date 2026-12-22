@@ -16,7 +16,7 @@ test("Auf der gemalten Wüste liegt die Reifenspur als dunkle Bahn zwischen hell
   page,
 }) => {
   await page.setViewportSize({ width: 960, height: 600 });
-  await page.goto("/examples/restwert/?bahn=hof");
+  await page.goto("/?bahn=hof");
   await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
   await expect
     .poll(() =>

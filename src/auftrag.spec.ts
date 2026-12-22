@@ -17,7 +17,7 @@ for (const [width, height, touch] of [
     test.use({ viewport: { width, height }, hasTouch: touch });
     test("Direkt parken, X abräumen, Punkte abholen und neu starten", async ({ page }, info) => {
       const errors = collectErrors(page);
-      await page.goto("/examples/restwert/?bahn=hof");
+      await page.goto("/?bahn=hof");
       await imZielhof(page);
       await page.waitForFunction("window.game?.scene.getScenes(true)[0]?.children.getByName('wagen')");
       const start = await pose(page);

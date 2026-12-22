@@ -13,7 +13,7 @@ test("Eine Bahn, deren Karte noch lädt, zeigt bis dahin das Ladebild statt der 
     await new Promise((fertig) => setTimeout(fertig, 2500));
     await route.continue();
   });
-  await page.goto("/examples/restwert/");
+  await page.goto("/");
   const atlas = page.locator("#clubhaus");
   await expect(atlas).toBeVisible({ timeout: 15_000 });
   await page.evaluate(`{
