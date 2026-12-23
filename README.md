@@ -7,7 +7,8 @@ steel banks, through scrap and over ramps until it stops in the yellow parking b
 truck picks it up. Twenty courses in four worlds: desert, jungle, pack ice and a city at night.
 
 **[Play in the browser](https://grothkopp.github.io/carambolide/)** on a phone or a computer, no
-install. The game speaks English and German.
+install. The game speaks English and German. **[Watch the trailer](https://grothkopp.github.io/carambolide/trailer/)**
+(54 seconds, with sound).
 
 ## Contents
 
@@ -65,6 +66,7 @@ once: Settings, Pages, Source "GitHub Actions".
 | Path                       | What                                                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `index.html`               | The game's page                                                                                             |
+| `trailer/`                 | The trailer and its page                                                                                    |
 | `src/`                     | The game: TypeScript on Phaser 4, course data (`bahnen.json`, `welten.json` and others)                     |
 | `src/*.spec.ts`            | Browser tests (Playwright) for the game's rules, beside the Vitest unit tests (`*.test.ts`)                 |
 | `src/assets/`              | Painted maps and sprite sheets (`studie/`), music (`radio/`), sound effects (`audio/`), 3D models (`*.bin`) |
