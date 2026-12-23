@@ -15,6 +15,8 @@ const testSyntax = [
 ];
 
 export default [
+  // ESLint does not read .gitignore: without this it lints the build.
+  { ignores: ["dist/", "playwright-report/", "test-results/"] },
   {
     files: ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"],
     languageOptions: { parser: tseslint.parser },
